@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Spookify",
+  "version": "0.1.0",
+  "description": "Haunt any ordinary page with eerie effects and bite-sized escape games.",
+  "minimum_chrome_version": "120",
+  "permissions": ["activeTab", "scripting"],
+  "action": {
+    "default_title": "Spookify",
+    "default_popup": "popup/index.html"
+  }
+}

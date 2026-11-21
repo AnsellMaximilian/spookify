@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Review browser compatibility after implementation",
+      "description": "One review for a completed implementation, rather than a docs lookup on every save.",
+      "trigger": "Stop",
+      "action": {
+        "type": "agent",
+        "prompt": "If this turn implemented or changed Spookify runtime, modes, popup, build, target manifests, or permissions, and that exact implementation has not already had its completion review, apply .kiro/skills/browser-compatibility/SKILL.md before considering it complete. Own this work without asking the user to request browser ports. Use official docs through the configured MCPs for new or changed APIs, run npm run verify, and run the browser smoke suite when available. Report checks actually run and any unverified browsers. Skip turns that only discuss the project, unchanged implementation, and a follow-up turn that has already completed this review. Do not re-run a completed review or create a review loop."
+      }
+    }
+  ]
+}

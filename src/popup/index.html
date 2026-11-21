@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="popup.css">
+  <title>Spookify</title>
+  <script src="../ui/mode-picker.js" defer></script>
+  <script src="../platform/extension.js" defer></script>
+  <script src="popup.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">A little dread, on demand</p>
+      <h1>Spookify<span aria-hidden="true">✦</span></h1>
+      <p class="intro">Every page has a dark side.</p>
+    </header>
+    <div id="modes" aria-label="Choose a haunting"></div>
+    <footer>
+      <span>One haunting at a time.</span>
+      <button id="clear" type="button">Clear page</button>
+    </footer>
+    <p id="status" role="status"></p>
+  </main>
+</body>
+</html>

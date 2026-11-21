@@ -1,0 +1,10 @@
+{
+  "name": "Pagefall",
+  "description": "The ceiling is fire. The only way out is down.",
+  "category": "Escape game",
+  "sigil": "☠",
+  "controls": "A/D or arrows move · W/↑/Space jump · S/↓ drop · Esc quit",
+  "modal": true,
+  "order": 20,
+  "scripts": ["level.js", "effects.js", "game.js", "index.js"]
+}

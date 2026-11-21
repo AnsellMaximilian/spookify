@@ -1,0 +1,32 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Build all Spookify targets after source edits",
+      "trigger": "PostFileSave",
+      "matcher": "(^|[/\\\\])(src|targets|config|scripts)[/\\\\].+\\.(js|mjs|json|html|css)$",
+      "action": {
+        "type": "command",
+        "command": "node scripts/build.mjs"
+      },
+      "timeout": 30
+    },
+    {
+      "name": "Discover new modes and build all Spookify targets",
+      "trigger": "PostFileCreate",
+      "matcher": "(^|[/\\\\])(src|targets|config|scripts)[/\\\\].+\\.(js|mjs|json|html|css)$",
+      "action": {
+        "type": "command",
+        "command": "node scripts/build.mjs"
+      },
+      "timeout": 30
+    },
+    {
+      "name": "Remove deleted modes from every browser build",
+      "trigger": "PostFileDelete",
+      "matcher": "(^|[/\\\\])(src|targets|config|scripts)[/\\\\].+\\.(js|mjs|json|html|css)$",
+      "action": { "type": "command", "command": "node scripts/build.mjs" },
+      "timeout": 30
+    }
+  ]
+}
