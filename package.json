@@ -2,7 +2,9 @@
   "name": "spookify",
   "version": "0.1.0",
   "private": true,
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build": "node scripts/build.mjs",
     "check": "node scripts/build.mjs --check",
@@ -13,5 +15,8 @@
     "test:browsers": "node scripts/build.mjs && node scripts/browsers.mjs test",
     "demo": "node scripts/demo.mjs"
   },
-  "devDependencies": { "@playwright/test": "1.65.1" }
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "fast-check": "^4.11.0"
+  }
 }

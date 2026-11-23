@@ -1,0 +1,10 @@
+{
+  "name": "Halloweefy",
+  "description": "Every site deserves a haunting. Pumpkins, bats, and cobwebs included.",
+  "category": "Atmosphere",
+  "sigil": "🎃",
+  "controls": "Keep browsing · Esc clears the Halloween theme",
+  "modal": false,
+  "order": 15,
+  "scripts": ["luminance.js", "theme.js", "overlay.js", "index.js"]
+}
