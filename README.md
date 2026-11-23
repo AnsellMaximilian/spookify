@@ -1,9 +1,11 @@
 # Spookify
 
-A Chrome-first, three-browser extension starter for experimenting with Kiro hooks, steering, skills, and MCP. Add eerie effects and small games to ordinary websites.
+A Halloween-themed browser extension that transforms arbitrary websites into spooky versions of themselves. Apply it to any website you visit and watch it get haunted — layouts stay intact, all functionality keeps working, the vibe does not.
 
-- **Haunt this page** adds drifting fog and ghosts while the website stays usable.
-- **Pagefall** turns visible page elements into ledges. Guide a procedural stickman down to the exit before the fire catches up.
+Modes operate on real page content: they restyle, overlay, and interact with what's already there. No fake elements, no synthetic DOM nodes to substitute for sparse pages.
+
+- **Haunt** wraps any page in drifting fog and ghosts while it stays fully usable.
+- **Pagefall** turns real visible page elements into ledges and drops a stickman through them before fire catches up.
 
 One mode runs at a time. Clear it from the popup or overlay, or press Esc. Pagefall also supports replay. Modes run locally; MCP services are development tools only.
 
@@ -39,8 +41,12 @@ Pagefall controls: **A/D** or **←/→** move; **W**, **↑**, or **Space** jum
 For example:
 
 > Add a cobweb mode with subtle webs in the corners. Keep links usable and clear the effect on Esc.
+> Add a cursed-cursor mode that replaces the cursor with a flickering flame and leaves scorched marks on click.
+> Make text on the page look like it's bleeding.
 
 Kiro's steering tells the agent to implement the feature once and own browser compatibility. The add-mode skill explains the `mode.json` + `startMode(context)` contract. A completion hook prompts the agent to review permissions and changed APIs, use official documentation, and run available checks. You do not need to separately request Chrome, Edge, and Firefox implementations.
+
+The core constraint for all modes: work with real page content. A mode that needs geometry uses real elements. A mode that changes appearance reskins what's actually there. Never inject fake content to compensate for pages that don't have enough.
 
 Modes are automatically discovered under `src/modes/<id>/`. The popup, playground, and all browser bundles use the generated catalog. [Mode authoring contract](docs/modes.md) · [Compatibility workflow and limits](docs/compatibility.md)
 
