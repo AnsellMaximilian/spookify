@@ -1,0 +1,6 @@
+{
+  "name": "Generic",
+  "description": "Fallback for websites without their own package. Placeholder: no styling yet.",
+  "styles": ["theme.css"],
+  "styleOrigin": "author"
+}

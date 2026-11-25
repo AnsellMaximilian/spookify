@@ -1,39 +1,68 @@
 (() => {
   const extension = globalThis.browser ?? globalThis.chrome;
 
-  async function activeTab() {
+  async function target() {
     const [tab] = await extension.tabs.query({ active: true, currentWindow: true });
     if (!tab?.id || !/^https?:\/\//i.test(tab.url ?? '')) {
       throw new Error('Open a regular website first.');
     }
-    return tab.id;
+    return { tabId: tab.id, url: tab.url };
   }
 
-  async function run(modeId) {
-    const tabId = await activeTab();
-    await extension.scripting.executeScript({ target: { tabId }, files: ['spookify.js'] });
-    const results = await extension.scripting.executeScript({
+  const origin = (styleOrigin) => (styleOrigin === 'user' ? 'USER' : 'AUTHOR');
+
+  // removeCSS only matches an identical insertCSS call, so both use this one shape.
+  const styleInjection = (tabId, styles, styleOrigin) => ({ target: { tabId }, files: styles, origin: origin(styleOrigin) });
+
+  async function clearTab(tabId) {
+    const [result] = await extension.scripting.executeScript({
       target: { tabId },
-      func: (id) => {
-        try {
-          globalThis.__spookify.start(id);
-          return { ok: true };
-        } catch (error) {
-          return { ok: false, message: error.message };
-        }
+      func: () => {
+        const spookify = globalThis.__spookify;
+        const state = spookify?.state() ?? null;
+        spookify?.stop();
+        return state;
       },
-      args: [modeId],
     });
-    if (!results[0]?.result?.ok) throw new Error(results[0]?.result?.message || 'This mode could not start here.');
+    const previous = result?.result;
+    if (previous?.styles?.length) {
+      await extension.scripting.removeCSS(styleInjection(tabId, previous.styles, previous.styleOrigin));
+    }
+  }
+
+  // Apply one catalog entry (see catalog.json) to the invoked tab, replacing any earlier one.
+  async function apply(theme) {
+    const { tabId } = await target();
+    await clearTab(tabId);
+    await extension.scripting.executeScript({ target: { tabId }, files: ['spookify.js'] });
+    if (theme.styles.length) await extension.scripting.insertCSS(styleInjection(tabId, theme.styles, theme.styleOrigin));
+    let started;
+    try {
+      [started] = await extension.scripting.executeScript({
+        target: { tabId },
+        func: (id) => {
+          try {
+            globalThis.__spookify.start(id);
+            return { ok: true };
+          } catch (error) {
+            return { ok: false, message: error.message };
+          }
+        },
+        args: [theme.id],
+      });
+    } catch (error) {
+      await clearTab(tabId).catch(() => {});
+      throw error;
+    }
+    if (!started?.result?.ok) {
+      if (theme.styles.length) await extension.scripting.removeCSS(styleInjection(tabId, theme.styles, theme.styleOrigin));
+      throw new Error(started?.result?.message || 'Spookify could not start here.');
+    }
   }
 
   async function clear() {
-    const tabId = await activeTab();
-    await extension.scripting.executeScript({
-      target: { tabId },
-      func: () => globalThis.__spookify?.stop(),
-    });
+    await clearTab((await target()).tabId);
   }
 
-  globalThis.SpookifyPlatform = { run, clear };
+  globalThis.SpookifyPlatform = { target, apply, clear };
 })();

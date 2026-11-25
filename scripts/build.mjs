@@ -5,7 +5,7 @@ try {
   let outputs = await buildOutputs();
   if (process.argv.includes('--check')) {
     await verifyOutputs(projectRoot, outputs);
-    console.log('Verified modes, permissions, API declarations, and all three browser outputs.');
+    console.log('Verified packages, permissions, API declarations, and all three browser outputs.');
   } else {
     let stable = false;
     for (let attempt = 0; attempt < 4; attempt += 1) {

@@ -35,40 +35,121 @@ export function mergeManifest(base, patch) {
   return result;
 }
 
-export async function loadModes(root) {
-  const entries = await readdir(join(root, 'src/modes'), { withFileTypes: true });
-  const modes = [];
-  for (const entry of entries) {
-    if (!entry.isDirectory() || !/^[a-z][a-z0-9-]*$/.test(entry.name)) throw new Error('Each src/modes entry must be a lowercase mode directory: ' + entry.name);
-    const id = entry.name;
-    const directory = 'src/modes/' + id;
-    const descriptor = JSON.parse(await readText(root, directory + '/mode.json'));
-    const { name, description, category, sigil, controls, modal, order = 100, scripts = ['index.js'] } = descriptor;
-    for (const [key, value] of Object.entries({ name, description, category, sigil, controls })) {
-      if (typeof value !== 'string' || !value.trim()) throw new Error(id + ': mode.json needs a nonempty ' + key);
-    }
-    if (typeof modal !== 'boolean' || !Number.isFinite(order)) throw new Error(id + ': modal must be boolean and order must be a number');
-    if (!Array.isArray(scripts) || !scripts.length || new Set(scripts).size !== scripts.length) throw new Error(id + ': scripts must list unique local JavaScript files');
-    const sources = [];
-    for (const file of scripts) {
-      if (typeof file !== 'string' || !/^(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.js$/.test(file)) throw new Error(id + ': invalid script path ' + file);
-      const source = await readText(root, directory + '/' + file);
-      new Script(source, { filename: directory + '/' + file });
-      sources.push(source);
-    }
-    const discovered = (await filesUnder(root, directory)).filter((file) => file.endsWith('.js')).map((file) => file.slice(directory.length + 1)).sort();
-    if (!isDeepStrictEqual(discovered, [...scripts].sort())) throw new Error(id + ': every JavaScript file must appear in mode.json scripts, in execution order');
-    const metadata = { id, name, description, category, sigil, controls, modal, order };
-    const source = sources.join('\n');
-    // Resolve the public entry point without starting the mode or touching a page.
-    const factory = new Script('(() => {\n' + source + '\nreturn typeof startMode;\n})()');
-    if (factory.runInNewContext({}, { timeout: 1000 }) !== 'function') throw new Error(id + ': define function startMode(context)');
-    modes.push({ metadata, source });
-  }
-  if (!modes.length) throw new Error('Add at least one mode under src/modes/');
-  return modes.sort((a, b) => a.metadata.order - b.metadata.order || a.metadata.id.localeCompare(b.metadata.id, 'en'));
+const ID = /^[a-z][a-z0-9-]*$/;
+const FILE = /^(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.(css|js)$/;
+export const anchorTiers = ['contract', 'semantic', 'structural', 'fragile'];
+export async function loadResolver(root) {
+  const context = {};
+  new Script(await readText(root, 'src/core/resolve.js'), { filename: 'src/core/resolve.js' }).runInNewContext(context, { timeout: 1000 });
+  return context.SpookifyResolve;
 }
-
+function requireText(id, object, key) {
+  if (typeof object?.[key] !== 'string' || !object[key].trim()) throw new Error(id + ': site.json needs a nonempty ' + key);
+}
+function validatePatterns(id, resolver, key, patterns, required) {
+  if (patterns === undefined && !required) return [];
+  if (!Array.isArray(patterns) || (required && !patterns.length) || new Set(patterns).size !== patterns.length) throw new Error(id + ': ' + key + ' must be a list of unique match patterns' + (required ? ' (at least one)' : ''));
+  for (const pattern of patterns) {
+    if (pattern === '<all_urls>') throw new Error(id + ': ' + key + ' must name hosts; the generic package already covers every other site');
+    try { resolver.compilePattern(pattern); } catch (error) { throw new Error(id + ': ' + error.message); }
+  }
+  return patterns;
+}
+function validateAnchors(id, anchors, required) {
+  if (anchors === undefined && !required) return [];
+  if (!Array.isArray(anchors) || (required && !anchors.length)) throw new Error(id + ': anchors must list the selectors the theme depends on (at least one)');
+  const names = new Set();
+  for (const anchor of anchors) {
+    for (const key of ['name', 'selector']) requireText(id, anchor, key);
+    if (names.has(anchor.name)) throw new Error(id + ': duplicate anchor name ' + anchor.name);
+    names.add(anchor.name);
+    if (!anchorTiers.includes(anchor.tier)) throw new Error(id + ': anchor "' + anchor.name + '" tier must be one of ' + anchorTiers.join(', '));
+    if (!Number.isInteger(anchor.min) || anchor.min < 0) throw new Error(id + ': anchor "' + anchor.name + '" needs an integer min of 0 or more');
+    if (anchor.tier === 'fragile' && !(typeof anchor.note === 'string' && anchor.note.trim())) throw new Error(id + ': fragile anchor "' + anchor.name + '" needs a note saying why nothing sturdier exists');
+  }
+  return anchors;
+}
+export async function loadPackage(root, directory, id, kind, resolver) {
+  const descriptor = JSON.parse(await readText(root, directory + '/site.json'));
+  for (const key of ['name', 'description']) requireText(id, descriptor, key);
+  const { styleOrigin = 'author', styles = [], scripts = [] } = descriptor;
+  if (!['author', 'user'].includes(styleOrigin)) throw new Error(id + ': styleOrigin must be "author" or "user"');
+  for (const [key, list] of [['styles', styles], ['scripts', scripts]]) {
+    if (!Array.isArray(list) || new Set(list).size !== list.length) throw new Error(id + ': ' + key + ' must list unique local files');
+    for (const file of list) {
+      const extension = key === 'styles' ? 'css' : 'js';
+      if (typeof file !== 'string' || !FILE.test(file) || !file.endsWith('.' + extension)) throw new Error(id + ': invalid ' + key + ' path ' + file);
+    }
+  }
+  let matches = [];
+  let excludeMatches = [];
+  let anchors = [];
+  if (kind === 'site') {
+    matches = validatePatterns(id, resolver, 'matches', descriptor.matches, true);
+    excludeMatches = validatePatterns(id, resolver, 'excludeMatches', descriptor.excludeMatches, false);
+    anchors = validateAnchors(id, descriptor.anchors, true);
+    const { survey } = descriptor;
+    if (typeof survey?.url !== 'string' || !/^https:\/\//.test(survey.url)) throw new Error(id + ': survey.url must be the https page the theme was designed against');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(survey?.date ?? '')) throw new Error(id + ': survey.date must be YYYY-MM-DD');
+    requireText(id, survey, 'state');
+    if (!styles.length && !scripts.length) throw new Error(id + ': a site package needs at least one style or script');
+    await readText(root, directory + '/NOTES.md').catch(() => { throw new Error(id + ': add NOTES.md recording what the survey found and why the hooks were chosen'); });
+  } else {
+    if (descriptor.matches || descriptor.excludeMatches) throw new Error('generic: the fallback package must not declare matches');
+    anchors = validateAnchors(id, descriptor.anchors, false);
+  }
+  const styleSources = new Map();
+  for (const file of styles) {
+    const source = await readText(root, directory + '/' + file);
+    // Offline and CSP-safe: no network fetches, and no extension URLs that would need web_accessible_resources.
+    if (/@import\b/i.test(source)) throw new Error(id + ': ' + file + ' must not use @import');
+    if (/url\(\s*['"]?\s*(?:(?:https?|ftp|chrome-extension|moz-extension):|\/\/)/i.test(source)) throw new Error(id + ': ' + file + ' must not load remote or extension URLs; use inline SVG or data: URLs');
+    styleSources.set(file, source);
+  }
+  const sources = [];
+  for (const file of scripts) {
+    const source = await readText(root, directory + '/' + file);
+    new Script(source, { filename: directory + '/' + file });
+    sources.push(source);
+  }
+  const files = (await filesUnder(root, directory)).map((file) => file.slice(directory.length + 1));
+  for (const file of files) {
+    const declared = styles.includes(file) || scripts.includes(file);
+    if (file === 'site.json' || file === 'NOTES.md' || file.startsWith('fixtures/') || declared) continue;
+    throw new Error(id + ': ' + file + ' is not declared in site.json. Declare CSS under styles and JavaScript under scripts; other files belong in fixtures/ or are not supported (shipped assets would need web_accessible_resources)');
+  }
+  let script;
+  if (sources.length) {
+    const source = sources.join('\n');
+    // Resolve the public entry point without starting anything or touching a page.
+    const factory = new Script('(() => {\n' + source + '\nreturn typeof startSite;\n})()');
+    if (factory.runInNewContext({}, { timeout: 1000 }) !== 'function') throw new Error(id + ': scripts must define function startSite(context)');
+    script = source;
+  }
+  const dist = (file) => 'themes/' + id + '/' + file;
+  return {
+    metadata: { id, kind, name: descriptor.name, description: descriptor.description, matches, excludeMatches, styles: styles.map(dist), styleOrigin, script: Boolean(script), anchors },
+    files: new Map(styles.map((file) => [dist(file), styleSources.get(file)])),
+    script,
+  };
+}
+export async function loadThemes(root) {
+  const resolver = await loadResolver(root);
+  const themes = [await loadPackage(root, 'src/generic', 'generic', 'generic', resolver)];
+  const claimed = new Map();
+  const entries = (await readdir(join(root, 'src/sites'), { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name, 'en'));
+  for (const entry of entries) {
+    if (entry.isFile() && (entry.name === '.gitkeep' || entry.name === 'README.md')) continue;
+    if (!entry.isDirectory() || !ID.test(entry.name) || entry.name === 'generic') throw new Error('Each src/sites entry must be a lowercase site directory other than "generic": ' + entry.name);
+    const theme = await loadPackage(root, 'src/sites/' + entry.name, entry.name, 'site', resolver);
+    for (const pattern of theme.metadata.matches) {
+      if (claimed.has(pattern)) throw new Error(entry.name + ': match pattern ' + pattern + ' is already claimed by ' + claimed.get(pattern));
+      claimed.set(pattern, entry.name);
+    }
+    themes.push(theme);
+  }
+  return themes;
+}
 export function validatePermissions(manifest, policy, target) {
   if (manifest.manifest_version !== 3) throw new Error(target + ': use Manifest V3');
   for (const [field, section] of [['permissions', 'required'], ['optional_permissions', 'optional'], ['host_permissions', 'hosts'], ['optional_host_permissions', 'optionalHosts']]) {
@@ -91,7 +172,7 @@ export async function validateAPIs(root, manifests) {
   for (const path of allJS) {
     const source = await readText(root, path);
     const platform = path.startsWith('src/platform/');
-    if (!platform && /\b(?:chrome|browser|extension)\s*(?:\.|\[)/.test(source)) throw new Error(path + ': keep extension APIs in src/platform/ so modes stay portable');
+    if (!platform && /\b(?:chrome|browser|extension)\s*(?:\.|\[)/.test(source)) throw new Error(path + ': keep extension APIs in src/platform/ so packages and the engine stay portable');
     if (!platform) continue;
     for (const match of source.matchAll(/\bextension\.([A-Za-z]+\.[A-Za-z]+)\s*\(/g)) used.add(match[1]);
   }
@@ -112,24 +193,26 @@ export async function buildOutputs(root = projectRoot) {
   requireNode();
   const base = JSON.parse(await readText(root, 'src/manifest.json'));
   const policy = JSON.parse(await readText(root, 'config/permissions.json'));
-  const modes = await loadModes(root);
+  const themes = await loadThemes(root);
   const runtime = await readText(root, 'src/core/runtime.js');
-  const definitions = modes.map(({ metadata, source }) => '(() => {\n' + source + '\nreturn { ...' + JSON.stringify(metadata) + ', start: startMode };\n})()').join(',\n');
-  const body = runtime + '\nconst modes = [\n' + definitions + '\n];\n';
+  const definitions = themes.map(({ metadata, script }) => '(() => {\n' + (script ?? '') + '\nreturn { ...' + JSON.stringify(metadata) + ', start: ' + (script ? 'startSite' : 'undefined') + ' };\n})()').join(',\n');
+  const body = runtime + '\nconst sites = [\n' + definitions + '\n];\n';
   const hash = createHash('sha256').update(body).digest('hex');
-  const bundle = '(() => {\n"use strict";\nif (globalThis.__spookify?.build === ' + JSON.stringify(hash) + ') return;\n' + body + '\nglobalThis.__spookify?.stop();\nglobalThis.__spookify = createSpookify(modes);\nglobalThis.__spookify.build = ' + JSON.stringify(hash) + ';\n})();\n';
+  const bundle = '(() => {\n"use strict";\nif (globalThis.__spookify?.build === ' + JSON.stringify(hash) + ') return;\n' + body + '\nglobalThis.__spookify?.stop();\nglobalThis.__spookify = createSpookify(sites);\nglobalThis.__spookify.build = ' + JSON.stringify(hash) + ';\n})();\n';
   new Script(bundle, { filename: 'spookify.js' });
   const shared = new Map([
     ['spookify.js', bundle],
-    ['modes.json', JSON.stringify(modes.map((mode) => mode.metadata), null, 2) + '\n'],
+    ['catalog.json', JSON.stringify(themes.map((theme) => theme.metadata), null, 2) + '\n'],
   ]);
-  for (const directory of ['popup', 'platform', 'ui']) {
+  for (const theme of themes) for (const [path, content] of theme.files) shared.set(path, content);
+  for (const directory of ['popup', 'platform']) {
     for (const path of await filesUnder(root, 'src/' + directory)) {
       const contents = await readFile(join(root, path));
       if (path.endsWith('.js')) new Script(contents.toString('utf8'), { filename: path });
       shared.set(path.slice(4), contents);
     }
   }
+  shared.set('core/resolve.js', await readFile(join(root, 'src/core/resolve.js')));
   const manifests = new Map();
   for (const target of targets) {
     const manifest = mergeManifest(base, JSON.parse(await readText(root, 'targets/' + target + '.json')));
@@ -144,7 +227,6 @@ export async function buildOutputs(root = projectRoot) {
   }
   return outputs;
 }
-
 async function existing(path) {
   try { return await readFile(path); }
   catch (error) { if (error.code === 'ENOENT') return undefined; throw error; }

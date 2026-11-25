@@ -11,5 +11,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run verify
-      - run: node scripts/browsers.mjs install --with-deps chrome msedge firefox
+      - run: node scripts/browsers.mjs install --with-deps chrome msedge firefox chromium
       - run: npm run test:browsers
+      - run: npm run test:extension

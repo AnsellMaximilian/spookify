@@ -26,6 +26,7 @@
         "-y",
         "chrome-devtools-mcp@latest",
         "--isolated",
+        "--categoryExtensions",
         "--no-usage-statistics",
         "--no-performance-crux"
       ],

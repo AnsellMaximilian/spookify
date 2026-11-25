@@ -1,7 +1,10 @@
 const statusLine = document.querySelector('#status');
+const applyButton = document.querySelector('#apply');
+const clearButton = document.querySelector('#clear');
+let theme = null;
 
 async function perform(action) {
-  const buttons = [...document.querySelectorAll('button')];
+  const buttons = [applyButton, clearButton];
   buttons.forEach((button) => { button.disabled = true; });
   statusLine.textContent = '';
   try {
@@ -10,17 +13,30 @@ async function perform(action) {
   } catch (error) {
     console.warn('Spookify:', error);
     statusLine.textContent = error.message === 'Open a regular website first.'
-      ? error.message : 'This page cannot be haunted. Try a regular website.';
-  } finally {
-    buttons.forEach((button) => { button.disabled = false; });
+      ? error.message : 'Spookify cannot change this page. Try a regular website.';
+    clearButton.disabled = false;
+    applyButton.disabled = !theme;
   }
 }
 
-document.querySelector('#clear').addEventListener('click', () => perform(() => SpookifyPlatform.clear()));
+async function init() {
+  const catalog = await fetch('../catalog.json').then((response) => {
+    if (!response.ok) throw new Error('Catalog unavailable');
+    return response.json();
+  });
+  const { url } = await SpookifyPlatform.target();
+  theme = SpookifyResolve.resolveSite(catalog, url);
+  if (!theme) throw new Error('No package for this page');
+  document.querySelector('#kind').textContent = theme.kind === 'site' ? 'Known site' : 'Any website';
+  document.querySelector('#name').textContent = theme.name;
+  document.querySelector('#description').textContent = theme.description;
+  applyButton.disabled = false;
+}
 
-fetch('../modes.json').then((response) => {
-  if (!response.ok) throw new Error('Mode catalog unavailable');
-  return response.json();
-}).then((modes) => {
-  SpookifyUI.renderModes(document.querySelector('#modes'), modes, (mode) => perform(() => SpookifyPlatform.run(mode.id)));
-}).catch(() => { statusLine.textContent = 'The haunting cabinet is empty. Rebuild and reload Spookify.'; });
+applyButton.addEventListener('click', () => perform(() => SpookifyPlatform.apply(theme)));
+clearButton.addEventListener('click', () => perform(() => SpookifyPlatform.clear()));
+init().catch((error) => {
+  console.warn('Spookify:', error);
+  statusLine.textContent = error.message === 'Open a regular website first.'
+    ? error.message : 'Spookify could not load. Rebuild and reload Spookify.';
+});

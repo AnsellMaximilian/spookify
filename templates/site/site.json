@@ -1,0 +1,22 @@
+{
+  "name": "{{name}}",
+  "description": "Spookified {{name}}. Describe the look in one sentence.",
+  "matches": ["{{match}}"],
+  "excludeMatches": [],
+  "styles": ["theme.css"],
+  "styleOrigin": "author",
+  "scripts": [],
+  "survey": {
+    "url": "{{url}}",
+    "date": "{{date}}",
+    "state": "{{state}}"
+  },
+  "anchors": [
+    {
+      "name": "document root",
+      "selector": "html",
+      "tier": "semantic",
+      "min": 1
+    }
+  ]
+}

@@ -2,68 +2,71 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { Script } from 'node:vm';
-
 const source = await readFile(new URL('../src/core/runtime.js', import.meta.url), 'utf8');
-
-function setup(modes) {
-  let document;
+function setup(sites) {
   class Element extends EventTarget {
-    constructor(tagName) { super(); this.tagName = tagName.toUpperCase(); this.children = []; this.isConnected = true; this.attributes = {}; }
-    setAttribute(key, value) { this.attributes[key] = value; }
+    constructor(tagName) { super(); this.tagName = tagName.toUpperCase(); this.children = []; }
     append(...children) { for (const child of children) { child.parentNode = this; this.children.push(child); } }
     attachShadow() { this.shadowRoot = new Element('shadow'); return this.shadowRoot; }
-    remove() { this.isConnected = false; if (this.parentNode) this.parentNode.children = this.parentNode.children.filter((child) => child !== this); }
-    showModal() { this.open = true; this.focus(); }
-    close() { this.open = false; this.dispatchEvent(new Event('close')); }
-    focus() { document.activeElement = this; }
+    remove() { if (this.parentNode) this.parentNode.children = this.parentNode.children.filter((child) => child !== this); }
   }
-  document = { documentElement: new Element('html'), activeElement: new Element('button'), createElement: (tag) => new Element(tag) };
+  const document = { documentElement: new Element('html'), createElement: (tag) => new Element(tag) };
   const window = new EventTarget();
-  const context = { document, window, HTMLElement: Element, AbortController, CSSStyleSheet: class { replaceSync() {} }, matchMedia: () => ({ matches: false }), modes };
-  new Script(source + '\nglobalThis.api = createSpookify(modes);').runInNewContext(context);
+  const context = { document, window, AbortController, CSSStyleSheet: class { replaceSync() {} }, matchMedia: () => ({ matches: false }), sites };
+  new Script(source + '\nglobalThis.api = createSpookify(sites);').runInNewContext(context);
   return { api: context.api, document, window };
 }
-
-test('repeated launch, switching, and stop keep exactly one overlay and abort old work', () => {
+const style = (id) => ({ id, name: id, styles: ['themes/' + id + '/theme.css'], styleOrigin: 'author' });
+test('a package without a script mounts no overlay but reports what it injected', () => {
+  const { api, document } = setup([style('plain')]);
+  api.start('plain');
+  assert.equal(document.documentElement.children.length, 0);
+  assert.deepEqual(JSON.parse(JSON.stringify(api.state())), { id: 'plain', styles: ['themes/plain/theme.css'], styleOrigin: 'author' });
+  api.stop();
+  assert.equal(api.state(), null);
+});
+test('repeated start, switching and stop keep one overlay and abort old work', () => {
   const sessions = [];
-  const mode = (id) => ({ id, name: id, controls: 'Esc', modal: false, start: (context) => sessions.push(context) });
-  const { api, document } = setup([mode('first'), mode('second')]);
+  const scripted = (id) => ({ ...style(id), start: (context) => sessions.push(context) });
+  const { api, document } = setup([scripted('first'), scripted('second')]);
   api.start('first');
   api.start('first');
   assert.equal(sessions.length, 1);
+  assert.equal(document.documentElement.children.length, 1);
   api.start('second');
   assert.equal(sessions[0].signal.aborted, true);
   assert.equal(document.documentElement.children.length, 1);
-  assert.equal(api.activeMode, 'second');
+  assert.equal(api.state().id, 'second');
   api.stop();
   api.stop();
   assert.equal(sessions[1].signal.aborted, true);
   assert.equal(document.documentElement.children.length, 0);
-  assert.equal(api.activeMode, null);
 });
-
-test('modal close restores focus and partial startup failure leaves no overlay', () => {
-  const { api, document } = setup([
-    { id: 'game', name: 'Game', controls: 'Esc', modal: true, start() {} },
-    { id: 'broken', name: 'Broken', controls: 'Esc', modal: true, start() { throw new Error('broken'); } },
-  ]);
-  const focused = document.activeElement;
-  api.start('game');
-  assert.notEqual(document.activeElement, focused);
-  api.stop();
-  assert.equal(document.activeElement, focused);
-  assert.throws(() => api.start('broken'), /broken/);
-  assert.equal(api.activeMode, null);
+test('the context gives scripts a stage, a lifetime signal and the motion preference', () => {
+  let received;
+  const { api } = setup([{ ...style('s'), start: (context) => { received = context; } }]);
+  api.start('s');
+  assert.equal(received.reducedMotion, false);
+  assert.equal(typeof received.addStyles, 'function');
+  assert.equal(received.stage.className, 'stage');
+  assert.equal(Object.keys(received).sort().join(), 'addStyles,reducedMotion,signal,stage');
+});
+test('resize does not clear a theme, but pagehide does', () => {
+  let signal;
+  const { api, document, window } = setup([{ ...style('s'), start(context) { signal = context.signal; } }]);
+  api.start('s');
+  window.dispatchEvent(new Event('resize'));
+  assert.equal(signal.aborted, false);
+  assert.equal(api.state().id, 's');
+  window.dispatchEvent(new Event('pagehide'));
+  assert.equal(signal.aborted, true);
+  assert.equal(api.state(), null);
   assert.equal(document.documentElement.children.length, 0);
 });
-
-test('ambient mode keeps focus and resize aborts its lifetime', () => {
-  let signal;
-  const { api, document, window } = setup([{ id: 'fog', name: 'Fog', controls: 'Esc', modal: false, start(context) { signal = context.signal; } }]);
-  const focused = document.activeElement;
-  api.start('fog');
-  assert.equal(document.activeElement, focused);
-  window.dispatchEvent(new Event('resize'));
-  assert.equal(signal.aborted, true);
-  assert.equal(api.activeMode, null);
+test('unknown packages and a failing script leave nothing behind', () => {
+  const { api, document } = setup([{ ...style('broken'), start() { throw new Error('broken'); } }]);
+  assert.throws(() => api.start('missing'), /Unknown Spookify package/);
+  assert.throws(() => api.start('broken'), /broken/);
+  assert.equal(api.state(), null);
+  assert.equal(document.documentElement.children.length, 0);
 });

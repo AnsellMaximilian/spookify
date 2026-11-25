@@ -1,13 +1,18 @@
 # Spookify
 
-A Halloween-themed browser extension that transforms arbitrary websites into spooky versions of themselves. Apply it to any website you visit and watch it get haunted — layouts stay intact, all functionality keeps working, the vibe does not.
+A browser extension that makes websites Halloween-themed. It has a generic theme for any site and hand-tuned themes for specific, well-known sites such as GitHub.
 
-Modes operate on real page content: they restyle, overlay, and interact with what's already there. No fake elements, no synthetic DOM nodes to substitute for sparse pages.
+**Status: base state.** The structure, build, checks and Kiro tooling are in place. The generic theme is an empty placeholder and there are no site themes yet.
 
-- **Haunt** wraps any page in drifting fog and ghosts while it stays fully usable.
-- **Pagefall** turns real visible page elements into ledges and drops a stickman through them before fire catches up.
+## How it is meant to grow
 
-One mode runs at a time. Clear it from the popup or overlay, or press Esc. Pagefall also supports replay. Modes run locally; MCP services are development tools only.
+AI is used while developing, not while browsing. You ask Kiro for a theme in conversation:
+
+> Look at github.com's home page and spookify it. Add some ritual symbols here and there.
+
+Kiro surveys the live page with the Chrome DevTools MCP, records what the theme depends on, writes a package of CSS (and small scripts if needed), checks it on the live page and in the extension, and writes down what it learned. The shipped extension contains only that reviewed output. It makes no network calls and calls no model.
+
+When a site changes and a theme breaks, ask Kiro to repair it the same way.
 
 ## Run locally
 
@@ -18,9 +23,7 @@ npm run verify
 npm run demo
 ```
 
-Open [the playground](http://127.0.0.1:4173/). It uses the same generated runtime and mode catalog as the extension.
-
-The `.nvmrc` selects Node 22 for compatible version managers. Check `node --version` in Kiro's terminal and restart Kiro after changing PATH; the file does not switch an existing process from an older Node version.
+Open [the fixture page](http://127.0.0.1:4173/). `.nvmrc` selects Node 22 for compatible version managers. Check `node --version` in Kiro's terminal and restart Kiro after changing PATH.
 
 ## Load the extension
 
@@ -30,77 +33,66 @@ The `.nvmrc` selects Node 22 for compatible version managers. Check `node --vers
 | Edge 120+ | `edge://extensions` → Developer mode → Load unpacked → `dist/edge` |
 | Firefox 140+ | `about:debugging#/runtime/this-firefox` → Load Temporary Add-on → `dist/firefox/manifest.json` |
 
-Pin Spookify if its toolbar icon is hidden. Rebuild and reload the extension after changing source. Firefox temporary installations disappear after restarting Firefox. Replace the development Gecko ID before signing.
+Pin Spookify if its toolbar icon is hidden. Rebuild and reload the extension after changing source. Firefox temporary installations disappear after restarting Firefox. Replace the development Gecko ID before signing. Use an ordinary HTTP/HTTPS website: browser-internal pages and some privileged sites block injection. Packages apply to the top frame, from the toolbar popup.
 
-Use an ordinary HTTP/HTTPS website. Browser-internal pages and some privileged sites, including extension stores, block injection. The extension targets the current viewport in the top frame.
-
-Pagefall controls: **A/D** or **←/→** move; **W**, **↑**, or **Space** jump; **S** or **↓** drop; **Esc** quits. Fire burns the overlay's ledges; original website content stays intact.
-
-## Develop through a normal Kiro conversation
-
-For example:
-
-> Add a cobweb mode with subtle webs in the corners. Keep links usable and clear the effect on Esc.
-> Add a cursed-cursor mode that replaces the cursor with a flickering flame and leaves scorched marks on click.
-> Make text on the page look like it's bleeding.
-
-Kiro's steering tells the agent to implement the feature once and own browser compatibility. The add-mode skill explains the `mode.json` + `startMode(context)` contract. A completion hook prompts the agent to review permissions and changed APIs, use official documentation, and run available checks. You do not need to separately request Chrome, Edge, and Firefox implementations.
-
-The core constraint for all modes: work with real page content. A mode that needs geometry uses real elements. A mode that changes appearance reskins what's actually there. Never inject fake content to compensate for pages that don't have enough.
-
-Modes are automatically discovered under `src/modes/<id>/`. The popup, playground, and all browser bundles use the generated catalog. [Mode authoring contract](docs/modes.md) · [Compatibility workflow and limits](docs/compatibility.md)
+## Project layout
 
 | Location | Responsibility |
 | --- | --- |
-| `src/modes/haunt/`, `src/modes/pagefall/` | Mode descriptors, drawings, effects, and game logic |
-| `src/core/runtime.js` | Shared overlay, switching, cleanup, Quit, replay, focus |
-| `src/platform/extension.js` | Shared WebExtension API adapter |
-| `src/popup/`, `src/ui/` | Popup and catalog renderer |
+| `src/generic/` | The fallback package for sites without their own |
+| `src/sites/<id>/` | One package per known site: `site.json`, CSS, optional scripts, `NOTES.md`, optional `fixtures/` |
+| `templates/site/` | Scaffold used by `npm run new:site` |
+| `src/core/resolve.js` | Chooses the package for a URL |
+| `src/core/runtime.js` | Page-side engine: lifecycle, optional Shadow DOM stage, cleanup |
+| `src/platform/extension.js` | The only WebExtension API adapter |
+| `src/popup/` | Extension popup |
 | `src/manifest.json`, `targets/*.json` | Canonical manifest and actual per-browser patches |
-| `config/permissions.json`, `config/browser-apis.json` | Permission reasons and reviewed browser APIs |
-| `scripts/`, `tests/` | Build, verification, fixture server, behavior tests |
-| `.kiro/` | Hooks, steering, workspace skills, MCP config |
-| `dist/{chrome,edge,firefox}/` | Generated output; edit source instead |
+| `config/` | Documented permissions and reviewed browser APIs, validated by the build |
+| `scripts/`, `tests/`, `demo/` | Build and checks, Node and browser tests, the fixture page |
+| `docs/` | [Architecture](docs/architecture.md), [research](docs/research/website-modification.md), [compatibility](docs/compatibility.md) |
+| `.kiro/` | Steering, skills, hooks, MCP configuration |
+| `dist/{chrome,edge,firefox}/` | Generated output. Edit source instead |
 
-Browser-specific manifest patches merge nested objects; `null` removes a key. Chrome and Edge currently have empty patches. Firefox adds Gecko metadata and removes the Chromium minimum-version field. Shared code is identical across targets.
+Add a site by asking Kiro, or scaffold one yourself after surveying the page:
 
-## Kiro experiments included
+```sh
+npm run new:site -- github https://github.com/ --state "logged out, light mode"
+```
+
+The build finds it, validates it, and includes it in every browser. Do not register it anywhere else.
+
+## Kiro setup
 
 | Feature | Behavior |
 | --- | --- |
-| Build hooks | Recursive create/save/delete triggers build every target. They also discover new modes and prune obsolete output. |
-| Completion hook | Agent Stop requests one compatibility review for an implementation, skipping discussion and already-reviewed work. |
-| Steering | Product, structure, technology, and the agent's cross-browser completion responsibility are always included. |
-| Skills | `/add-mode`, `/browser-compatibility`, `/page-platforms`, `/stickman-animation`, `/pixel-fire-vfx` |
-| Documentation MCPs | Context7, official MDN, and official Microsoft Learn enabled |
-| Debugging MCP | Official Chrome DevTools enabled, isolated profile; statistics and CrUX lookups disabled |
-| Optional MCPs | Sprite Fusion and Google Developer Knowledge configured disabled |
+| Steering | Product, structure, technology and completion rules are always included. |
+| Skills | `/add-site-theme` (create, extend, repair), `/inspect-page` (survey a live page), `/browser-compatibility` (finish engine and platform work for three browsers) |
+| Build hooks | Recursive create/save/delete triggers build every target and prune obsolete output. |
+| Completion hook | Agent Stop requests one compatibility and package-quality review per implementation, skipping discussion and already-reviewed work. |
+| MCP, enabled | Context7 (libraries), MDN, Microsoft Learn (official docs), Chrome DevTools (live sites and the running extension, Extensions category on) |
+| MCP, optional | Google Developer Knowledge needs an API key. Sprite Fusion is not needed for CSS or SVG decoration. |
 
-The current hooks use `.kiro/hooks/*.json` with `version: v1`. Check Kiro's Hook cards and MCP Servers panel after opening the workspace. These configuration files do not prove a hook fired or a server connected. If a manual edit, terminal write, or outside editor does not fire a hook, run `npm run build`.
-
-`npm run check:mcp` checks initialization and tool discovery for enabled remote documentation servers. It sends protocol metadata only and does not run documentation queries, generate assets, or launch Chrome. Local-server availability and Kiro's own connections still need the MCP panel.
-
-Context7 covers libraries. MDN provides web-platform documentation and compatibility data; Microsoft Learn covers Edge guidance. Chrome DevTools inspects a running browser. Google's Developer Knowledge MCP covers Chrome documentation but requires credentials; setup and direct-doc fallbacks are in [the compatibility guide](docs/compatibility.md). Sprite Fusion remains optional for asset generation and may require credits. Do not store credentials in this repository.
+Check Kiro's Hook cards and MCP Servers panel after opening the workspace. A valid config file does not prove a hook fired or a server connected. After editing MCP arguments, restart that server from the panel. If a manual edit or terminal write does not fire a hook, run `npm run build`. `npm run check:mcp` checks initialization and tool discovery for enabled remote servers without running queries.
 
 Sources: [Kiro hooks](https://kiro.dev/docs/hooks/) · [Kiro skills](https://kiro.dev/docs/skills/) · [Kiro MCP configuration](https://kiro.dev/docs/mcp/configuration/) · [MDN MCP](https://developer.mozilla.org/en-US/mcp) · [Microsoft Learn MCP](https://learn.microsoft.com/en-us/training/support/mcp) · [Chrome DevTools MCP](https://github.com/ChromeDevTools/chrome-devtools-mcp)
 
 ## Checks
 
-`npm run verify` builds and checks all three targets, enforces documented permissions/API declarations, and runs the Node behavior tests. It works without installing developer packages.
+| Command | What it covers |
+| --- | --- |
+| `npm run verify` | Build, check output, validate packages, permissions and API declarations, run Node tests. Needs only Node.js 22+. |
+| `npm run test:browsers` | Fixture page in Chrome, Edge and Firefox. Does not test extension injection. |
+| `npm run test:extension` | Real extension load and the real adapter in Playwright Chromium. Chromium only. |
 
-For browser smoke tests, install the development-only tooling and Firefox test binary. Use your installed Chrome and Edge:
+For the browser checks, install the development tooling once:
 
 ```sh
 npm ci
 npm run browsers:install
-npm run test:browsers
 ```
 
-The test-browser download stays in the ignored project cache; installed Chrome and Edge are reused. The same fixture suite runs in Chrome, Edge, and Playwright Firefox. Every discovered mode joins the launch/clear check. It also covers page preservation, ambient interaction, switching, focus restoration, repeated launch, resize cleanup, reduced motion, and Pagefall outcome/replay. GitHub Actions runs verification and installs the test browsers on pushes/PRs.
+Downloads stay in the ignored `.cache/`. Installed Chrome and Edge are reused for `test:browsers`. Read [what each check proves and does not prove](docs/research/website-modification.md#9-what-each-check-proves). Anything not run should be reported as unverified.
 
-Fixture tests exercise the generated runtime, not installed-extension permissions. When changing injection or APIs, also smoke-test the actual popup and clear action in each loaded extension. See [verification boundaries](docs/compatibility.md#verification-boundaries). Available automation reduces porting work; an agent must still report any browser or connection it could not verify.
+## The previous prototype
 
-## How the stickman works
-
-Pagefall uses plain JavaScript and Canvas 2D. `src/modes/pagefall/effects.js` draws the stickman's head and limbs each frame; velocity, a sine-wave stride, facing, and landing compression select the pose. `requestAnimationFrame` drives the simulation and drawing. Half-resolution Canvas scaled with pixelated rendering provides the pixel look. Fire, embers, and debris are also procedural. Sprite Fusion and the animation skills are development aids; no generated sprite sheet or animation engine is required.
-
+The earlier version, with Haunt, Pagefall and Halloweefy modes, is kept at the git tag `archive/modes-prototype`. Run `git show archive/modes-prototype:<path>` or check it out in a separate worktree to look at it.

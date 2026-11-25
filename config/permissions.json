@@ -2,11 +2,17 @@
   "required": {
     "activeTab": {
       "reason": "Read the invoked tab URL and temporarily access that tab after the user opens the popup. No persistent access to other sites.",
-      "docs": ["https://developer.chrome.com/docs/extensions/develop/concepts/activeTab", "https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/manifest.json/permissions#activetab_permission"]
+      "docs": [
+        "https://developer.chrome.com/docs/extensions/develop/concepts/activeTab",
+        "https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/manifest.json/permissions#activetab_permission"
+      ]
     },
     "scripting": {
-      "reason": "Inject the locally bundled runtime and start or stop the chosen mode in the current tab's isolated world.",
-      "docs": ["https://developer.chrome.com/docs/extensions/reference/api/scripting", "https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/API/scripting/executeScript"]
+      "reason": "Inject the locally bundled engine and the selected package's stylesheets into the current tab, and remove them again. Packages ship inside the extension; nothing is fetched at run time.",
+      "docs": [
+        "https://developer.chrome.com/docs/extensions/reference/api/scripting",
+        "https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/API/scripting/executeScript"
+      ]
     }
   },
   "optional": {},

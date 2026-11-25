@@ -1,25 +1,26 @@
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { requireNode } from './lib/project.mjs';
-
 requireNode();
+// The fixture serves the generated Chrome build. It approximates the extension (it links stylesheets
+// instead of calling scripting.insertCSS), so it cannot prove injection, permissions or style origin.
 const files = new Map([
   ['/', ['../demo/index.html', 'text/html; charset=utf-8']],
   ['/demo.css', ['../demo/demo.css', 'text/css; charset=utf-8']],
   ['/preview.js', ['../demo/preview.js', 'text/javascript; charset=utf-8']],
   ['/spookify.js', ['../dist/chrome/spookify.js', 'text/javascript; charset=utf-8']],
-  ['/modes.json', ['../dist/chrome/modes.json', 'application/json; charset=utf-8']],
-  ['/mode-picker.js', ['../dist/chrome/ui/mode-picker.js', 'text/javascript; charset=utf-8']],
+  ['/catalog.json', ['../dist/chrome/catalog.json', 'application/json; charset=utf-8']],
+  ['/core/resolve.js', ['../dist/chrome/core/resolve.js', 'text/javascript; charset=utf-8']],
   ['/popup/', ['../dist/chrome/popup/index.html', 'text/html; charset=utf-8']],
   ['/popup/popup.css', ['../dist/chrome/popup/popup.css', 'text/css; charset=utf-8']],
   ['/popup/popup.js', ['../dist/chrome/popup/popup.js', 'text/javascript; charset=utf-8']],
-  ['/ui/mode-picker.js', ['../dist/chrome/ui/mode-picker.js', 'text/javascript; charset=utf-8']],
   ['/platform/extension.js', ['../dist/chrome/platform/extension.js', 'text/javascript; charset=utf-8']],
 ]);
-
+const themeFile = /^\/(themes\/[a-z][a-z0-9-]*\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.css)$/;
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, 'http://127.0.0.1');
-  const file = files.get(url.pathname);
+  const themed = themeFile.exec(url.pathname);
+  const file = themed ? ['../dist/chrome/' + themed[1], 'text/css; charset=utf-8'] : files.get(url.pathname);
   if (!file) {
     response.writeHead(404).end();
     return;

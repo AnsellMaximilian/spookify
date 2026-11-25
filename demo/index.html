@@ -4,52 +4,46 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="stylesheet" href="/demo.css">
-  <script src="/mode-picker.js" defer></script>
   <script src="/spookify.js" defer></script>
   <script src="/preview.js" defer></script>
-  <title>Spookify · The midnight edition</title>
+  <title>Spookify fixture page</title>
 </head>
 <body>
+  <header class="site-header">
+    <a class="brand" href="/">Fixture</a>
+    <nav aria-label="Main">
+      <a href="#articles">Articles</a>
+      <a href="#form">Contact</a>
+      <a href="#data">Data</a>
+    </nav>
+  </header>
   <main>
-    <header class="masthead">
-      <a class="wordmark" href="/">Spookify<span aria-hidden="true">✦</span></a>
-      <span class="edition">The midnight edition · Est. after dark</span>
-    </header>
-    <div class="layout">
-      <aside class="cabinet" aria-label="Choose a haunting">
-        <p class="eyebrow">Open the cabinet</p>
-        <h1>Every page has<br>a dark side.</h1>
-        <p class="intro">A little atmosphere. A narrow escape. Pick your poison and see this page differently.</p>
-        <div id="modes"></div>
-        <button class="clear" id="clear" type="button">Clear the haunting</button>
-        <p class="status" id="status" role="status"></p>
-        <p class="footnote">This is the playground. Use the extension popup to haunt another website.</p>
-      </aside>
-      <article class="story">
-        <p class="eyebrow">Field notes / No. 013</p>
-        <h2>The house that<br>kept the lights on.</h2>
-        <p class="lede">Nobody had lived there for thirty years. Every evening, someone drew the curtains.</p>
-        <div class="window-art" role="img" aria-label="A crooked house with one glowing window under a crescent moon">
-          <span class="moon"></span><span class="house"><i></i><i></i><i></i></span>
-          <span class="ground"></span>
-        </div>
-        <div class="notes">
-          <section>
-            <h3>01. The long way home</h3>
-            <p>Past the last streetlamp, the path takes a turn the maps never show. You can hear the gate before you see it.</p>
-          </section>
-          <section>
-            <h3>02. A light upstairs</h3>
-            <p>The glass is warm. A silhouette waits at the landing. For a moment, it looks remarkably like you.</p>
-          </section>
-          <section>
-            <h3>03. Leave before dawn</h3>
-            <p>Count the steps on your way down. If there is one more than you remember, keep walking.</p>
-          </section>
-        </div>
-      </article>
-    </div>
-    <footer>Small hauntings for ordinary websites.<span>No place like the homepage.</span></footer>
+    <section id="spookify-preview" aria-label="Spookify preview controls">
+      <h2>Spookify preview</h2>
+      <p>This plain page stands in for a website. Pick a package to apply it the way the extension would.</p>
+      <div id="packages"></div>
+      <button id="clear" type="button">Clear</button>
+      <p id="status" role="status"></p>
+    </section>
+    <article id="articles">
+      <h1>An ordinary article</h1>
+      <p class="lede">Semantic HTML, a few form controls, an image, a table and a custom element with a shadow root.</p>
+      <p>Body text with a <a href="#articles">link</a>, <code>inline code</code> and <mark>highlighted text</mark>.</p>
+      <img alt="A grey square" width="120" height="80" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='80'%3E%3Crect width='120' height='80' fill='%23999'/%3E%3C/svg%3E">
+      <blockquote>Pages like this are what every package must leave working.</blockquote>
+    </article>
+    <form id="form" action="#form" onsubmit="return false">
+      <label>Name <input name="name" autocomplete="off"></label>
+      <label>Message <textarea name="message" rows="2"></textarea></label>
+      <button type="submit">Send</button>
+    </form>
+    <table id="data">
+      <caption>Sample data</caption>
+      <thead><tr><th>Item</th><th>Count</th></tr></thead>
+      <tbody><tr><td>Candles</td><td>13</td></tr><tr><td>Cobwebs</td><td>7</td></tr></tbody>
+    </table>
+    <shadow-card></shadow-card>
   </main>
+  <footer>Fixture footer</footer>
 </body>
 </html>

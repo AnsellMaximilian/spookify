@@ -1,37 +1,38 @@
 ---
 inclusion: always
 ---
-
 # Spookify
 
-Spookify is a Halloween-themed browser extension that transforms arbitrary websites into spooky versions of themselves. The core idea is consistent theming: apply eerie, atmospheric changes to any website the user visits, keeping the original layout and functionality intact while making the whole thing feel like it belongs in a haunted house.
+Spookify is a browser extension that makes websites Halloween-themed: eerie, atmospheric, and still fully usable.
+
+It works at two levels:
+
+- **Generic**: a fallback package that themes any website the project has never seen. It sticks to changes that cannot break an unknown page.
+- **Known sites**: hand-tuned packages for specific sites (for example GitHub), built against the real page, with their own colours, decoration and care for that site's quirks.
+
+## AI belongs in development, not in the extension
+
+Kiro writes and repairs packages in conversation, for example "look at github.com's home page and spookify it, add ritual symbols here and there". The shipped extension contains only reviewed CSS, JSON and small scripts. It makes no network calls, calls no model, and behaves identically every time.
+
+Reliability comes from the process: survey the live page, declare what the theme depends on, write, verify on the live page and in the extension, and record what was learned. Follow the `add-site-theme` and `inspect-page` skills. Read `docs/research/website-modification.md` before choosing a technique.
 
 ## Core principle: theme what's already there
 
-Modes operate on real page content. They restyle, overlay, or interact with existing elements — they never inject fake content to work around sparse pages. A mode that needs platforms uses elements that exist on the page as platforms. A mode that changes colours recolours the actual page. No synthetic DOM nodes to substitute for real content.
-
-## Mode categories
-
-**Ambient effects** run non-modally alongside normal browsing. They add atmosphere — fog, shadows, flickering — without blocking interaction or demanding attention. The page stays readable and usable (or intentionally less readable, within the Halloween theme).
-
-**Games and interactions** can take focus and go modal. They must be grounded in the actual page: a platformer uses real visible elements as terrain, a haunting uses real text and images as targets. The page itself is the level.
+Packages restyle and decorate real page content. They never inject fake content to cover for a sparse page, never add elements to the page, and never change what the page says. Decoration is attached to real elements or lives in the Shadow DOM stage.
 
 ## Constraints
 
-- Keep original page structure and all interactive elements working. Visual changes are fine; breaking navigation or input is not.
-- Every mode must be trivially clearable (Esc, popup button, or overlay quit action).
-- Switching modes stops the previous one cleanly.
-- Reduced motion must be respected.
-- Modes receive a shared context and do not call extension APIs directly.
+- Keep the original layout, navigation, input and accessibility working. Visual changes are fine; breaking function is not.
+- A theme is always clearable from the popup, and clearing restores the page exactly.
+- Applying a package replaces the previous one cleanly.
+- Respect `prefers-reduced-motion`, and keep text readable (contrast) unless unreadability is the stated intent.
+- Packages receive a shared context and never call extension APIs.
+- Decoration is non-interactive, hidden from assistive technology, and never covers controls.
 
-## Existing modes
+## Current state
 
-**Haunt** is a non-blocking ambient effect: drifting fog and ghosts overlay the page while it stays fully usable.
-
-**Pagefall** is a modal game: a stickman drops across ledges derived from real visible page elements while descending fire gives chase. It demonstrates that games grounded in real page geometry are in scope.
-
-New modes belong in the same extension, not separate ones.
+Base state. The generic package is a placeholder and there are no site packages yet. Do not describe unbuilt theming as working. The earlier prototype (Haunt, Pagefall, Halloweefy modes) is preserved at the git tag `archive/modes-prototype` and is not part of this direction.
 
 ## Cross-browser
 
-Chrome, Edge, and Firefox support is part of implementing any feature. Do not make the user request ports separately. Report unverified browser behavior honestly.
+Chrome, Edge and Firefox support is part of implementing any feature. Do not make the user request ports separately. Report unverified browser behavior honestly.

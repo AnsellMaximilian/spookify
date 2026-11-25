@@ -1,0 +1,90 @@
+// Loads the built extension in Playwright's bundled Chromium and runs the real adapter against a real page.
+//   npm run test:extension
+// Proves what the fixture suite cannot: scripting.insertCSS / removeCSS with the USER origin, the injected engine,
+// and the page's own CSP. Chrome and Edge branded builds cannot sideload extensions, and Firefox needs its own
+// path (web-ext or Playwright's Firefox add-on install), so this covers Chromium only.
+// It builds a temporary copy of the project with host access for 127.0.0.1 and a throwaway site package,
+// because activeTab is granted by a real toolbar click that automation cannot perform.
+import assert from 'node:assert/strict';
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { buildOutputs, projectRoot, requireNode, writeOutputs } from './lib/project.mjs';
+requireNode();
+// Must be set before Playwright loads, which reads it once.
+process.env.PLAYWRIGHT_BROWSERS_PATH ||= join(projectRoot, '.cache/playwright');
+const { chromium } = await import('playwright').catch(() => { throw new Error('Install the development tooling with npm ci, then npm run browsers:install.'); });
+
+const root = await mkdtemp(join(tmpdir(), 'spookify-ext-'));
+let server;
+let context;
+try {
+  for (const directory of ['src', 'targets', 'config']) await cp(join(projectRoot, directory), join(root, directory), { recursive: true });
+  const site = join(root, 'src/sites/probe');
+  await mkdir(site, { recursive: true });
+  await writeFile(join(site, 'site.json'), JSON.stringify({
+    name: 'Probe', description: 'Throwaway package for the injection check.', matches: ['http://127.0.0.1/*'], styles: ['theme.css'], styleOrigin: 'user',
+    survey: { url: 'https://example.com/', date: '2026-01-01', state: 'check page' },
+    anchors: [{ name: 'body', selector: 'body', tier: 'semantic', min: 1 }],
+  }));
+  await writeFile(join(site, 'NOTES.md'), '# Probe\n');
+  await writeFile(join(site, 'theme.css'), 'body { background: rgb(1, 2, 3) !important; }\n:root { --probe: spooky !important; }\n');
+  // Temporary extras: host access instead of activeTab, and a worker so the check can learn the extension id.
+  const manifestPath = join(root, 'src/manifest.json');
+  const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
+  manifest.host_permissions = ['http://127.0.0.1/*'];
+  manifest.background = { service_worker: 'platform/worker.js' };
+  await writeFile(manifestPath, JSON.stringify(manifest));
+  await writeFile(join(root, 'src/platform/worker.js'), '// temporary: exposes the extension id to the check\n');
+  const policyPath = join(root, 'config/permissions.json');
+  const policy = JSON.parse(await readFile(policyPath, 'utf8'));
+  policy.hosts = { 'http://127.0.0.1/*': { reason: 'Temporary check only.', docs: ['https://developer.chrome.com/docs/extensions/develop/concepts/match-patterns'] } };
+  await writeFile(policyPath, JSON.stringify(policy));
+  await writeOutputs(root, await buildOutputs(root));
+
+  // The page fights back: an !important rule, an inline !important style, and a restrictive CSP.
+  server = createServer((request, response) => {
+    response.writeHead(200, { 'Content-Type': 'text/html', 'Content-Security-Policy': "default-src 'self'; style-src 'unsafe-inline'" });
+    response.end('<!doctype html><style>body{background:rgb(255,255,255) !important}:root{--probe:plain}</style><body style="background:rgb(250,250,250) !important"><h1>Hello</h1></body>');
+  }).listen(0, '127.0.0.1');
+  await new Promise((resolve) => server.once('listening', resolve));
+  const url = 'http://127.0.0.1:' + server.address().port + '/';
+
+  const extensionPath = join(root, 'dist/chrome');
+  context = await chromium.launchPersistentContext('', { channel: 'chromium', args: ['--disable-extensions-except=' + extensionPath, '--load-extension=' + extensionPath] });
+  const worker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker');
+  const extensionId = worker.url().split('/')[2];
+  const page = await context.newPage();
+  await page.goto(url);
+  const look = () => page.evaluate(() => [getComputedStyle(document.body).backgroundColor, getComputedStyle(document.documentElement).getPropertyValue('--probe').trim()]);
+  assert.deepEqual(await look(), ['rgb(250, 250, 250)', 'plain']);
+
+  const popup = await context.newPage();
+  await popup.goto('chrome-extension://' + extensionId + '/popup/index.html');
+  // The popup normally asks for the active tab. Here the page tab is not "active" in the popup's window, so point the adapter at it.
+  const run = (action) => popup.evaluate(async ({ pageUrl, action }) => {
+    const [tab] = await chrome.tabs.query({ url: pageUrl });
+    chrome.tabs.query = async () => [{ id: tab.id, url: tab.url }];
+    const catalog = await fetch('../catalog.json').then((response) => response.json());
+    const theme = SpookifyResolve.resolveSite(catalog, tab.url);
+    if (action === 'apply') await SpookifyPlatform.apply(theme);
+    else if (action === 'clear') await SpookifyPlatform.clear();
+    else if (action === 'generic') await SpookifyPlatform.apply(catalog.find((entry) => entry.kind === 'generic'));
+    return theme.id;
+  }, { pageUrl: url, action });
+
+  assert.equal(await run('apply'), 'probe');
+  assert.deepEqual(await look(), ['rgb(1, 2, 3)', 'spooky'], 'USER-origin !important must beat page !important and inline !important');
+  await run('clear');
+  assert.deepEqual(await look(), ['rgb(250, 250, 250)', 'plain'], 'clear must remove exactly what was inserted');
+  await run('apply');
+  await run('generic');
+  assert.deepEqual(await look(), ['rgb(250, 250, 250)', 'plain'], 'switching packages must remove the previous package styles');
+  assert.equal(await page.evaluate(() => globalThis.__spookify), undefined, 'the engine must stay in the isolated world');
+  console.log('Extension check passed in Playwright Chromium (insertCSS/removeCSS, USER origin, CSP page, switching, isolation).');
+} finally {
+  await context?.close();
+  server?.close();
+  await rm(root, { recursive: true, force: true });
+}

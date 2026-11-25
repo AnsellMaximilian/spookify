@@ -3,8 +3,7 @@ import assert from 'node:assert/strict';
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
-import { buildOutputs, loadModes, mergeManifest, projectRoot, validatePermissions, verifyOutputs, writeOutputs } from '../scripts/lib/project.mjs';
-
+import { buildOutputs, loadThemes, mergeManifest, projectRoot, validatePermissions, verifyOutputs, writeOutputs } from '../scripts/lib/project.mjs';
 async function fixture(t) {
   const root = await mkdtemp(join(tmpdir(), 'spookify-test-'));
   t.after(async () => {
@@ -14,27 +13,116 @@ async function fixture(t) {
   for (const directory of ['src', 'targets', 'config']) await cp(join(projectRoot, directory), join(root, directory), { recursive: true });
   return root;
 }
-
-test('a new mode is discovered in all browser bundles and catalogs without changing the build', async (t) => {
-  const root = await fixture(t);
-  await mkdir(join(root, 'src/modes/test-haunting/poses'), { recursive: true });
-  await writeFile(join(root, 'src/modes/test-haunting/mode.json'), JSON.stringify({ name: 'New haunting', description: 'A test mode', category: 'Atmosphere', sigil: '*', controls: 'Esc clears', modal: false, scripts: ['poses/draw.js', 'index.js'] }));
-  await writeFile(join(root, 'src/modes/test-haunting/poses/draw.js'), 'function draw() {}');
-  await writeFile(join(root, 'src/modes/test-haunting/index.js'), 'function startMode() { draw(); }');
-  const outputs = await buildOutputs(root);
+const validSite = () => ({
+  name: 'Example', description: 'A test site', matches: ['https://example.com/*'], styles: ['theme.css'],
+  survey: { url: 'https://example.com/', date: '2026-01-02', state: 'logged out' },
+  anchors: [{ name: 'root', selector: 'html', tier: 'semantic', min: 1 }],
+});
+async function addSite(root, id, descriptor = validSite(), files = {}) {
+  const directory = join(root, 'src/sites', id);
+  await mkdir(directory, { recursive: true });
+  await writeFile(join(directory, 'site.json'), JSON.stringify(descriptor));
+  const all = { 'theme.css': 'html { color: red; }', 'NOTES.md': '# Example', ...files };
+  for (const [name, text] of Object.entries(all)) {
+    await mkdir(join(directory, name, '..'), { recursive: true });
+    await writeFile(join(directory, name), text);
+  }
+}
+test('the base state builds the generic package alone for every browser', async () => {
+  const outputs = await buildOutputs();
   for (const target of ['chrome', 'edge', 'firefox']) {
-    assert.ok(JSON.parse(outputs.get('dist/' + target + '/modes.json')).some((mode) => mode.id === 'test-haunting'));
-    assert.match(outputs.get('dist/' + target + '/spookify.js').toString(), /function draw\(\)/);
+    const catalog = JSON.parse(outputs.get('dist/' + target + '/catalog.json'));
+    assert.deepEqual(catalog.map((entry) => entry.id), ['generic']);
+    assert.ok(outputs.has('dist/' + target + '/themes/generic/theme.css'));
+    assert.ok(outputs.has('dist/' + target + '/core/resolve.js'));
     assert.deepEqual(outputs.get('dist/' + target + '/spookify.js'), outputs.get('dist/chrome/spookify.js'));
   }
   const chrome = JSON.parse(outputs.get('dist/chrome/manifest.json'));
-  const edge = JSON.parse(outputs.get('dist/edge/manifest.json'));
   const firefox = JSON.parse(outputs.get('dist/firefox/manifest.json'));
-  assert.deepEqual(chrome, edge);
+  assert.deepEqual(chrome, JSON.parse(outputs.get('dist/edge/manifest.json')));
   assert.equal(firefox.minimum_chrome_version, undefined);
   assert.equal(firefox.browser_specific_settings.gecko.strict_min_version, '140.0');
 });
-
+test('a new site package is discovered with its styles, script and anchors, without changing the build', async (t) => {
+  const root = await fixture(t);
+  const descriptor = { ...validSite(), scripts: ['ornaments/draw.js', 'index.js'], excludeMatches: ['https://example.com/admin/*'] };
+  await addSite(root, 'example', descriptor, { 'ornaments/draw.js': 'function draw() {}', 'index.js': 'function startSite() { draw(); }', 'fixtures/skeleton.html': '<html></html>' });
+  const outputs = await buildOutputs(root);
+  for (const target of ['chrome', 'edge', 'firefox']) {
+    const catalog = JSON.parse(outputs.get('dist/' + target + '/catalog.json'));
+    const site = catalog.find((entry) => entry.id === 'example');
+    assert.deepEqual(site.styles, ['themes/example/theme.css']);
+    assert.equal(site.script, true);
+    assert.equal(site.kind, 'site');
+    assert.equal(site.anchors[0].tier, 'semantic');
+    assert.equal(outputs.get('dist/' + target + '/themes/example/theme.css').toString(), 'html { color: red; }');
+    assert.match(outputs.get('dist/' + target + '/spookify.js').toString(), /function draw\(\)/);
+    assert.equal(outputs.has('dist/' + target + '/themes/example/fixtures/skeleton.html'), false);
+  }
+});
+test('site packages must record their survey, anchors and notes', async (t) => {
+  const cases = [
+    [/survey\.url/, (d) => { d.survey.url = 'http://example.com/'; }],
+    [/YYYY-MM-DD/, (d) => { d.survey.date = 'yesterday'; }],
+    [/nonempty state/, (d) => { d.survey.state = ' '; }],
+    [/anchors must list/, (d) => { d.anchors = []; }],
+    [/tier must be one of/, (d) => { d.anchors[0].tier = 'hopeful'; }],
+    [/integer min/, (d) => { d.anchors[0].min = -1; }],
+    [/fragile anchor.*needs a note/, (d) => { d.anchors = [{ name: 'x', selector: '.a-1x2y', tier: 'fragile', min: 1 }]; }],
+    [/duplicate anchor/, (d) => { d.anchors.push({ ...d.anchors[0] }); }],
+    [/Invalid match pattern/, (d) => { d.matches = ['example.com']; }],
+    [/must name hosts/, (d) => { d.matches = ['<all_urls>']; }],
+    [/at least one style or script/, (d) => { d.styles = []; }],
+  ];
+  for (const [pattern, edit] of cases) {
+    const root = await fixture(t);
+    const descriptor = validSite();
+    edit(descriptor);
+    await addSite(root, 'example', descriptor);
+    await assert.rejects(loadThemes(root), pattern, String(pattern));
+  }
+  const root = await fixture(t);
+  await addSite(root, 'example');
+  await rm(join(root, 'src/sites/example/NOTES.md'));
+  await assert.rejects(loadThemes(root), /add NOTES\.md/);
+});
+test('package files are limited to declared CSS and JavaScript, offline and without extension URLs', async (t) => {
+  const cases = [
+    [/not declared in site\.json/, { 'extra.css': 'a{}' }],
+    [/not declared in site\.json/, { 'ghost.png': 'x' }],
+    [/must not use @import/, { 'theme.css': '@import "other.css";' }],
+    [/remote or extension URLs/, { 'theme.css': 'a { background: url(https://cdn.example/x.png); }' }],
+    [/remote or extension URLs/, { 'theme.css': 'a { background: url("//cdn.example/x.png"); }' }],
+    [/remote or extension URLs/, { 'theme.css': 'a { background: url(chrome-extension://abc/x.png); }' }],
+  ];
+  for (const [pattern, files] of cases) {
+    const root = await fixture(t);
+    await addSite(root, 'example', validSite(), files);
+    await assert.rejects(loadThemes(root), pattern, String(pattern));
+  }
+  const root = await fixture(t);
+  await addSite(root, 'example', validSite(), { 'theme.css': 'a { background: url("data:image/svg+xml,%3Csvg/%3E"); }' });
+  await loadThemes(root);
+});
+test('package layout rules protect the generic fallback and match ownership', async (t) => {
+  let root = await fixture(t);
+  await addSite(root, 'generic');
+  await assert.rejects(loadThemes(root), /other than "generic"/);
+  root = await fixture(t);
+  await addSite(root, 'Bad_Name');
+  await assert.rejects(loadThemes(root), /lowercase site directory/);
+  root = await fixture(t);
+  await addSite(root, 'one');
+  await addSite(root, 'two');
+  await assert.rejects(loadThemes(root), /already claimed by one/);
+  root = await fixture(t);
+  const generic = join(root, 'src/generic/site.json');
+  await writeFile(generic, JSON.stringify({ ...JSON.parse(await readFile(generic)), matches: ['https://example.com/*'] }));
+  await assert.rejects(loadThemes(root), /must not declare matches/);
+  root = await fixture(t);
+  await addSite(root, 'noscript', { ...validSite(), scripts: ['index.js'] }, { 'index.js': 'function other() {}' });
+  await assert.rejects(loadThemes(root), /define function startSite/);
+});
 test('new permissions and API calls require documented decisions', async (t) => {
   const root = await fixture(t);
   const manifestPath = join(root, 'src/manifest.json');
@@ -48,29 +136,19 @@ test('new permissions and API calls require documented decisions', async (t) => 
   await writeFile(adapterPath, await readFile(adapterPath, 'utf8') + '\nextension.storage.get();');
   await assert.rejects(buildOutputs(root), /storage.get.*reviewed entry/);
 });
-
-test('mode scripts cannot bypass the shared extension adapter or escape their directory', async (t) => {
+test('packages cannot call the extension adapter APIs themselves', async (t) => {
   const root = await fixture(t);
-  const path = join(root, 'src/modes/haunt/index.js');
-  await writeFile(path, 'function startMode() { chrome.tabs.query({}); }');
+  await addSite(root, 'example', { ...validSite(), scripts: ['index.js'] }, { 'index.js': 'function startSite() { chrome.tabs.query({}); }' });
   await assert.rejects(buildOutputs(root), /keep extension APIs in src\/platform/);
-  const descriptorPath = join(root, 'src/modes/haunt/mode.json');
-  const descriptor = JSON.parse(await readFile(descriptorPath));
-  descriptor.scripts = ['../pagefall/index.js'];
-  await writeFile(descriptorPath, JSON.stringify(descriptor));
-  await assert.rejects(loadModes(root), /invalid script path/);
 });
-
 test('nested manifest patches preserve siblings and null removes Chromium-only keys', () => {
   assert.deepEqual(mergeManifest({ minimum_chrome_version: '120', action: { default_title: 'Spookify', default_popup: 'popup/index.html' } }, { minimum_chrome_version: null, action: { default_title: 'New title' } }), { action: { default_title: 'New title', default_popup: 'popup/index.html' } });
 });
-
 test('optional and host access are checked as well as required permissions', () => {
   const manifest = { manifest_version: 3, optional_permissions: ['storage'] };
   assert.throws(() => validatePermissions(manifest, {}, 'chrome'), /optional_permissions/);
   assert.throws(() => validatePermissions({ manifest_version: 3, host_permissions: ['<all_urls>'] }, {}, 'chrome'), /host_permissions/);
 });
-
 test('build removes obsolete output and check detects stale content', async (t) => {
   const root = await fixture(t);
   const outputs = await buildOutputs(root);
@@ -79,6 +157,6 @@ test('build removes obsolete output and check detects stale content', async (t) 
   await assert.rejects(verifyOutputs(root, outputs), /obsolete/);
   await writeOutputs(root, outputs);
   await verifyOutputs(root, outputs);
-  await writeFile(join(root, 'dist/firefox/modes.json'), '[]');
+  await writeFile(join(root, 'dist/firefox/catalog.json'), '[]');
   await assert.rejects(verifyOutputs(root, outputs), /missing or stale/);
 });

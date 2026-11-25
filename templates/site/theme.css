@@ -1,0 +1,8 @@
+/*
+  {{name}} theme. Surveyed {{date}} at {{url}} ({{state}}).
+  Order of preference for hooks (docs/research/website-modification.md):
+    1. The site's own design tokens (CSS custom properties).
+    2. Documented attributes: data-*, aria-*, roles, semantic elements.
+    3. Structural selectors, then partial matches on generated class names (last resort).
+  Every selector used here must also be listed under "anchors" in site.json.
+*/

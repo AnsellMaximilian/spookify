@@ -1,6 +1,8 @@
 {
   "tabs.query": {
-    "permissions": ["activeTab"],
+    "permissions": [
+      "activeTab"
+    ],
     "docs": {
       "chrome": "https://developer.chrome.com/docs/extensions/reference/api/tabs#method-query",
       "edge": "https://learn.microsoft.com/en-us/microsoft-edge/extensions/developer-guide/api-support",
@@ -8,11 +10,36 @@
     }
   },
   "scripting.executeScript": {
-    "permissions": ["activeTab", "scripting"],
+    "permissions": [
+      "activeTab",
+      "scripting"
+    ],
     "docs": {
       "chrome": "https://developer.chrome.com/docs/extensions/reference/api/scripting#method-executeScript",
       "edge": "https://learn.microsoft.com/en-us/microsoft-edge/extensions/developer-guide/api-support",
       "firefox": "https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/API/scripting/executeScript"
+    }
+  },
+  "scripting.insertCSS": {
+    "permissions": [
+      "activeTab",
+      "scripting"
+    ],
+    "docs": {
+      "chrome": "https://developer.chrome.com/docs/extensions/reference/api/scripting#method-insertCSS",
+      "edge": "https://learn.microsoft.com/en-us/microsoft-edge/extensions/developer-guide/api-support",
+      "firefox": "https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/API/scripting/insertCSS"
+    }
+  },
+  "scripting.removeCSS": {
+    "permissions": [
+      "activeTab",
+      "scripting"
+    ],
+    "docs": {
+      "chrome": "https://developer.chrome.com/docs/extensions/reference/api/scripting#method-removeCSS",
+      "edge": "https://learn.microsoft.com/en-us/microsoft-edge/extensions/developer-guide/api-support",
+      "firefox": "https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/API/scripting/removeCSS"
     }
   }
 }
