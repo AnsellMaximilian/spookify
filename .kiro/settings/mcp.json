@@ -31,6 +31,14 @@
         "--no-performance-crux"
       ],
       "disabled": false
+    },
+    "playwright": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@latest"
+      ],
+      "disabled": false
     }
   }
 }

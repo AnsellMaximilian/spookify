@@ -9,6 +9,8 @@ Goal: learn what the page offers to hold on to, and what is likely to change, be
 ## Setup
 - Use the `chrome-devtools` MCP. Open the page with `new_page` (use `isolatedContext` for a clean, logged-out state). Use `emulate` for viewport and colour scheme, and `resize_page` for a narrow width.
 - Never ask for, store or commit credentials or authenticated HTML. A logged-in survey is done in a session the user controls, and only the selectors and tokens learned go in the repo.
+- **Logged-out state**: `chrome-devtools` runs with `--isolated`, a throwaway profile with no cookies. Use it for every logged-out survey.
+- **Logged-in state**: use the `playwright` MCP, which keeps a persistent browser profile outside the repo. If the page shows a login wall, stop and ask the user to sign in in that browser window, then continue. Never type credentials yourself. Take the same survey in both states and record the differences in `NOTES.md`. Read-only actions only (see Pitfalls).
 
 ## What to collect
 1. **State**: URL, viewport, colour scheme, login state, language, date. This becomes `survey` in `site.json`.
