@@ -37,3 +37,12 @@ test('exclusions, bad URLs and a missing fallback are handled', () => {
   assert.equal(resolveSite(catalog, 'https://github.com/a').id, 'gh');
   assert.equal(resolveSite(catalog, 'not a url'), null);
 });
+test('the devto package matches dev.to only, not other hosts such as www.dev.to', async () => {
+  const descriptor = JSON.parse(await readFile(new URL('../src/sites/devto/site.json', import.meta.url), 'utf8'));
+  const catalog = [generic, site('devto', descriptor.matches, descriptor.excludeMatches)];
+  assert.equal(resolveSite(catalog, 'https://dev.to/').id, 'devto');
+  assert.equal(resolveSite(catalog, 'https://dev.to/some/article').id, 'devto');
+  for (const url of ['https://www.dev.to/', 'https://forem.dev/', 'https://notdev.to/', 'http://dev.to/']) {
+    assert.equal(resolveSite(catalog, url).id, 'generic', url);
+  }
+});

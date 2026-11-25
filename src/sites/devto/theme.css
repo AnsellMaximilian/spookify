@@ -1,0 +1,1062 @@
+/*
+  Devto theme. Surveyed 2026-11-25 at https://dev.to/ (logged out, light mode).
+  Order of preference for hooks (docs/research/website-modification.md):
+    1. The site's own design tokens (CSS custom properties).
+    2. Documented attributes: data-*, aria-*, roles, semantic elements.
+    3. Structural selectors, then partial matches on generated class names (last resort).
+  Every selector used here must also be listed under "anchors" in site.json.
+*/
+
+/* ==========================================================================
+   1. Design tokens
+   Tokens are declared on :root by dev.to (crayons stylesheet). :root:root
+   raises specificity so these win over the inline <style> that redeclares the
+   --accent-brand-*-rgb tokens, whatever the load order.
+   Dark mode (body.dark-theme) gets the same values. Its own token values are
+   not surveyed, see NOTES.md. A token declared on body beats one inherited from
+   :root, so this block also covers a dark-theme body.
+   ========================================================================== */
+:root:root,
+html body.dark-theme {
+  color-scheme: dark;
+
+  /* Palette triples (r, g, b). Grey scale inverted: 50 is darkest, 900 lightest. */
+  --grey-50: 18, 18, 18;
+  --grey-100: 26, 26, 26;
+  --grey-200: 42, 42, 42;
+  --grey-300: 62, 62, 62;
+  --grey-400: 92, 92, 92;
+  --grey-500: 124, 124, 124;
+  --grey-600: 150, 150, 150;
+  --grey-700: 168, 168, 168;
+  --grey-800: 192, 192, 192;
+  --grey-900: 212, 212, 212;
+
+  /* Base scale (hex colours). 0 is darkest, 100 lightest. */
+  --base: #e4e4e4;
+  --base-inverted: #121212;
+  --base-0: #121212;
+  --base-10: #1b1b1b;
+  --base-20: #2a2a2a;
+  --base-30: #3a3a3a;
+  --base-40: #5c5c5c;
+  --base-50: #7e7e7e;
+  --base-60: #9a9a9a;
+  --base-70: #a8a8a8;
+  --base-80: #bcbcbc;
+  --base-90: #d0d0d0;
+  --base-100: #e4e4e4;
+
+  /* The single Accent_Colour: dark red. Brand triples feed --accent-brand*. */
+  --accent-brand-rgb: 139, 26, 26;
+  --accent-brand-lighter-rgb: 168, 40, 40;
+  --accent-brand-darker-rgb: 110, 20, 20;
+  --accent-brand: rgb(var(--accent-brand-rgb));
+  --accent-brand-lighter: rgb(var(--accent-brand-lighter-rgb));
+  --accent-brand-darker: rgb(var(--accent-brand-darker-rgb));
+  --accent-danger: rgb(139, 26, 26);
+  --accent-danger-darker: rgb(110, 20, 20);
+  --accent-danger-lighter: rgb(168, 40, 40);
+  --accent-danger-a10: rgba(139, 26, 26, 0.25);
+
+  /* Text-safe tint of the accent for links and focus (>= 4.5:1 / 3:1 on the surfaces below). */
+  --focus: #c04545;
+  --focus-halo: rgba(192, 69, 69, 0.25);
+
+  /* Page, cards */
+  --body-bg: #121212;
+  --body-color: #b4b4b4;
+  --body-color-inverted: #121212;
+  --card-bg: #1a1a1a;
+  --card-color: #c4c4c4;
+  --card-color-secondary: #9c9c9c;
+  --card-secondary-color: #9c9c9c;
+  --card-color-tertiary: #8e8e8e;
+  --card-secondary-bg: #151515;
+  --card-tertiary-bg: #202020;
+  --card-tertiary-bg-hover: rgba(255, 255, 255, 0.06);
+  --card-border: #2f2f2f;
+  --card-secondary-border: #262626;
+  --card-shadow: 0 0 0 1px #2f2f2f;
+  --card-shadow-hover: 0 0 0 1px #4a4a4a;
+  --color-primary: #c4c4c4;
+  --color-secondary: #8e8e8e;
+  --list-item-bg-hover: #202020;
+  --story-comments-bg: #151515;
+  --story-comments-bg-top: rgba(21, 21, 21, 0);
+  --story-comments-bg-bottom: rgba(21, 21, 21, 1);
+  --code-inline-bg: rgba(255, 255, 255, 0.1);
+
+  /* Header, footer */
+  --header-bg: #0e0e0e;
+  --header-shadow: rgba(0, 0, 0, 0.6);
+  --header-border: #2a2a2a;
+  --footer-bg: #0e0e0e;
+  --footer-color: #9c9c9c;
+
+  /* Links */
+  --link-color: #b8b8b8;
+  --link-color-hover: #ffffff;
+  --link-bg: transparent;
+  --link-bg-hover: rgba(139, 26, 26, 0.3);
+  --link-bg-hover-alt: #1a1a1a;
+  --link-color-current: #e4e4e4;
+  --link-bg-current: #1a1a1a;
+  --link-color-secondary: #9a9a9a;
+  --link-color-secondary-hover: #d0d0d0;
+  --link-current-bg: #2a2a2a;
+  --link-current-color: #e8e8e8;
+  --link-branded-bg: transparent;
+  --link-branded-bg-hover: rgba(139, 26, 26, 0.3);
+  --link-branded-color: #e07a7a;
+  --link-branded-color-hover: #f0f0f0;
+
+  /* Buttons */
+  --btn-bg: transparent;
+  --btn-bg-hover: rgba(139, 26, 26, 0.3);
+  --btn-color: #bcbcbc;
+  --btn-color-hover: #ffffff;
+  --btn-current-bg: #2a2a2a;
+  --btn-current-color: #e8e8e8;
+  --btn-primary-bg: #8b1a1a;
+  --btn-primary-bg-hover: #6e1414;
+  --btn-primary-color: #f2f2f2;
+  --btn-primary-color-hover: #ffffff;
+  --btn-secondary-bg: rgba(255, 255, 255, 0.07);
+  --btn-secondary-bg-hover: #8b1a1a;
+  --btn-secondary-color: #d0d0d0;
+  --btn-secondary-color-hover: #ffffff;
+  --btn-destructive-bg: transparent;
+  --btn-destructive-bg-hover: rgba(139, 26, 26, 0.3);
+  --btn-destructive-color: #e07a7a;
+  --btn-destructive-color-hover: #f0f0f0;
+  --btn-primary-destructive-bg: #8b1a1a;
+  --btn-primary-destructive-bg-hover: #6e1414;
+  --btn-primary-destructive-color: #f2f2f2;
+  --btn-primary-destructive-color-hover: #ffffff;
+  --button-primary-bg: #8b1a1a;
+  --button-primary-bg-hover: #6e1414;
+  --button-primary-color: #f2f2f2;
+  --button-primary-color-hover: #ffffff;
+  --button-primary-inverted-bg: #8b1a1a;
+  --button-primary-inverted-bg-hover: #6e1414;
+  --button-primary-inverted-color: #f2f2f2;
+  --button-primary-inverted-color-hover: #ffffff;
+  --button-secondary-bg: rgba(255, 255, 255, 0.07);
+  --button-secondary-bg-hover: rgba(255, 255, 255, 0.12);
+  --button-secondary-color: #d0d0d0;
+  --button-secondary-color-hover: #ffffff;
+  --button-outlined-bg: transparent;
+  --button-outlined-bg-hover: rgba(255, 255, 255, 0.06);
+  --button-outlined-border: #6a6a6a;
+  --button-outlined-border-hover: #8a8a8a;
+  --button-outlined-color: #bcbcbc;
+  --button-outlined-color-hover: #ffffff;
+  --button-ghost-bg: transparent;
+  --button-ghost-bg-hover: rgba(255, 255, 255, 0.06);
+  --button-ghost-color: #bcbcbc;
+  --button-ghost-color-hover: #ffffff;
+  --button-ghost-dimmed-color: #9a9a9a;
+  --button-ghost-dimmed-color-hover: #e4e4e4;
+  --button-ghost-inverted-bg: transparent;
+  --button-ghost-inverted-bg-hover: rgba(255, 255, 255, 0.1);
+  --button-ghost-inverted-color: #bcbcbc;
+  --button-ghost-inverted-color-hover: #ffffff;
+  --button-ghost-dimmed-inverted-color: #9a9a9a;
+  --button-ghost-dimmed-inverted-color-hover: #e4e4e4;
+  --cta-bg: transparent;
+  --cta-bg-hover: rgba(139, 26, 26, 0.3);
+  --cta-color: #bcbcbc;
+  --cta-color-hover: #ffffff;
+  --cta-border: #6a6a6a;
+  --cta-border-hover: #b53a3a;
+  --cta-branded-bg: transparent;
+  --cta-branded-bg-hover: #8b1a1a;
+  --cta-branded-color: #e07a7a;
+  --cta-branded-color-hover: #ffffff;
+  --cta-branded-border: #b53a3a;
+  --cta-branded-border-hover: #b53a3a;
+
+  /* Tabs. dev.to declares these as invalid rgb(rgb(...)) in places, so set whole colours. */
+  --tab-color: #a8a8a8;
+  --tab-color-hover: #e4e4e4;
+  --tab-color-current: #ececec;
+  --tab-bg-hover: rgba(255, 255, 255, 0.06);
+  --tab-bg-current: rgba(139, 26, 26, 0.55);
+
+  /* Forms. Borders meet 3:1 against the form and page surfaces. */
+  --form-bg: #161616;
+  --form-bg-focus: #1c1c1c;
+  --form-border: #6a6a6a;
+  --form-border-hover: #8a8a8a;
+  --form-border-focus: #c04545;
+  --form-placeholder-color: #8e8e8e;
+  --label-primary: #d0d0d0;
+  --label-secondary: #9c9c9c;
+
+  /* Tags. dev.to also sets --tag-bg, --tag-prefix and their hover variants inline on
+     every a.crayons-tag, which beats this block. Element rule in section 3 covers that. */
+  --tag-color: #a8a8a8;
+  --tag-color-hover: #e4e4e4;
+  --tag-bg: #202020;
+  --tag-bg-hover: #2a2a2a;
+  --tag-prefix: #8e8e8e;
+  --tag-prefix-hover: #d0d0d0;
+  --tag-hash: #8e8e8e;
+  --tag-name: #bcbcbc;
+  --tag-item-bg-hover: #202020;
+  --tag-onboarding-bg: #1a1a1a;
+  --tag-onboarding-border: #2f2f2f;
+
+  /* Pills, modals, tooltips, banners, indicators */
+  --pill-bg: transparent;
+  --pill-bg-hover: #202020;
+  --pill-color: #bcbcbc;
+  --pill-color-hover: #e4e4e4;
+  --pill-border: #4a4a4a;
+  --pill-border-hover: #8a8a8a;
+  --modal-bg: #1a1a1a;
+  --modal-backdrop: rgba(0, 0, 0, 0.75);
+  --modal-danger-border-color: #8b1a1a;
+  --tooltip-bg: #2a2a2a;
+  --tooltip-color: #e4e4e4;
+  --banner-bg: #1a1a1a;
+  --banner-color: #c4c4c4;
+  --banner-accent: #e07a7a;
+  --snackbar-bg: #2a2a2a;
+  --indicator-bg: #2a2a2a;
+  --indicator-danger-bg: #8b1a1a;
+  --indicator-danger-color: #f2f2f2;
+
+  /* Reactions: like carries the accent, the rest are neutral grey. */
+  --reaction-like-color: #e07a7a;
+  --reaction-like-bg: rgba(139, 26, 26, 0.3);
+  --reaction-custom-color: #b0b0b0;
+  --reaction-custom-bg: rgba(255, 255, 255, 0.07);
+  --reaction-save-color: #b0b0b0;
+  --reaction-save-bg: rgba(255, 255, 255, 0.07);
+  --reaction-favorite-color: #b0b0b0;
+  --reaction-favorite-bg: rgba(255, 255, 255, 0.07);
+  --reaction-comment-color: #b0b0b0;
+  --reaction-comment-bg: rgba(255, 255, 255, 0.07);
+}
+
+/* ==========================================================================
+   2. Shared chrome: page background, base typography, header, nav, footer.
+   Tokens above do most of the work. These element rules cover what has no token.
+   ========================================================================== */
+
+/* No token: <body> and the sign-in and editor layout section paint a hard white. */
+body,
+#page-content-inner section.crayons-layout {
+  background-color: var(--body-bg);
+  color: var(--body-color);
+}
+
+/* Header: --header-bg, --header-border and --header-shadow carry the look. */
+#topbar {
+  background-color: var(--header-bg);
+  border-color: var(--header-border);
+}
+
+/* Footer: --footer-bg and --footer-color carry the look. Links inside it need a colour. */
+#footer {
+  background-color: var(--footer-bg);
+  color: var(--footer-color);
+}
+
+#footer a {
+  color: var(--link-color-secondary);
+}
+
+#footer a:hover {
+  color: var(--link-color-hover);
+}
+
+/* Text selection stays in the accent family. */
+::selection {
+  background-color: rgba(139, 26, 26, 0.7);
+  color: #ffffff;
+}
+
+/* ==========================================================================
+   3. Element rules where an inline style defeats a token.
+   ========================================================================== */
+
+/* dev.to sets --tag-bg, --tag-prefix and their hover variants inline on each tag link.
+   An inline custom property beats any stylesheet rule, so restyle the consuming properties. */
+a.crayons-tag {
+  background-color: #202020;
+  color: #a8a8a8;
+}
+
+a.crayons-tag:hover,
+a.crayons-tag:focus-visible {
+  background-color: #2a2a2a;
+  color: #e4e4e4;
+}
+
+a.crayons-tag .crayons-tag__prefix {
+  color: #8e8e8e;
+}
+
+/* A filled button's dark-red fill is under 3:1 against the page, so give it a lighter
+   border of the same hue. Skipped while focused or pressed, so dev.to's focus ring
+   (a box-shadow on .crayons-btn:focus) is never replaced. The extra class raises
+   specificity above .crayons-btn's own box-shadow rules. */
+.crayons-btn.crayons-btn--primary:not(:focus):not(:focus-visible):not(:active) {
+  box-shadow: inset 0 0 0 1px #b53a3a;
+}
+
+/* ==========================================================================
+   4. Token additions (task 3.2 follow-ups from 3.1)
+   ========================================================================== */
+:root:root,
+html body.dark-theme {
+  /* Native select arrow: a light chevron. The page's own value is a dark data: URL.
+     data: images are allowed by dev.to's CSP (NOTES.md). */
+  --select-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23bcbcbc'%3E%3Cpath d='M12 15.5 5.5 9l1.4-1.4 5.1 5.1 5.1-5.1L18.5 9z'/%3E%3C/svg%3E");
+
+  /* Red keeps the accent hue (dark to light, inverted like the greys). */
+  --red-50: 32, 12, 12;
+  --red-100: 46, 16, 16;
+  --red-200: 70, 22, 22;
+  --red-300: 98, 28, 28;
+  --red-400: 124, 34, 34;
+  --red-500: 139, 26, 26;
+  --red-600: 168, 40, 40;
+  --red-700: 192, 69, 69;
+  --red-800: 216, 104, 104;
+  --red-900: 232, 150, 150;
+
+  /* Green, yellow and indigo are not part of the single-accent look. They map to the grey
+     scale, so success, warning and info components stay neutral. */
+  --green-50: var(--grey-50);
+  --green-100: var(--grey-100);
+  --green-200: var(--grey-200);
+  --green-300: var(--grey-300);
+  --green-400: var(--grey-400);
+  --green-500: var(--grey-500);
+  --green-600: var(--grey-600);
+  --green-700: var(--grey-700);
+  --green-800: var(--grey-800);
+  --green-900: var(--grey-900);
+  --yellow-50: var(--grey-50);
+  --yellow-100: var(--grey-100);
+  --yellow-200: var(--grey-200);
+  --yellow-300: var(--grey-300);
+  --yellow-400: var(--grey-400);
+  --yellow-500: var(--grey-500);
+  --yellow-600: var(--grey-600);
+  --yellow-700: var(--grey-700);
+  --yellow-800: var(--grey-800);
+  --yellow-900: var(--grey-900);
+  --indigo-50: var(--grey-50);
+  --indigo-100: var(--grey-100);
+  --indigo-200: var(--grey-200);
+  --indigo-300: var(--grey-300);
+  --indigo-400: var(--grey-400);
+  --indigo-500: var(--grey-500);
+  --indigo-600: var(--grey-600);
+  --indigo-700: var(--grey-700);
+  --indigo-800: var(--grey-800);
+  --indigo-900: var(--grey-900);
+
+  --accent-success: #bcbcbc;
+  --accent-success-darker: #9a9a9a;
+  --accent-success-lighter: #d0d0d0;
+  --accent-warning: #bcbcbc;
+  --accent-warning-darker: #9a9a9a;
+  --accent-warning-lighter: #d0d0d0;
+}
+
+/* ==========================================================================
+   5. Shared components used by several page types
+   Only colours, borders and backgrounds. No display, visibility, pointer-events,
+   size or position changes. Hooks are crayons-* class stems (structural tier).
+   ========================================================================== */
+
+/* Notices carry saturated fills in light mode. Neutral surface, dim border, accent edge
+   for danger only. */
+.crayons-notice {
+  background-color: var(--card-tertiary-bg);
+  color: var(--card-color);
+  border-color: var(--card-border);
+}
+
+.crayons-notice a {
+  color: var(--link-branded-color);
+}
+
+.crayons-notice--danger {
+  border-color: #8b1a1a;
+}
+
+/* Form controls: dark fill, light text, borders >= 3:1 (token values above). */
+.crayons-textfield,
+.crayons-select,
+.crayons-field textarea,
+.crayons-field select {
+  background-color: var(--form-bg);
+  color: var(--card-color);
+  border-color: var(--form-border);
+}
+
+.crayons-textfield::placeholder {
+  color: var(--form-placeholder-color);
+}
+
+.crayons-textfield:focus,
+.crayons-select:focus {
+  background-color: var(--form-bg-focus);
+  border-color: var(--form-border-focus);
+}
+
+/* ==========================================================================
+   6. Page types
+   Page-type hooks are the controller and action classes on #page-content. They are
+   undocumented, so structural. Home, tag, search, article and sign-in were reached;
+   every other page-type class is from dev.to's Rails naming and is UNVERIFIED.
+   Rules are conservative: surface, text and link colours only.
+   ========================================================================== */
+
+/* ---- Home feed: cards, sidebars, tabs (surveyed) ---- */
+#page-content.stories-index .crayons-story,
+#page-content.stories-index .crayons-card,
+#sidebar-wrapper-right .crayons-card,
+#sidebar-wrapper-left .crayons-card {
+  background-color: var(--card-bg);
+  color: var(--card-color);
+}
+
+/* Billboards: card surface only. Their images are third party and stay unaltered. */
+.crayons-story__billboard {
+  background-color: var(--card-bg);
+  color: var(--card-color);
+}
+
+.crayons-story__title a {
+  color: var(--card-color);
+}
+
+.crayons-story__title a:hover,
+.crayons-story__title a:focus-visible {
+  color: var(--link-color-hover);
+}
+
+#sidebar-wrapper-left a,
+#sidebar-wrapper-right a {
+  color: var(--link-color);
+}
+
+#sidebar-wrapper-left a:hover,
+#sidebar-wrapper-right a:hover {
+  color: var(--link-color-hover);
+  background-color: var(--link-bg-hover);
+}
+
+/* Feed tabs. dev.to declares the tab tokens invalid, so set the consuming properties. */
+.crayons-navigation__item {
+  color: var(--tab-color);
+}
+
+.crayons-navigation__item:hover {
+  color: var(--tab-color-hover);
+  background-color: var(--tab-bg-hover);
+}
+
+.crayons-navigation__item--current,
+.crayons-navigation__item[aria-current="page"] {
+  color: var(--tab-color-current);
+  background-color: var(--tab-bg-current);
+}
+
+/* ---- Article: title, prose, code, comments, reactions, author sidebar (surveyed) ---- */
+#article-show-container {
+  background-color: var(--card-bg);
+  color: var(--card-color);
+}
+
+#article-show-container h1,
+#article-show-container .crayons-article__header h1 {
+  color: #e4e4e4;
+}
+
+#article-body {
+  color: #c4c4c4;
+}
+
+#article-body h1,
+#article-body h2,
+#article-body h3,
+#article-body h4,
+#article-body h5,
+#article-body h6 {
+  color: #e0e0e0;
+}
+
+#article-body a:not(.crayons-btn) {
+  color: var(--link-branded-color);
+}
+
+#article-body blockquote {
+  border-color: #8b1a1a;
+  color: #bcbcbc;
+}
+
+#article-body hr,
+#article-body table,
+#article-body th,
+#article-body td {
+  border-color: var(--card-border);
+}
+
+/* Inline code and code blocks: light text on a darker surface, above 4.5:1.
+   Syntax token hues are tuned for white pages, so tokens inherit a neutral light grey. */
+#article-body code {
+  background-color: var(--code-inline-bg);
+  color: #e0e0e0;
+}
+
+#article-body .highlight,
+#article-body pre {
+  background-color: #0e0e0e;
+  color: #d8d8d8;
+  border-color: var(--card-border);
+}
+
+#article-body .highlight pre code,
+#article-body pre code {
+  background-color: transparent;
+  color: #d8d8d8;
+}
+
+#article-body .highlight span {
+  color: #d8d8d8;
+}
+
+/* Comments */
+#comments,
+#comments-container {
+  color: var(--card-color);
+}
+
+#comments .comment,
+#comments .comment-form {
+  background-color: var(--card-secondary-bg);
+  color: var(--card-color);
+  border-color: var(--card-border);
+}
+
+#comments a {
+  color: var(--link-branded-color);
+}
+
+#comments textarea {
+  background-color: var(--form-bg);
+  color: var(--card-color);
+  border-color: var(--form-border);
+}
+
+/* Reactions bar and author sidebar */
+.crayons-article-actions,
+.crayons-article-sticky {
+  color: var(--card-color-secondary);
+}
+
+.crayons-reaction {
+  color: var(--reaction-custom-color);
+}
+
+#reaction-butt-like {
+  color: var(--reaction-like-color);
+}
+
+.crayons-article-sticky .crayons-card,
+#sidebar-wrapper-right .crayons-article-sticky {
+  background-color: var(--card-bg);
+  color: var(--card-color);
+}
+
+/* ---- Tag page (surveyed) ---- */
+#page-content.tagged_articles .crayons-card,
+#page-content.tagged_articles .crayons-story {
+  background-color: var(--card-bg);
+  color: var(--card-color);
+}
+
+/* ---- User profile (header surveyed, rest unverified) ---- */
+.profile-header,
+.profile-header__details {
+  background-color: var(--card-bg);
+  color: var(--card-color);
+}
+
+/* ---- Organization (unverified: fetched and counted only) ---- */
+#page-content.organizations .crayons-card,
+#page-content.organizations .profile-header {
+  background-color: var(--card-bg);
+  color: var(--card-color);
+}
+
+/* ---- Search results (surveyed) ---- */
+#page-content.articles_search-index .main-search-page,
+#page-content.articles_search-index .crayons-card,
+#page-content.articles_search-index .crayons-story {
+  background-color: var(--card-bg);
+  color: var(--card-color);
+}
+
+/* ---- Listings (unverified: the page says listings were removed) ---- */
+#page-content.listings .crayons-card {
+  background-color: var(--card-bg);
+  color: var(--card-color);
+}
+
+/* ---- Podcasts (unverified) ---- */
+#page-content.podcast_episodes .crayons-card,
+#page-content.podcast_episodes .crayons-story {
+  background-color: var(--card-bg);
+  color: var(--card-color);
+}
+
+/* ---- Videos (unverified). Thumbnails and players are left alone. ---- */
+#page-content.videos .crayons-card,
+#page-content.videos .crayons-story {
+  background-color: var(--card-bg);
+  color: var(--card-color);
+}
+
+/* ---- Reading list (unverified: shell only when logged out) ---- */
+#page-content.reading_list_items .crayons-card,
+#page-content.reading_list_items .crayons-story {
+  background-color: var(--card-bg);
+  color: var(--card-color);
+}
+
+/* ---- Dashboard (unverified: logged-in only) ---- */
+#page-content.dashboards .crayons-card,
+#page-content.dashboards .crayons-story {
+  background-color: var(--card-bg);
+  color: var(--card-color);
+}
+
+/* ---- Settings (unverified: logged-in only) ---- */
+#page-content.users-edit .crayons-card,
+#page-content.users-edit .crayons-field {
+  background-color: var(--card-bg);
+  color: var(--card-color);
+}
+
+/* ---- Notifications (unverified: logged-in only) ---- */
+#page-content.notifications .crayons-card,
+#page-content.notifications .single-notification {
+  background-color: var(--card-bg);
+  color: var(--card-color);
+}
+
+/* ---- Article editor (unverified: logged-in only). Colour only, so the text area,
+   preview and toolbar keep their size, position and behaviour. ---- */
+#page-content.articles-new .crayons-article-form,
+#page-content.articles-edit .crayons-article-form {
+  background-color: var(--card-bg);
+  color: var(--card-color);
+}
+
+#page-content.articles-new .crayons-article-form textarea,
+#page-content.articles-edit .crayons-article-form textarea,
+#page-content.articles-new .crayons-article-form input,
+#page-content.articles-edit .crayons-article-form input {
+  background-color: var(--form-bg);
+  color: var(--card-color);
+  border-color: var(--form-border);
+}
+
+#page-content.articles-new .crayons-article-form__toolbar,
+#page-content.articles-edit .crayons-article-form__toolbar,
+#page-content.articles-new .crayons-article-form__body,
+#page-content.articles-edit .crayons-article-form__body {
+  background-color: var(--card-secondary-bg);
+  color: var(--card-color);
+}
+
+/* ---- Sign-in and sign-up (surveyed) ---- */
+#page-content.registrations .registration,
+#page-content.registrations .crayons-card {
+  background-color: var(--card-bg);
+  color: var(--card-color);
+}
+
+#page-content.registrations .registration__title {
+  color: #e4e4e4;
+}
+
+#page-content.registrations a:not(.crayons-btn) {
+  color: var(--link-branded-color);
+}
+
+/* ==========================================================================
+   7. Texture art and contrast-safety tokens (task 3.3)
+   All art is inline data: SVG, which dev.to's CSP allows (NOTES.md, logged out).
+   Muted text tokens are lifted so text keeps >= 4.5:1 even where the top texture
+   layer (section 8) darkens it by up to about 15% in the viewport corners.
+   ========================================================================== */
+:root:root,
+html body.dark-theme {
+  /* Grain: fractal noise, white speckle. Two strengths: the behind layer (.4 alpha gain) and a faint one (.07) for layers that lie over or under text. */
+  --spook-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .4 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --spook-grain-faint: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+
+  /* Ritual mark: circle and pentagram in the Accent_Colour. Decoration only. */
+  --spook-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b1a1a' stroke-width='1.3' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10.5'/%3E%3Cpath d='M12 1.5 17.9 20.1 2.5 8.9h19L6.1 20.1z'/%3E%3C/svg%3E");
+
+  /* Contrast: muted text tokens at about #a0a0a0 (>= 6:1 on every surface used here). */
+  --card-color-secondary: #a0a0a0;
+  --card-secondary-color: #a0a0a0;
+  --card-color-tertiary: #a0a0a0;
+  --color-secondary: #a0a0a0;
+  --link-color-secondary: #a0a0a0;
+  --label-secondary: #a0a0a0;
+  --footer-color: #a0a0a0;
+  --form-placeholder-color: #a0a0a0;
+  --tag-prefix: #a0a0a0;
+  --tag-hash: #a0a0a0;
+  --button-ghost-dimmed-color: #a0a0a0;
+  --button-ghost-dimmed-inverted-color: #a0a0a0;
+
+  /* Contrast: control and button borders at about #767676 (>= 3:1 on #161616 and on
+     the page, still >= 3:1 under the corner darkening). */
+  --form-border: #767676;
+  --form-border-hover: #9a9a9a;
+  --button-outlined-border: #767676;
+  --button-outlined-border-hover: #9a9a9a;
+  --cta-border: #767676;
+
+  /* Focus ring colour, a light tint of the accent hue: >= 3:1 on page, card and
+     form surfaces, and still >= 3:1 under the corner darkening. */
+  --focus: #e06a6a;
+  --focus-halo: rgba(224, 106, 106, 0.3);
+  --form-border-focus: #e06a6a;
+}
+
+a.crayons-tag .crayons-tag__prefix {
+  color: #a0a0a0;
+}
+
+/* ==========================================================================
+   8. Page texture: grain, scanlines, vignette (requirement 6.5, 6.13)
+   Two fixed, full-viewport pseudo-elements on <body>. Both ignore pointer events and
+   carry no text (content is "").
+   - body::before sits BEHIND page content (z-index -1). It carries the heavy vignette,
+     the scanlines and the grain. Only the page background around cards shows it, and
+     it never lies over text, so it cannot lower any text contrast.
+   - body::after sits ABOVE content but is deliberately faint: grain at about 7% peak, scanlines at
+     5% black, and a vignette that reaches 10% black in the corners. Worst case
+     (corner and scanline together) is 14.5% darkening. The lightest muted text
+     (#a0a0a0 on #202020) stays above 4.9:1 there. Computed from the hex values, not
+     measured on the page.
+   ========================================================================== */
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+body::before {
+  z-index: -1;
+  background-image:
+    radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.85) 100%),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.35) 0, rgba(0, 0, 0, 0.35) 1px, rgba(0, 0, 0, 0) 1px, rgba(0, 0, 0, 0) 3px),
+    var(--spook-grain);
+  background-size: auto, auto, 160px 160px;
+  opacity: 1;
+}
+
+body::after {
+  z-index: 999999;
+  background-image:
+    radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.1) 100%),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.05) 0, rgba(0, 0, 0, 0.05) 1px, rgba(0, 0, 0, 0) 1px, rgba(0, 0, 0, 0) 3px),
+    var(--spook-grain-faint);
+  background-size: auto, auto, 160px 160px;
+  opacity: 1;
+}
+
+
+/* ==========================================================================
+   9. Worn panels (requirement 6.6)
+   A lighter texture on cards and panels: faint grain and a dim red stain in one corner.
+   Background images only. No pseudo-element, no position or size change. At most 7%
+   white speckle on #1a1a1a, so #a0a0a0 text stays above 5.5:1.
+   ========================================================================== */
+/* `:root` raises specificity: dev.to's own `.crayons-story { background: ... }` is loaded after
+   author-origin styles and would otherwise reset this image (found live in task 7.2). */
+:root .crayons-story,
+:root .crayons-card,
+:root .crayons-story__billboard,
+:root #article-show-container,
+:root .profile-header,
+:root #comments .comment,
+:root #comments .comment-form,
+:root #sidebar-wrapper-left .crayons-card,
+:root #sidebar-wrapper-right .crayons-card {
+  background-image:
+    radial-gradient(ellipse at 8% 0%, rgba(139, 26, 26, 0.07), rgba(139, 26, 26, 0) 55%),
+    var(--spook-grain-faint);
+  background-size: auto, 240px 240px;
+}
+
+/* ==========================================================================
+   10. Ornaments: CSS pseudo-elements on real elements (requirement 7.1, 7.2, 7.7-7.9)
+   Empty content, pointer-events none, no text. Each sits in padding or on a border,
+   away from controls. Nothing is added if the anchor is missing.
+   ========================================================================== */
+
+/* Header: a dashed accent line on the bottom edge (3px, below the 56px control row) and
+   one ritual mark that straddles the bottom edge, 8px in from the left. */
+#topbar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background-image: repeating-linear-gradient(90deg, #8b1a1a 0, #8b1a1a 6px, rgba(0, 0, 0, 0) 6px, rgba(0, 0, 0, 0) 14px);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+#topbar::before {
+  content: "";
+  position: absolute;
+  left: 8px;
+  bottom: -6px;
+  width: 12px;
+  height: 12px;
+  background-image: var(--spook-mark);
+  background-repeat: no-repeat;
+  background-size: contain;
+  pointer-events: none;
+}
+
+/* Feed cards (real posts only; billboards are third-party and stay as they are).
+   .crayons-story is already position: relative in dev.to's own CSS (checked in the
+   stylesheet). The mark sits in the top-left 16px padding. The edge line runs down the
+   left padding. Both are painted before the card content. */
+[data-feed-content-id]::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  background-image: var(--spook-mark);
+  background-repeat: no-repeat;
+  background-size: contain;
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+[data-feed-content-id]::after {
+  content: "";
+  position: absolute;
+  top: 20px;
+  bottom: 12px;
+  left: 0;
+  width: 2px;
+  background-image: linear-gradient(rgba(139, 26, 26, 0.7), rgba(139, 26, 26, 0));
+  pointer-events: none;
+}
+
+/* Article: one mark in the page padding outside the top-right corner of the prose, so it
+   never lies over text. #article-body is made the containing block for it. */
+#article-body {
+  position: relative;
+}
+
+#article-body::before {
+  content: "";
+  position: absolute;
+  top: -16px;
+  right: -16px;
+  width: 14px;
+  height: 14px;
+  background-image: var(--spook-mark);
+  background-repeat: no-repeat;
+  background-size: contain;
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+/* On narrow screens the page padding is about 12px, so a mark 16px outside the box made the
+   page 4px wider than the viewport (measured live at 375 px). Keep it inside the padding. */
+@media (max-width: 640px) {
+  #article-body::before {
+    right: -8px;
+  }
+}
+
+/* Footer: a centred mark in the top padding (the footer has 20px of padding) and a dashed
+   accent line on the top edge. Links are below the padding. */
+#footer {
+  position: relative;
+}
+
+#footer::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  background-image: var(--spook-mark);
+  background-repeat: no-repeat;
+  background-size: contain;
+  pointer-events: none;
+}
+
+#footer::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background-image: repeating-linear-gradient(90deg, #8b1a1a 0, #8b1a1a 6px, rgba(0, 0, 0, 0) 6px, rgba(0, 0, 0, 0) 14px);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   11. Contrast and focus safety (requirements 6.7-6.11, 6.13)
+   ========================================================================== */
+
+/* Visible keyboard focus on every focusable thing. :root:root raises specificity above
+   dev.to's own focus rules. #e06a6a is >= 3:1 against the page, card and form surfaces. */
+:root:root :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Form text: light on dark in every state, including autofill-free defaults. */
+:root:root input,
+:root:root textarea,
+:root:root select {
+  color: var(--card-color);
+}
+
+/* Links in running text keep an underline-free but light tint (>= 4.5:1 on cards). */
+#article-body a:not(.crayons-btn):hover,
+#comments a:hover,
+#page-content.registrations a:not(.crayons-btn):hover {
+  color: var(--link-branded-color-hover);
+}
+
+/* Code: flat light text on the dark block, tokens included, even if dev.to sets a hue
+   with more specificity on a token class. */
+#article-body pre code span,
+#article-body .highlight pre span {
+  color: #d8d8d8;
+}
+
+/* Text utilities from dev.to's design system that map to dark palette steps. Measured live:
+   .color-base-30 (the comment-header bullet) was 1.5:1 on a card. */
+:root .color-base-30,
+:root .color-base-40,
+:root .color-base-50 {
+  color: #a0a0a0;
+}
+
+/* The dark-red accent is too dark for text on dark surfaces (1.9:1 measured on the profile
+   page). Components that take --accent-brand as a text colour get the light tint of the
+   same hue. The ghost-brand button reads it through its own --color custom property. */
+:root .crayons-btn--ghost-brand {
+  --color: var(--link-branded-color);
+  --color-hover: #f0a0a0;
+}
+
+:root .color-accent-brand {
+  color: var(--link-branded-color);
+}
+
+/* Checked box: dev.to draws a white tick on the light-red fill (2.8:1 measured on /enter).
+   A near-black tick on the same fill is 5.5:1. Same tick path, only the fill changes. */
+:root .crayons-checkbox:checked {
+  background-image: url("data:image/svg+xml,%3Csvg width='12' height='10' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill-rule='evenodd' clip-rule='evenodd' d='M11.157.933a.75.75 0 01.077 1.058L4.817 9.407a.75.75 0 01-1.134 0L.766 6.037a.75.75 0 011.135-.982L4.25 7.77l5.85-6.76a.75.75 0 011.057-.077z' fill='%23121212'/%3E%3C/svg%3E");
+}
+
+/* The "or" divider label on the sign-in form has a hard white fill and no token. */
+#page-content.registrations .registration__hr-label {
+  background-color: var(--card-bg);
+}
+
+/* A label on the accent fill (the profile badges heading) keeps light text. dev.to pairs
+   it with the .color-base-inverted utility, which resolves to near-black here (2:1). */
+:root .bg-accent-brand.color-base-inverted {
+  color: #f2f2f2;
+}
+
+/* Borders: dim lines, but a boundary of a control stays >= 3:1. */
+.crayons-btn--outlined,
+.crayons-btn--secondary.crayons-btn--outlined {
+  border-color: var(--button-outlined-border);
+}
+
+/* ==========================================================================
+   12. Motion and print
+   ========================================================================== */
+
+/* This theme defines no animation. The block removes any transition on the elements it
+   decorates, in case dev.to's own card box-shadow transition is considered theme motion,
+   and guards the pseudo-element layers. */
+@media (prefers-reduced-motion: reduce) {
+  body::before,
+  body::after,
+  #topbar::before,
+  #topbar::after,
+  [data-feed-content-id]::before,
+  [data-feed-content-id]::after,
+  #article-body::before,
+  #footer::before,
+  #footer::after,
+  .crayons-story,
+  .crayons-card,
+  a.crayons-tag,
+  .crayons-navigation__item {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* Print keeps dev.to's own print styles: every texture and ornament is reset. */
+@media print {
+  body::before,
+  body::after,
+  #topbar::before,
+  #topbar::after,
+  [data-feed-content-id]::before,
+  [data-feed-content-id]::after,
+  #article-body::before,
+  #footer::before,
+  #footer::after {
+    display: none;
+  }
+
+  :root .crayons-story,
+  :root .crayons-card,
+  :root .crayons-story__billboard,
+  :root #article-show-container,
+  :root .profile-header,
+  :root #comments .comment,
+  :root #comments .comment-form,
+  :root #sidebar-wrapper-left .crayons-card,
+  :root #sidebar-wrapper-right .crayons-card {
+    background-image: none;
+  }
+}

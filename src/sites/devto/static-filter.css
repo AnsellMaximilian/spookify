@@ -1,0 +1,65 @@
+/* ==========================================================================
+   Static_Filter for dev.to Post_Images (feed cover and article cover).
+   Delivered as author-origin CSS, no !important. See NOTES.md, Task 3.4.
+
+   - The <img> gets only `filter` (desaturate, raise contrast, dim a little).
+     Filter changes paint, not layout, size or position. src, srcset and alt
+     are never touched.
+   - A <img> cannot hold a pseudo-element, so the noise lives on the wrapper's
+     ::after. The wrapper is position: static in dev.to's CSS, so it gets
+     position: relative. That moves nothing: the wrapper has no offsets.
+   - The overlay is absolute, inset 0, pointer-events: none, so it adds no
+     size and the link around the image stays clickable.
+   - Noise is an inline data: SVG (feTurbulence). The logged-out CSP has no
+     img-src (NOTES.md, Content-Security-Policy). Under a stricter CSP the
+     data: layer fails to load and the CSS gradient layer below still draws
+     a fine scanline texture, so the overlay never turns into a solid block.
+   - Billboard and avatar images do not use these classes and are not selected.
+   ========================================================================== */
+
+/* Image: feed cover and article cover */
+img.crayons-article__cover__image__feed,
+.crayons-article__cover > img.crayons-article__cover__image {
+  filter: grayscale(0.85) contrast(1.35) brightness(0.9);
+}
+
+/* Wrapper: feed cover div and article cover link. Needed only as the
+   containing block for the overlay. No :has(), so it works on every
+   supported browser version. */
+.crayons-article__cover {
+  position: relative;
+}
+
+/* Overlay: TV noise */
+.crayons-article__cover::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.3;
+  mix-blend-mode: overlay;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.35) 0, rgba(0, 0, 0, 0.35) 1px, transparent 1px, transparent 3px);
+  background-size: 160px 160px, auto;
+  animation: devto-static-flicker 1s steps(1, end) infinite;
+}
+
+/* Flicker: opacity only, one cycle per second (two changes), well under
+   3 flashes per second. */
+@keyframes devto-static-flicker {
+  0% { opacity: 0.3; }
+  50% { opacity: 0.38; }
+  100% { opacity: 0.3; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crayons-article__cover::after {
+    animation: none;
+    opacity: 0.3;
+  }
+}

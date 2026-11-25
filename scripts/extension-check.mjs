@@ -70,6 +70,7 @@ try {
     const theme = SpookifyResolve.resolveSite(catalog, tab.url);
     if (action === 'apply') await SpookifyPlatform.apply(theme);
     else if (action === 'clear') await SpookifyPlatform.clear();
+    else if (action === 'devto') await SpookifyPlatform.apply(catalog.find((entry) => entry.id === 'devto'));
     else if (action === 'generic') await SpookifyPlatform.apply(catalog.find((entry) => entry.kind === 'generic'));
     return theme.id;
   }, { pageUrl: url, action });
@@ -81,6 +82,20 @@ try {
   await run('apply');
   await run('generic');
   assert.deepEqual(await look(), ['rgb(250, 250, 250)', 'plain'], 'switching packages must remove the previous package styles');
+  // The shipped devto package: apply, confirm it restyles the page and mounts its stage, clear, confirm nothing is left.
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await run('devto');
+  // The probe page's inline !important body background beats an author-origin package, so check a devto token instead.
+  const token = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--body-bg').trim());
+  assert.notEqual(await token(), '', 'devto must set its colour tokens');
+  const devtoActive = await page.locator('spookify-layer').count();
+  assert.equal(devtoActive, 1, 'devto script must mount its stage');
+  await run('clear');
+  assert.equal(await token(), '', 'clearing devto must remove its tokens');
+  assert.deepEqual(await look(), ['rgb(250, 250, 250)', 'plain'], 'clearing devto must restore the page');
+  assert.equal(await page.locator('spookify-layer').count(), 0, 'clearing devto must remove its stage');
+  assert.deepEqual(errors, [], 'devto apply and clear must not raise page errors');
   assert.equal(await page.evaluate(() => globalThis.__spookify), undefined, 'the engine must stay in the isolated world');
   console.log('Extension check passed in Playwright Chromium (insertCSS/removeCSS, USER origin, CSP page, switching, isolation).');
 } finally {

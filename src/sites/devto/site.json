@@ -1,0 +1,849 @@
+{
+  "name": "dev.to",
+  "description": "Spookified dev.to: charcoal surfaces, dim borders and a single dark-red accent, with cobwebs and an idle haunting.",
+  "matches": [
+    "https://dev.to/*"
+  ],
+  "excludeMatches": [],
+  "styles": [
+    "theme.css",
+    "static-filter.css"
+  ],
+  "styleOrigin": "author",
+  "scripts": [
+    "ornaments.js"
+  ],
+  "survey": {
+    "url": "https://dev.to/",
+    "date": "2026-11-25",
+    "state": "logged out, light mode"
+  },
+  "anchors": [
+    {
+      "name": "devto :root:root",
+      "selector": ":root:root",
+      "tier": "contract",
+      "min": 1
+    },
+    {
+      "name": "devto html body.dark-theme",
+      "selector": "html body.dark-theme",
+      "tier": "structural",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto body",
+      "selector": "body",
+      "tier": "semantic",
+      "min": 1
+    },
+    {
+      "name": "devto #page-content-inner section.crayons-layout",
+      "selector": "#page-content-inner section.crayons-layout",
+      "tier": "structural",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto #topbar",
+      "selector": "#topbar",
+      "tier": "contract",
+      "min": 1
+    },
+    {
+      "name": "devto #footer",
+      "selector": "#footer",
+      "tier": "contract",
+      "min": 1
+    },
+    {
+      "name": "devto #footer a",
+      "selector": "#footer a",
+      "tier": "semantic",
+      "min": 1
+    },
+    {
+      "name": "devto a.crayons-tag",
+      "selector": "a.crayons-tag",
+      "tier": "structural",
+      "min": 0,
+      "note": "Live check 2026-11-25: 0 matches on some logged-out pages (sign-in, article, reading list shell), so min is 0. Home feed has at least 1."
+    },
+    {
+      "name": "devto a.crayons-tag .crayons-tag__prefix",
+      "selector": "a.crayons-tag .crayons-tag__prefix",
+      "tier": "structural",
+      "min": 0,
+      "note": "Live check 2026-11-25: 0 matches on some logged-out pages (sign-in, article, reading list shell), so min is 0. Home feed has at least 1."
+    },
+    {
+      "name": "Accent_Colour carrier: primary button",
+      "selector": ".crayons-btn.crayons-btn--primary",
+      "tier": "structural",
+      "min": 0,
+      "note": "Logged-out header sign-up button. The accent also lives in tokens on :root:root. Live check 2026-11-25: 0 matches on some logged-out pages (sign-in, article, reading list shell), so min is 0. Home feed has at least 1."
+    },
+    {
+      "name": "devto .crayons-notice",
+      "selector": ".crayons-notice",
+      "tier": "structural",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto .crayons-notice a",
+      "selector": ".crayons-notice a",
+      "tier": "structural",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto .crayons-notice--danger",
+      "selector": ".crayons-notice--danger",
+      "tier": "structural",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto .crayons-textfield",
+      "selector": ".crayons-textfield",
+      "tier": "structural",
+      "min": 1
+    },
+    {
+      "name": "devto .crayons-select",
+      "selector": ".crayons-select",
+      "tier": "structural",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto .crayons-field textarea",
+      "selector": ".crayons-field textarea",
+      "tier": "structural",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto .crayons-field select",
+      "selector": ".crayons-field select",
+      "tier": "structural",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto #page-content.stories-index .crayons-story",
+      "selector": "#page-content.stories-index .crayons-story",
+      "tier": "structural",
+      "min": 0,
+      "note": "Live check 2026-11-25: 0 matches on some logged-out pages (sign-in, article, reading list shell), so min is 0. Home feed has at least 1."
+    },
+    {
+      "name": "devto #page-content.stories-index .crayons-card",
+      "selector": "#page-content.stories-index .crayons-card",
+      "tier": "structural",
+      "min": 0,
+      "note": "Live check 2026-11-25: 0 matches on some logged-out pages (sign-in, article, reading list shell), so min is 0. Home feed has at least 1."
+    },
+    {
+      "name": "devto #sidebar-wrapper-right .crayons-card",
+      "selector": "#sidebar-wrapper-right .crayons-card",
+      "tier": "structural",
+      "min": 0,
+      "note": "Live check 2026-11-25: 0 matches on some logged-out pages (sign-in, article, reading list shell), so min is 0. Home feed has at least 1."
+    },
+    {
+      "name": "devto #sidebar-wrapper-left .crayons-card",
+      "selector": "#sidebar-wrapper-left .crayons-card",
+      "tier": "structural",
+      "min": 0,
+      "note": "Live check 2026-11-25: 0 matches on some logged-out pages (sign-in, article, reading list shell), so min is 0. Home feed has at least 1."
+    },
+    {
+      "name": "devto .crayons-story__billboard",
+      "selector": ".crayons-story__billboard",
+      "tier": "structural",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto .crayons-story__title a",
+      "selector": ".crayons-story__title a",
+      "tier": "structural",
+      "min": 0,
+      "note": "Live check 2026-11-25: 0 matches on some logged-out pages (sign-in, article, reading list shell), so min is 0. Home feed has at least 1."
+    },
+    {
+      "name": "devto #sidebar-wrapper-left a",
+      "selector": "#sidebar-wrapper-left a",
+      "tier": "semantic",
+      "min": 0,
+      "note": "Live check 2026-11-25: 0 matches on some logged-out pages (sign-in, article, reading list shell), so min is 0. Home feed has at least 1."
+    },
+    {
+      "name": "devto #sidebar-wrapper-right a",
+      "selector": "#sidebar-wrapper-right a",
+      "tier": "semantic",
+      "min": 0,
+      "note": "Live check 2026-11-25: 0 matches on some logged-out pages (sign-in, article, reading list shell), so min is 0. Home feed has at least 1."
+    },
+    {
+      "name": "devto .crayons-navigation__item",
+      "selector": ".crayons-navigation__item",
+      "tier": "structural",
+      "min": 0,
+      "note": "Live check 2026-11-25: 0 matches on some logged-out pages (sign-in, article, reading list shell), so min is 0. Home feed has at least 1."
+    },
+    {
+      "name": "Accent_Colour carrier: current tab",
+      "selector": ".crayons-navigation__item--current",
+      "tier": "structural",
+      "min": 0,
+      "note": "Live check 2026-11-25: 0 matches on some logged-out pages (sign-in, article, reading list shell), so min is 0. Home feed has at least 1."
+    },
+    {
+      "name": "Accent_Colour carrier: current tab by aria-current",
+      "selector": ".crayons-navigation__item[aria-current=\"page\"]",
+      "tier": "structural",
+      "min": 0,
+      "note": "0 on article and tag pages; 1 on the home feed."
+    },
+    {
+      "name": "devto #article-show-container",
+      "selector": "#article-show-container",
+      "tier": "contract",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto #article-show-container h1",
+      "selector": "#article-show-container h1",
+      "tier": "semantic",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto #article-show-container .crayons-article__header h1",
+      "selector": "#article-show-container .crayons-article__header h1",
+      "tier": "structural",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto #article-body",
+      "selector": "#article-body",
+      "tier": "contract",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto #article-body h1",
+      "selector": "#article-body h1",
+      "tier": "semantic",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto #article-body h2",
+      "selector": "#article-body h2",
+      "tier": "semantic",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto #article-body h3",
+      "selector": "#article-body h3",
+      "tier": "semantic",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto #article-body h4",
+      "selector": "#article-body h4",
+      "tier": "semantic",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto #article-body h5",
+      "selector": "#article-body h5",
+      "tier": "semantic",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto #article-body h6",
+      "selector": "#article-body h6",
+      "tier": "semantic",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto #article-body a:not(.crayons-btn)",
+      "selector": "#article-body a:not(.crayons-btn)",
+      "tier": "structural",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto #article-body blockquote",
+      "selector": "#article-body blockquote",
+      "tier": "semantic",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto #article-body hr",
+      "selector": "#article-body hr",
+      "tier": "semantic",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto #article-body table",
+      "selector": "#article-body table",
+      "tier": "semantic",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto #article-body th",
+      "selector": "#article-body th",
+      "tier": "semantic",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto #article-body td",
+      "selector": "#article-body td",
+      "tier": "semantic",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto #article-body code",
+      "selector": "#article-body code",
+      "tier": "semantic",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto #article-body .highlight",
+      "selector": "#article-body .highlight",
+      "tier": "structural",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto #article-body pre",
+      "selector": "#article-body pre",
+      "tier": "semantic",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto #article-body .highlight pre code",
+      "selector": "#article-body .highlight pre code",
+      "tier": "structural",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto #article-body pre code",
+      "selector": "#article-body pre code",
+      "tier": "semantic",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto #article-body .highlight span",
+      "selector": "#article-body .highlight span",
+      "tier": "structural",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto #comments",
+      "selector": "#comments",
+      "tier": "contract",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto #comments-container",
+      "selector": "#comments-container",
+      "tier": "contract",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto #comments .comment",
+      "selector": "#comments .comment",
+      "tier": "structural",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto #comments .comment-form",
+      "selector": "#comments .comment-form",
+      "tier": "structural",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto #comments a",
+      "selector": "#comments a",
+      "tier": "semantic",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto #comments textarea",
+      "selector": "#comments textarea",
+      "tier": "semantic",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto .crayons-article-actions",
+      "selector": ".crayons-article-actions",
+      "tier": "structural",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto .crayons-article-sticky",
+      "selector": ".crayons-article-sticky",
+      "tier": "structural",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto .crayons-reaction",
+      "selector": ".crayons-reaction",
+      "tier": "structural",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto #reaction-butt-like",
+      "selector": "#reaction-butt-like",
+      "tier": "contract",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto .crayons-article-sticky .crayons-card",
+      "selector": ".crayons-article-sticky .crayons-card",
+      "tier": "structural",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto #sidebar-wrapper-right .crayons-article-sticky",
+      "selector": "#sidebar-wrapper-right .crayons-article-sticky",
+      "tier": "structural",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto #page-content.tagged_articles .crayons-card",
+      "selector": "#page-content.tagged_articles .crayons-card",
+      "tier": "structural",
+      "min": 0,
+      "note": "Page-type class guessed from the Rails controller name or only fetched logged out. Unverified, so min is 0."
+    },
+    {
+      "name": "devto #page-content.tagged_articles .crayons-story",
+      "selector": "#page-content.tagged_articles .crayons-story",
+      "tier": "structural",
+      "min": 0,
+      "note": "Page-type class guessed from the Rails controller name or only fetched logged out. Unverified, so min is 0."
+    },
+    {
+      "name": "devto .profile-header",
+      "selector": ".profile-header",
+      "tier": "structural",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto .profile-header__details",
+      "selector": ".profile-header__details",
+      "tier": "structural",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto #page-content.organizations .crayons-card",
+      "selector": "#page-content.organizations .crayons-card",
+      "tier": "structural",
+      "min": 0,
+      "note": "Page-type class guessed from the Rails controller name or only fetched logged out. Unverified, so min is 0."
+    },
+    {
+      "name": "devto #page-content.organizations .profile-header",
+      "selector": "#page-content.organizations .profile-header",
+      "tier": "structural",
+      "min": 0,
+      "note": "Page-type class guessed from the Rails controller name or only fetched logged out. Unverified, so min is 0."
+    },
+    {
+      "name": "devto #page-content.articles_search-index .main-search-page",
+      "selector": "#page-content.articles_search-index .main-search-page",
+      "tier": "structural",
+      "min": 0,
+      "note": "Page-type class guessed from the Rails controller name or only fetched logged out. Unverified, so min is 0."
+    },
+    {
+      "name": "devto #page-content.articles_search-index .crayons-card",
+      "selector": "#page-content.articles_search-index .crayons-card",
+      "tier": "structural",
+      "min": 0,
+      "note": "Page-type class guessed from the Rails controller name or only fetched logged out. Unverified, so min is 0."
+    },
+    {
+      "name": "devto #page-content.articles_search-index .crayons-story",
+      "selector": "#page-content.articles_search-index .crayons-story",
+      "tier": "structural",
+      "min": 0,
+      "note": "Page-type class guessed from the Rails controller name or only fetched logged out. Unverified, so min is 0."
+    },
+    {
+      "name": "devto #page-content.listings .crayons-card",
+      "selector": "#page-content.listings .crayons-card",
+      "tier": "structural",
+      "min": 0,
+      "note": "Page-type class guessed from the Rails controller name or only fetched logged out. Unverified, so min is 0."
+    },
+    {
+      "name": "devto #page-content.podcast_episodes .crayons-card",
+      "selector": "#page-content.podcast_episodes .crayons-card",
+      "tier": "structural",
+      "min": 0,
+      "note": "Page-type class guessed from the Rails controller name or only fetched logged out. Unverified, so min is 0."
+    },
+    {
+      "name": "devto #page-content.podcast_episodes .crayons-story",
+      "selector": "#page-content.podcast_episodes .crayons-story",
+      "tier": "structural",
+      "min": 0,
+      "note": "Page-type class guessed from the Rails controller name or only fetched logged out. Unverified, so min is 0."
+    },
+    {
+      "name": "devto #page-content.videos .crayons-card",
+      "selector": "#page-content.videos .crayons-card",
+      "tier": "structural",
+      "min": 0,
+      "note": "Page-type class guessed from the Rails controller name or only fetched logged out. Unverified, so min is 0."
+    },
+    {
+      "name": "devto #page-content.videos .crayons-story",
+      "selector": "#page-content.videos .crayons-story",
+      "tier": "structural",
+      "min": 0,
+      "note": "Page-type class guessed from the Rails controller name or only fetched logged out. Unverified, so min is 0."
+    },
+    {
+      "name": "devto #page-content.reading_list_items .crayons-card",
+      "selector": "#page-content.reading_list_items .crayons-card",
+      "tier": "structural",
+      "min": 0,
+      "note": "Logged-in page type, not surveyed. Unverified, so min is 0."
+    },
+    {
+      "name": "devto #page-content.reading_list_items .crayons-story",
+      "selector": "#page-content.reading_list_items .crayons-story",
+      "tier": "structural",
+      "min": 0,
+      "note": "Logged-in page type, not surveyed. Unverified, so min is 0."
+    },
+    {
+      "name": "devto #page-content.dashboards .crayons-card",
+      "selector": "#page-content.dashboards .crayons-card",
+      "tier": "structural",
+      "min": 0,
+      "note": "Logged-in page type, not surveyed. Unverified, so min is 0."
+    },
+    {
+      "name": "devto #page-content.dashboards .crayons-story",
+      "selector": "#page-content.dashboards .crayons-story",
+      "tier": "structural",
+      "min": 0,
+      "note": "Logged-in page type, not surveyed. Unverified, so min is 0."
+    },
+    {
+      "name": "devto #page-content.users-edit .crayons-card",
+      "selector": "#page-content.users-edit .crayons-card",
+      "tier": "structural",
+      "min": 0,
+      "note": "Logged-in page type, not surveyed. Unverified, so min is 0."
+    },
+    {
+      "name": "devto #page-content.users-edit .crayons-field",
+      "selector": "#page-content.users-edit .crayons-field",
+      "tier": "structural",
+      "min": 0,
+      "note": "Logged-in page type, not surveyed. Unverified, so min is 0."
+    },
+    {
+      "name": "devto #page-content.notifications .crayons-card",
+      "selector": "#page-content.notifications .crayons-card",
+      "tier": "structural",
+      "min": 0,
+      "note": "Logged-in page type, not surveyed. Unverified, so min is 0."
+    },
+    {
+      "name": "devto #page-content.notifications .single-notification",
+      "selector": "#page-content.notifications .single-notification",
+      "tier": "structural",
+      "min": 0,
+      "note": "Logged-in page type, not surveyed. Unverified, so min is 0."
+    },
+    {
+      "name": "devto #page-content.articles-new .crayons-article-form",
+      "selector": "#page-content.articles-new .crayons-article-form",
+      "tier": "structural",
+      "min": 0,
+      "note": "Logged-in page type, not surveyed. Unverified, so min is 0."
+    },
+    {
+      "name": "devto #page-content.articles-edit .crayons-article-form",
+      "selector": "#page-content.articles-edit .crayons-article-form",
+      "tier": "structural",
+      "min": 0,
+      "note": "Logged-in page type, not surveyed. Unverified, so min is 0."
+    },
+    {
+      "name": "devto #page-content.articles-new .crayons-article-form textarea",
+      "selector": "#page-content.articles-new .crayons-article-form textarea",
+      "tier": "structural",
+      "min": 0,
+      "note": "Logged-in page type, not surveyed. Unverified, so min is 0."
+    },
+    {
+      "name": "devto #page-content.articles-edit .crayons-article-form textarea",
+      "selector": "#page-content.articles-edit .crayons-article-form textarea",
+      "tier": "structural",
+      "min": 0,
+      "note": "Logged-in page type, not surveyed. Unverified, so min is 0."
+    },
+    {
+      "name": "devto #page-content.articles-new .crayons-article-form input",
+      "selector": "#page-content.articles-new .crayons-article-form input",
+      "tier": "structural",
+      "min": 0,
+      "note": "Logged-in page type, not surveyed. Unverified, so min is 0."
+    },
+    {
+      "name": "devto #page-content.articles-edit .crayons-article-form input",
+      "selector": "#page-content.articles-edit .crayons-article-form input",
+      "tier": "structural",
+      "min": 0,
+      "note": "Logged-in page type, not surveyed. Unverified, so min is 0."
+    },
+    {
+      "name": "devto #page-content.articles-new .crayons-article-form__toolbar",
+      "selector": "#page-content.articles-new .crayons-article-form__toolbar",
+      "tier": "structural",
+      "min": 0,
+      "note": "Logged-in page type, not surveyed. Unverified, so min is 0."
+    },
+    {
+      "name": "devto #page-content.articles-edit .crayons-article-form__toolbar",
+      "selector": "#page-content.articles-edit .crayons-article-form__toolbar",
+      "tier": "structural",
+      "min": 0,
+      "note": "Logged-in page type, not surveyed. Unverified, so min is 0."
+    },
+    {
+      "name": "devto #page-content.articles-new .crayons-article-form__body",
+      "selector": "#page-content.articles-new .crayons-article-form__body",
+      "tier": "structural",
+      "min": 0,
+      "note": "Logged-in page type, not surveyed. Unverified, so min is 0."
+    },
+    {
+      "name": "devto #page-content.articles-edit .crayons-article-form__body",
+      "selector": "#page-content.articles-edit .crayons-article-form__body",
+      "tier": "structural",
+      "min": 0,
+      "note": "Logged-in page type, not surveyed. Unverified, so min is 0."
+    },
+    {
+      "name": "devto #page-content.registrations .registration",
+      "selector": "#page-content.registrations .registration",
+      "tier": "structural",
+      "min": 0,
+      "note": "Page-type class guessed from the Rails controller name or only fetched logged out. Unverified, so min is 0."
+    },
+    {
+      "name": "devto #page-content.registrations .crayons-card",
+      "selector": "#page-content.registrations .crayons-card",
+      "tier": "structural",
+      "min": 0,
+      "note": "Page-type class guessed from the Rails controller name or only fetched logged out. Unverified, so min is 0."
+    },
+    {
+      "name": "devto #page-content.registrations .registration__title",
+      "selector": "#page-content.registrations .registration__title",
+      "tier": "structural",
+      "min": 0,
+      "note": "Page-type class guessed from the Rails controller name or only fetched logged out. Unverified, so min is 0."
+    },
+    {
+      "name": "devto #page-content.registrations a:not(.crayons-btn)",
+      "selector": "#page-content.registrations a:not(.crayons-btn)",
+      "tier": "structural",
+      "min": 0,
+      "note": "Page-type class guessed from the Rails controller name or only fetched logged out. Unverified, so min is 0."
+    },
+    {
+      "name": "devto .crayons-story",
+      "selector": ".crayons-story",
+      "tier": "structural",
+      "min": 0,
+      "note": "Live check 2026-11-25: 0 matches on some logged-out pages (sign-in, article, reading list shell), so min is 0. Home feed has at least 1."
+    },
+    {
+      "name": "devto .crayons-card",
+      "selector": ".crayons-card",
+      "tier": "structural",
+      "min": 0,
+      "note": "Live check 2026-11-25: 0 matches on some logged-out pages (sign-in, article, reading list shell), so min is 0. Home feed has at least 1."
+    },
+    {
+      "name": "devto [data-feed-content-id]",
+      "selector": "[data-feed-content-id]",
+      "tier": "contract",
+      "min": 0,
+      "note": "Live check 2026-11-25: 0 matches on some logged-out pages (sign-in, article, reading list shell), so min is 0. Home feed has at least 1."
+    },
+    {
+      "name": "devto :root:root input",
+      "selector": ":root:root input",
+      "tier": "semantic",
+      "min": 1
+    },
+    {
+      "name": "devto :root:root textarea",
+      "selector": ":root:root textarea",
+      "tier": "semantic",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto :root:root select",
+      "selector": ":root:root select",
+      "tier": "semantic",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto #article-body pre code span",
+      "selector": "#article-body pre code span",
+      "tier": "semantic",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto #article-body .highlight pre span",
+      "selector": "#article-body .highlight pre span",
+      "tier": "structural",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto .crayons-btn--outlined",
+      "selector": ".crayons-btn--outlined",
+      "tier": "structural",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "devto .crayons-btn--secondary.crayons-btn--outlined",
+      "selector": ".crayons-btn--secondary.crayons-btn--outlined",
+      "tier": "structural",
+      "min": 0,
+      "note": "Present only on some pages or states (article, profile, form, cover image) and not on the logged-out home page. min is 0."
+    },
+    {
+      "name": "Post_Image: feed cover image",
+      "selector": "img.crayons-article__cover__image__feed",
+      "tier": "structural",
+      "min": 0,
+      "note": "Feed cover. 1 on the logged-out home page only when a card has a cover (1 of 18 when surveyed), so min stays 0."
+    },
+    {
+      "name": "Post_Image: article cover image",
+      "selector": ".crayons-article__cover > img.crayons-article__cover__image",
+      "tier": "structural",
+      "min": 0,
+      "note": "Article pages only."
+    },
+    {
+      "name": "Post_Image wrapper (feed div, article link)",
+      "selector": ".crayons-article__cover",
+      "tier": "structural",
+      "min": 0,
+      "note": "Positioned wrapper that carries the noise overlay. Matches both cover wrappers. Absent when no card or article has a cover."
+    },
+    {
+      "name": "devto .color-base-30",
+      "selector": ".color-base-30",
+      "tier": "structural",
+      "min": 0,
+      "note": "Design-system text utility. Seen on article comment bullets only, so min is 0."
+    },
+    {
+      "name": "devto .color-base-40",
+      "selector": ".color-base-40",
+      "tier": "structural",
+      "min": 0,
+      "note": "Design-system text utility. Seen on article comment bullets only, so min is 0."
+    },
+    {
+      "name": "devto .color-base-50",
+      "selector": ".color-base-50",
+      "tier": "structural",
+      "min": 0,
+      "note": "Design-system text utility. Seen on article comment bullets only, so min is 0."
+    },
+    {
+      "name": "devto .crayons-btn--ghost-brand",
+      "selector": ".crayons-btn--ghost-brand",
+      "tier": "structural",
+      "min": 0,
+      "note": "Design-system class. Seen on the profile page (badges heading, ghost button); min is 0."
+    },
+    {
+      "name": "devto .color-accent-brand",
+      "selector": ".color-accent-brand",
+      "tier": "structural",
+      "min": 0,
+      "note": "Design-system class. Seen on the profile page (badges heading, ghost button); min is 0."
+    },
+    {
+      "name": "devto .bg-accent-brand.color-base-inverted",
+      "selector": ".bg-accent-brand.color-base-inverted",
+      "tier": "structural",
+      "min": 0,
+      "note": "Design-system class. Seen on the profile page (badges heading, ghost button); min is 0."
+    },
+    {
+      "name": "devto .crayons-checkbox",
+      "selector": ".crayons-checkbox",
+      "tier": "structural",
+      "min": 0,
+      "note": "Sign-in form remember-me box; min is 0 because most pages have no checkbox."
+    },
+    {
+      "name": "devto #page-content.registrations .registration__hr-label",
+      "selector": "#page-content.registrations .registration__hr-label",
+      "tier": "structural",
+      "min": 0,
+      "note": "Sign-in page only; min is 0."
+    }
+  ]
+}

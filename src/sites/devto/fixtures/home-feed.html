@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Fixture: home feed</title></head>
+<body class="sans-serif-article-body default-header" data-user-status="logged-out">
+  <header id="topbar" class="crayons-header">
+    <form role="search"><input id="search-input" type="text" aria-label="Search"></form>
+    <div id="authentication-top-nav-actions">
+      <a class="crayons-btn crayons-btn--primary" href="/enter">Action</a>
+    </div>
+  </header>
+  <div id="page-content" class="wrapper stories stories-index">
+    <div id="sidebar-wrapper-left"><nav aria-label="Primary"><a href="/">Link</a></nav></div>
+    <main id="main-content">
+      <nav class="crayons-navigation">
+        <a class="crayons-navigation__item crayons-navigation__item--current" aria-current="page" href="/">Tab</a>
+        <a class="crayons-navigation__item" href="/latest">Tab</a>
+      </nav>
+      <div class="crayons-story crayons-story--featured" data-feed-content-id="1">
+        <div class="crayons-article__cover crayons-article__cover__image__feed">
+          <a class="crayons-story__cover__image" href="/a"><img class="crayons-article__cover__image__feed" width="476" height="200" alt="Cover" style="background-color:#dddddd;"></a>
+        </div>
+        <div class="crayons-story__body">
+          <h2 class="crayons-story__title"><a href="/a">Title</a></h2>
+          <div class="crayons-story__tags"><a class="crayons-tag" href="/t/x" style="--tag-bg: rgba(0, 128, 0, 0.1); --tag-prefix: #008000;">tag</a></div>
+        </div>
+      </div>
+      <div class="crayons-story" data-feed-content-id="2">
+        <div class="crayons-story__body"><h2 class="crayons-story__title"><a href="/b">Title</a></h2></div>
+      </div>
+      <div class="crayons-story crayons-story__billboard js-billboard" data-placement-area="feed"></div>
+    </main>
+    <div id="sidebar-wrapper-right"><aside class="crayons-card crayons-card--secondary">Aside</aside></div>
+  </div>
+  <footer id="footer" class="crayons-footer print-hidden">Footer</footer>
+</body>
+</html>

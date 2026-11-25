@@ -1,0 +1,370 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Survey the logged-out state with Chrome DevTools MCP": [
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795591701555
+      },
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795591711120
+      },
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795592368670
+      }
+    ],
+    "1.2 Survey the logged-in state when a session is available": [
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795591701670
+      },
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795592373855
+      },
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795592427254
+      }
+    ],
+    "2.1 Run `npm run new:site -- devto https://dev.to/ --state \"logged out, light mode\"`": [
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795591701787
+      },
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795592430650
+      },
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795592526332
+      }
+    ],
+    "3.1 Write token overrides and shared chrome in `theme.css`": [
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795591701892
+      },
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795592529987
+      },
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795592714182
+      }
+    ],
+    "3.2 Write per-page-type sections in `theme.css`": [
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795591701986
+      },
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795592717956
+      },
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795592857277
+      }
+    ],
+    "3.3 Add texture, ornament, contrast, motion and print rules to `theme.css`": [
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795591702088
+      },
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795592863164
+      },
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795593119967
+      }
+    ],
+    "3.4 Write `static-filter.css`": [
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795591702255
+      },
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795593123751
+      },
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795593228478
+      }
+    ],
+    "3.5 Complete `site.json` anchors and style delivery": [
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795591702430
+      },
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795593232481
+      },
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795593407946
+      }
+    ],
+    "4.1 Create `ornaments.js` with the corner cobwebs": [
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795591702564
+      },
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795592530543
+      },
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795592714725
+      }
+    ],
+    "4.2 Add the Idle_Sequence state machine to `ornaments.js`": [
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795591702671
+      },
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795592718713
+      },
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795592857634
+      }
+    ],
+    "4.3 Wire `startSite(context)` and declare the script": [
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795591702769
+      },
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795592863378
+      },
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795593120668
+      }
+    ],
+    "4.4 Write unit tests for the script in `tests/devto-ornaments.test.mjs`": [
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795591702865
+      },
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795593233117
+      },
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795593409009
+      }
+    ],
+    "5. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795591702979
+      },
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795593415595
+      },
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795593489766
+      }
+    ],
+    "6.1 Run `npm run verify` and fix failures": [
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795591703097
+      },
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795593490325
+      },
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795593594890
+      }
+    ],
+    "6.2 Run `npm run test:browsers` and `npm run test:extension`": [
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795591703252
+      },
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795593595756
+      },
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795593743821
+      }
+    ],
+    "7.1 Verify on the live site per the `add-site-theme` skill": [
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795591703379
+      },
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795593744763
+      },
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795595692024
+      }
+    ],
+    "7.2 Exercise the Idle_Sequence, cobwebs and Static_Filter live": [
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795591703497
+      },
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795595695891
+      },
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795597515638
+      }
+    ],
+    "7.3 Finalize `NOTES.md` and run the `browser-compatibility` skill": [
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795591703613
+      },
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795597516555
+      },
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795597596869
+      }
+    ],
+    "8. Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795591703711
+      },
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795597595965
+      },
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795597673537
+      }
+    ],
+    "1. Survey dev.to with the `inspect-page` skill": [
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795592427536
+      }
+    ],
+    "2. Scaffold the package": [
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795592526546
+      }
+    ],
+    "3. Write the CSS half": [
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795593408374
+      }
+    ],
+    "4. Write the script half": [
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795593409259
+      }
+    ],
+    "6. Build and automated browser verification": [
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795593744073
+      }
+    ],
+    "7. Live-page verification and evidence": [
+      {
+        "executionId": "b3280a3d-3d9c-4016-bb4c-f0ef59898ac1",
+        "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
+        "timestamp": 1795597597144
+      }
+    ]
+  }
+}
