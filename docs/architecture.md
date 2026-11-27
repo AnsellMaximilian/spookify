@@ -24,7 +24,7 @@ src/sites/github/
   fixtures/     optional reduced DOM skeletons and notes; never shipped
 ```
 
-Only declared `.css` and `.js` files, `site.json`, `NOTES.md` and `fixtures/` are allowed in a package. Images are not shipped; see "Ornaments".
+Only declared `.css` and `.js` files, `site.json`, `NOTES.md` and `fixtures/` are allowed in a package. Images are not shipped; see "Ornaments". A declared package script may be generated from source art (for example `data:` URLs built from files in `assets/`), with a freshness check run by `npm run verify`.
 
 ### `site.json`
 

@@ -29,13 +29,19 @@ Because the toolbar action injects the package, a full page load removes it and 
 - **Cobweb**: An Ornament drawn as inline SVG or CSS art, placed in the Stage and fixed to one corner of the viewport.
 - **Post_Image**: A main post image rendered by dev.to: the cover image of a feed card or the cover image of an article page.
 - **Static_Filter**: The visual treatment applied to a Post_Image that desaturates it, raises its contrast, and overlays TV-noise, with an optional subtle flicker.
-- **Idle_Sequence**: The scripted end screen in the Stage: after the idle threshold, darkness creeps in from the viewport edges toward the centre and then a Ghost rises from the bottom of the viewport.
-- **Idle_Threshold**: 10 seconds without User_Activity.
+- **Idle_Sequence**: The scripted end screen in the Stage: after the Idle_Threshold, darkness creeps in from the viewport edges toward the centre and then the Ghost appears in three Jumpscare_Stages.
+- **Idle_Threshold**: 5 seconds without User_Activity.
 - **User_Activity**: Any scroll, click, pointer move, key press, or touch event on the page.
 - **Darkness_Overlay**: The progressive vignette in the Stage that darkens the viewport from its edges toward the centre during the Idle_Sequence.
-- **Ghost**: A figure drawn as inline SVG or CSS art in the Stage that rises from the bottom of the viewport at the end of the Idle_Sequence.
+- **Readable_Centre**: The rectangle of the viewport that spans the middle 30 percent of the viewport width and the middle 30 percent of the viewport height, that is, from 35 percent to 65 percent of each axis measured from the top-left corner.
+- **Overlay_Depth**: The distance from a viewport edge to the innermost point where the Darkness_Overlay still has non-zero opacity, expressed as a percentage of the viewport size on the axis perpendicular to that edge.
+- **Ghost**: The figure shown in the Stage during the final part of the Idle_Sequence, displayed through the Jumpscare_Stages.
+- **Jumpscare_Image**: One of the three local source images `01-lurking.webp`, `02-reaching.webp`, and `03-jumpscare.webp` kept in `assets/devto/jumpscare/`.
+- **Jumpscare_Stage**: One of the three steps of the Ghost, shown in this order: lurking (`01-lurking.webp`), reaching (`02-reaching.webp`), and jumpscare (`03-jumpscare.webp`).
+- **Stage_Hold**: The minimum time a Jumpscare_Stage stays fully shown before the next Jumpscare_Stage starts, defined as a constant in the package script.
 - **Creep_Duration**: The defined time over which the Darkness_Overlay moves from fully transparent to its final extent.
-- **Invented_Content**: Any text, image, element, count, or label that dev.to did not render, or any rewrite of text that dev.to did render.
+- **Invented_Content**: Any text, image, element, count, or label that dev.to did not render, or any rewrite of text that dev.to did render. Decoration allowed by Requirements 7, 8, 10, and 18 is not Invented_Content.
+- **Delivery_Mechanism**: The way the Devto_Package makes the Jumpscare_Images available to the Stage at runtime without a shipped binary file, for example `data:` URLs embedded in a declared script or stylesheet.
 - **Colour_Mode**: The light, dark, or other site theme a dev.to user has selected, as exposed by dev.to on the page.
 - **Authenticated_HTML**: Any page markup captured while logged in.
 - **Reduced_Motion_Preference**: The `prefers-reduced-motion: reduce` media query result.
@@ -187,7 +193,7 @@ Because the toolbar action injects the package, a full page load removes it and 
 4. THE Devto_Package SHALL NOT insert text through CSS `content` or through the Stage, except for empty strings used by decorative pseudo-elements.
 5. THE Devto_Package SHALL NOT place text of any kind in the Stage, including on the Darkness_Overlay and the Ghost.
 6. WHEN the Devto_Package is applied, THE visible text of the dev.to page SHALL match the visible text of the page before application.
-7. THE Devto_Package SHALL draw every decoration as inline SVG, CSS art, or `data:` URL art, and SHALL NOT use photographs.
+7. THE Devto_Package SHALL draw every decoration as inline SVG, CSS art, or `data:` URL art, and SHALL NOT use photographs, except for the three Jumpscare_Images, which Requirement 18 governs.
 
 ### Requirement 10: Inactivity end screen
 
@@ -195,27 +201,31 @@ Because the toolbar action injects the package, a full page load removes it and 
 
 #### Acceptance Criteria
 
-1. WHEN the Devto_Package starts, THE Devto_Package SHALL start an idle timer with the Idle_Threshold of 10 seconds.
+1. WHEN the Devto_Package starts, THE Devto_Package SHALL start an idle timer with the Idle_Threshold of 5 seconds.
 2. WHEN the idle timer reaches the Idle_Threshold with no User_Activity, THE Devto_Package SHALL start the Darkness_Overlay in the Stage.
 3. THE Darkness_Overlay SHALL move from fully transparent to its final extent over a Creep_Duration defined as a constant in the package script, progressing from the viewport edges toward the viewport centre.
-4. WHEN the Darkness_Overlay reaches its final extent, THE Devto_Package SHALL raise the Ghost from the bottom of the viewport in the Stage.
-5. THE Devto_Package SHALL draw the Ghost as inline SVG or CSS art with no remote asset.
+4. WHEN the Darkness_Overlay reaches its final extent, THE Devto_Package SHALL show the Ghost in the Stage through the three Jumpscare_Stages in the order lurking, reaching, jumpscare.
+5. THE Devto_Package SHALL show the Ghost from the Jumpscare_Images through the Delivery_Mechanism with no remote asset, and SHALL show no Jumpscare_Stage out of order.
 6. WHEN User_Activity occurs during any stage of the Idle_Sequence, THE Devto_Package SHALL cancel the Idle_Sequence, fade the Darkness_Overlay out, retreat the Ghost, and restart the idle timer.
 7. WHEN User_Activity occurs before the Idle_Threshold, THE Devto_Package SHALL restart the idle timer.
 8. THE Devto_Package SHALL treat scroll, click, pointer move, key press, and touch as User_Activity.
 9. THE Devto_Package SHALL set the Darkness_Overlay and the Ghost to `pointer-events: none`, so that neither intercepts clicks, taps, or scrolling.
 10. THE Devto_Package SHALL hide the Darkness_Overlay and the Ghost from assistive technology with `aria-hidden`.
 11. THE Devto_Package SHALL NOT make the Darkness_Overlay or the Ghost focusable, and SHALL NOT move or trap keyboard focus.
-12. WHILE the Darkness_Overlay is partially extended, THE Devto_Package SHALL keep page text readable at a contrast ratio of at least 4.5:1 outside the outer 25 percent of the viewport on each axis, and SHALL keep the centre 50 percent of the viewport on each axis at no more than 50 percent darkness.
+12. WHILE the Darkness_Overlay is at its final extent, THE Darkness_Overlay SHALL reach an Overlay_Depth of 40 percent on each axis, SHALL have an opacity of at least 0.95 of a near-black colour (each RGB channel at most 16) at the viewport edge, and SHALL have an opacity of at most 0.15 at every point of the Readable_Centre.
 13. THE Devto_Package SHALL keep every control reachable at every stage of the Idle_Sequence, so that a click, tap, scroll, or key press on a control reaches the control and ends the Idle_Sequence.
 14. THE Devto_Package SHALL render the Idle_Sequence on every themed dev.to page path in the Logged_Out_State and in the Logged_In_State.
 15. WHILE the tab is hidden, THE Devto_Package SHALL pause the idle timer and any running Idle_Sequence.
 16. WHEN the tab becomes visible, THE Devto_Package SHALL reset the Idle_Sequence and restart the idle timer.
-17. WHILE the Reduced_Motion_Preference is `reduce`, THE Devto_Package SHALL show the Darkness_Overlay through a non-animated state or a simple opacity transition, and SHALL show the Ghost in its final position without motion.
+17. WHILE the Reduced_Motion_Preference is `reduce`, THE Devto_Package SHALL show the Darkness_Overlay through a non-animated state or a simple opacity transition, and SHALL show each Jumpscare_Stage in its final position and size through an opacity-only transition of at least 600 ms, with no translation, scaling, or shaking.
 18. WHEN the Reduced_Motion_Preference changes while the Devto_Package is applied, THE Devto_Package SHALL use the new preference for the next Idle_Sequence.
 19. THE Devto_Package SHALL bind every listener and observer of the Idle_Sequence to `context.signal`.
 20. WHEN `context.signal` aborts, THE Devto_Package SHALL stop every timer and animation frame of the Idle_Sequence and remove the Darkness_Overlay and the Ghost from the Stage.
-21. THE Devto_Package SHALL limit the Idle_Sequence to at most 3 flashes per second.
+21. THE Devto_Package SHALL limit the Idle_Sequence to at most 3 flashes per second, where a flash is a change of the relative luminance of at least 10 percent over an area of at least 25 percent of the viewport.
+22. WHILE the Darkness_Overlay is at any extent, THE Devto_Package SHALL keep page text inside the Readable_Centre at a contrast ratio of at least 4.5:1 against its background, measured with the Darkness_Overlay applied and without a Jumpscare_Stage covering that text.
+23. THE Devto_Package SHALL keep each Jumpscare_Stage fully shown for at least the Stage_Hold of 1000 ms before the next Jumpscare_Stage starts, and SHALL change from one Jumpscare_Stage to the next through a fade of at least 300 ms.
+24. THE Devto_Package SHALL make each Jumpscare_Image `aria-hidden`, `pointer-events: none`, not focusable, and free of text, alt text, and title text, and SHALL apply the same rules for overlap with controls as Requirements 10.9 and 10.13 apply to the Ghost.
+25. WHEN User_Activity occurs while a Jumpscare_Stage is shown or fading, THE Devto_Package SHALL cancel the Idle_Sequence, remove the Jumpscare_Image from the Stage, and restart the idle timer, so that the next Idle_Sequence starts again at the lurking Jumpscare_Stage.
 
 ### Requirement 11: Script lifecycle and page safety
 
@@ -260,7 +270,7 @@ Because the toolbar action injects the package, a full page load removes it and 
 5. WHEN the user applies the Devto_Package while another package is applied, THE Platform_Adapter SHALL clear the other package before the Devto_Package starts.
 6. IF the Devto_Package fails to start, THEN THE Spookify_Engine SHALL remove the styles that were inserted by the failed start.
 7. WHEN the page fires `pagehide`, THE Spookify_Engine SHALL stop the Devto_Package.
-8. WHEN the Devto_Package is cleared during an Idle_Sequence, THE Spookify_Engine SHALL remove the Darkness_Overlay and the Ghost without leaving any darkening of the page.
+8. WHEN the Devto_Package is cleared during an Idle_Sequence, THE Spookify_Engine SHALL remove the Darkness_Overlay, the Ghost, and every Jumpscare_Image without leaving any darkening or image residue on the page.
 
 ### Requirement 14: Client-side navigation and reapplication
 
@@ -295,7 +305,7 @@ Because the toolbar action injects the package, a full page load removes it and 
 #### Acceptance Criteria
 
 1. THE Devto_Package SHALL make no network requests and call no AI model at runtime.
-2. THE Devto_Package SHALL ship only reviewed CSS, JSON, and small scripts.
+2. THE Devto_Package SHALL ship only reviewed CSS, JSON, and scripts, including the Jumpscare_Images embedded through the Delivery_Mechanism.
 3. THE repository SHALL NOT contain Authenticated_HTML, session cookies, tokens, or user-identifying data from the Logged_In_State survey.
 4. WHERE `fixtures/` contains DOM skeletons, THE fixtures SHALL contain only reduced markup with no user-specific text, usernames, emails, or tokens.
 5. THE `fixtures/` folder SHALL NOT be included in `dist/` output.
@@ -315,10 +325,30 @@ Because the toolbar action injects the package, a full page load removes it and 
 6. IF a Covered_Page_Type or state could not be reached during the survey, THEN THE `NOTES.md` file SHALL list it as not checked and THE final report SHALL repeat that listing.
 7. WHEN dev.to is in a state that cannot be reached, THE maintainer SHALL NOT describe the theming for that state as working.
 8. WHERE the Devto_Package adds or changes an API, option, or support assumption, THE maintainer SHALL review the official documentation for that API, option, or assumption and record the result in `config/browser-apis.json` or `NOTES.md`.
-9. THE `NOTES.md` file SHALL record that the Idle_Sequence was tested through the full path of idle threshold, Darkness_Overlay creep, and Ghost rise, with the browser and page state used.
-10. THE `NOTES.md` file SHALL record that User_Activity reset was tested for each of scroll, click, pointer move, key press, and touch, at each of the idle wait, the creep, and the Ghost rise.
+9. THE `NOTES.md` file SHALL record that the Idle_Sequence was tested through the full path of the 5 second idle threshold, Darkness_Overlay creep, and the lurking, reaching, and jumpscare Jumpscare_Stages, with the browser and page state used.
+10. THE `NOTES.md` file SHALL record that User_Activity reset was tested for each of scroll, click, pointer move, key press, and touch, at each of the idle wait, the creep, and each of the three Jumpscare_Stages.
 11. THE `NOTES.md` file SHALL record that the Reduced_Motion_Preference behaviour of the Idle_Sequence, the Static_Filter, and the Cobwebs was tested.
 12. THE `NOTES.md` file SHALL record that the Idle_Sequence, the Cobwebs, and the Static_Filter were tested in each of the Logged_Out_State and the Logged_In_State, and SHALL list any state not tested.
 13. THE `NOTES.md` file SHALL record that tab-hidden pause, client-side navigation, and clearing during an Idle_Sequence were tested.
 14. THE `NOTES.md` file SHALL record the check that the visible text of the page matched before and after application, as evidence for Requirement 9.
 15. IF an Idle_Sequence, Cobweb, or Static_Filter test was not run in a browser, THEN THE `NOTES.md` file and the final report SHALL name it as unverified.
+16. WHEN the Idle_Threshold changes from 10 seconds to 5 seconds, THE maintainer SHALL redo the earlier recorded timing verification of the Idle_Sequence at 5 seconds, covering the idle threshold, the Darkness_Overlay creep, each Jumpscare_Stage, and the restart of the idle timer after User_Activity, and SHALL replace the 10 second timing entries in `NOTES.md` with the new results and the browser and page state used.
+17. THE `NOTES.md` file SHALL record the measured Overlay_Depth, the opacity at the viewport edge, the maximum opacity in the Readable_Centre, and the text contrast ratio in the Readable_Centre of the Darkness_Overlay at its final extent, with the browser and page state used.
+
+### Requirement 18: Jumpscare images and their delivery
+
+**User Story:** As a maintainer, I want the three jumpscare images to appear in order as the Ghost without breaking the build, the offline rule, or the permission list, so that the end screen is stronger and the package stays reviewable.
+
+#### Acceptance Criteria
+
+1. THE repository SHALL keep the three Jumpscare_Images as source art in `assets/devto/jumpscare/` and SHALL NOT place them inside `src/sites/devto/`.
+2. THE Devto_Package SHALL NOT ship a binary file or declare `web_accessible_resources`, because the Build rejects undeclared files inside a package folder and does not support shipped binary assets.
+3. THE Devto_Package SHALL deliver the Jumpscare_Images to the Stage through a Delivery_Mechanism that makes no network request, uses no remote URL, and uses no extension URL in CSS.
+4. WHERE the Delivery_Mechanism uses `data:` URLs, THE maintainer SHALL verify on the live site that the dev.to Content-Security-Policy `img-src` permits `data:` URLs and SHALL record the result in `NOTES.md`.
+5. IF the dev.to Content-Security-Policy blocks the Delivery_Mechanism, THEN THE Devto_Package SHALL show the inline SVG Ghost drawing in place of the Jumpscare_Images and raise no error.
+6. THE Devto_Package SHALL keep the total encoded size of the three Jumpscare_Images in the Delivery_Mechanism at or below 700000 bytes, and THE `NOTES.md` file SHALL record the measured size.
+7. THE Devto_Package SHALL keep the Jumpscare_Images out of the page DOM and out of the page's stylesheets, and SHALL create them only inside the Stage once the Idle_Sequence starts.
+8. THE Delivery_Mechanism SHALL NOT add any extension permission, host permission, or `web_accessible_resources` entry, unless `config/permissions.json` explains the addition and `npm run verify` accepts it.
+9. WHEN the Devto_Package is cleared or `context.signal` aborts, THE Spookify_Engine SHALL remove every Jumpscare_Image element and release every object URL or other resource that the Delivery_Mechanism created.
+10. THE Devto_Package SHALL count each Jumpscare_Image element toward the cap of 40 Stage elements in Requirement 7, criterion 11.
+11. THE Devto_Package SHALL place no text in the Stage for the Jumpscare_Images, and SHALL leave `src`, `alt`, and text content of every dev.to element unchanged.

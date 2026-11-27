@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { projectRoot, requireNode } from './lib/project.mjs';
 
 requireNode();
-for (const args of [['scripts/build.mjs'], ['scripts/build.mjs', '--check'], ['--test']]) {
+for (const args of [['scripts/generate-jumpscare-images.mjs', '--check'], ['scripts/build.mjs'], ['scripts/build.mjs', '--check'], ['--test']]) {
   const result = spawnSync(process.execPath, args, { cwd: projectRoot, stdio: 'inherit' });
   if (result.error) throw result.error;
   if (result.status !== 0) process.exit(result.status ?? 1);

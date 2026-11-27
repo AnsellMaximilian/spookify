@@ -9,6 +9,7 @@
     "build": "node scripts/build.mjs",
     "check": "node scripts/build.mjs --check",
     "check:mcp": "node scripts/check-mcp.mjs",
+    "generate:devto-images": "node scripts/generate-jumpscare-images.mjs",
     "new:site": "node scripts/new-site.mjs",
     "test": "node --test",
     "verify": "node scripts/verify.mjs",

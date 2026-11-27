@@ -11,6 +11,7 @@
   ],
   "styleOrigin": "author",
   "scripts": [
+    "jumpscare-images.js",
     "ornaments.js"
   ],
   "survey": {

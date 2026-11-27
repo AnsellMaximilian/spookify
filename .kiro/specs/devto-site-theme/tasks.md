@@ -133,8 +133,104 @@ Constraints that apply to every task: no new permissions, no network calls, no `
 - [x] 8. Final checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
+- [x] 9. Revision: jumpscare image generator and delivery (idle end screen v2)
+  - [x] 9.1 Write `scripts/generate-jumpscare-images.mjs`
+    - Use Node 22 built-ins only (`node:fs/promises`, `node:path`, `node:url`). Read `assets/devto/jumpscare/01-lurking.webp`, `02-reaching.webp`, `03-jumpscare.webp` in that fixed order and exit non-zero if one is missing.
+    - Write `src/sites/devto/jumpscare-images.js` deterministically (fixed order, `\n` line endings, no timestamps): a "GENERATED, do not edit, run `npm run generate:devto-images`" header and one `const JUMPSCARE_IMAGES = Object.freeze([{ stage, src }, ...])` with `data:image/webp;base64,` sources for lurking, reaching, jumpscare.
+    - Compute the encoded size as the sum of the `src` string lengths, print it, and exit non-zero above 700000 bytes.
+    - Add `--check` mode: regenerate in memory, compare with the committed file, and exit non-zero with "run npm run generate:devto-images" on a difference.
+    - Never read or write `dist/`, and never touch `src/sites/devto/` beyond the one generated file.
+    - _Requirements: 18.1, 18.2, 18.3, 18.6, 16.2, 10.5_
+
+  - [x] 9.2 Wire the generator into `package.json` and `scripts/verify.mjs`
+    - Add `"generate:devto-images": "node scripts/generate-jumpscare-images.mjs"` to `package.json` scripts.
+    - Add `['scripts/generate-jumpscare-images.mjs', '--check']` as the first step in `scripts/verify.mjs`, before the build.
+    - Do not change `scripts/build.mjs`, `scripts/lib/project.mjs`, `src/manifest.json`, `targets/*.json`, `config/permissions.json` or `config/browser-apis.json`.
+    - _Requirements: 18.2, 18.8, 15.5, 17.3_
+
+  - [x] 9.3 Generate `jumpscare-images.js` and declare it in `site.json`
+    - Run `npm run generate:devto-images` and commit the generated `src/sites/devto/jumpscare-images.js`.
+    - Set `site.json` `scripts` to `["jumpscare-images.js", "ornaments.js"]`, with `jumpscare-images.js` first. Keep the package folder limited to `site.json`, `NOTES.md`, declared `.css` and `.js` files and `fixtures/`.
+    - Confirm the file contains no `http`, `chrome-extension` or `moz-extension` URL and that the measured encoded size is at or below 700000 bytes. Note the size for `NOTES.md`.
+    - _Requirements: 1.6, 18.1, 18.2, 18.3, 18.6, 18.8, 16.2_
+
+- [x] 10. Revision: update `ornaments.js` for the new idle sequence
+  - [x] 10.1 Update constants and the Darkness_Overlay profile
+    - Set top-level named constants: `IDLE_THRESHOLD_MS = 5000`, `CREEP_DURATION_MS = 6000`, `STAGE_HOLD_MS = 1000`, `STAGE_FADE_MS = 400` (at least 300), `REDUCED_FADE_MS = 600` (at least 600), `FADE_OUT_MS = 400`, `OVERLAY_DEPTH_PERCENT = 40`, `OVERLAY_EDGE_ALPHA = 0.97`. Keep `MAX_STAGE_ELEMENTS = 40` and `MAX_SAMPLED_NODES = 200`.
+    - Replace the overlay with four per-edge `linear-gradient`s in near-black `rgb(6, 0, 12)`, with stops and alpha scaled by extent: alpha 0.97 at the edge, 0.55 at 20%, 0.15 at 30%, 0.07 at 35%, 0 at 40%. Expose pure `darknessBackground(extent)` and `overlayAlphaAt(xPercent, yPercent, extent)` helpers so tests can sample the profile.
+    - Keep alpha at or below 0.15 everywhere in the Readable_Centre (35% to 65% on both axes), including where two gradients overlap.
+    - _Requirements: 10.1, 10.3, 10.12, 10.21, 10.22, 10.23, 17.17_
+
+  - [x] 10.2 Replace the state machine and build the Ghost from the three images
+    - Use five states: `idle`, `creeping`, `lurking`, `reaching`, `jumpscare`. Drop `risen`. Move from `creeping` to `lurking` when the creep ends, advance `lurking` to `reaching` to `jumpscare` after `STAGE_HOLD_MS` plus a `STAGE_FADE_MS` crossfade each, and stay in `jumpscare` until User_Activity. Never show a stage out of order.
+    - On sequence start create, only in the Stage, the overlay and one ghost container with three `<img>` elements (from `JUMPSCARE_IMAGES`) hidden at opacity 0. Each image is `aria-hidden="true"`, has no `alt` or `title`, is not focusable, has `draggable=false` and `pointer-events: none`. No object URLs, `Blob`s or network calls.
+    - Count the ghost container and its images toward the 40 element cap. If there is no room, walk the states without creating visuals.
+    - CSP fallback: on the first image `error`, or when `JUMPSCARE_IMAGES` is undefined or has fewer than three entries, drop the images and show the inline SVG ghost for every stage with the same state timing, and raise no error.
+    - Make every timer and animation frame callback check `signal.aborted` and that the state is the expected predecessor, so late callbacks are no-ops. Keep the five User_Activity listeners and the `visibilitychange` handling, all bound to `signal`.
+    - _Requirements: 9.5, 10.2, 10.4, 10.5, 10.6, 10.7, 10.8, 10.9, 10.10, 10.11, 10.13, 10.15, 10.16, 10.19, 10.23, 10.24, 10.25, 7.11, 18.5, 18.7, 18.10, 18.11_
+
+  - [x] 10.3 Add reduced motion handling and a single cleanup path
+    - Read the Reduced_Motion_Preference once per sequence start and update it from a `matchMedia` change listener bound to `signal`, for the next sequence only.
+    - When reduced, paint the overlay at final extent with one opacity transition of `REDUCED_FADE_MS`, request no extent animation frames, and show each stage in its final position and size through an opacity-only transition of at least 600 ms. Use no translate, scale or shake, and keep the 1000 ms hold. Keep a `prefers-reduced-motion` rule in the stage CSS that limits `transition-property` to `opacity`.
+    - Implement one `dispose()` used by reset, the hidden-tab pause and the `signal` abort. It clears all timers and the animation frame, removes `error` handlers first, removes the overlay and the ghost container with all images, and nulls references, so clearing mid-sequence leaves no darkening or image residue.
+    - Keep the `@media print` rule that hides the Stage.
+    - _Requirements: 10.17, 10.18, 10.20, 11.3, 11.6, 11.7, 11.8, 12.8, 13.2, 13.8, 18.9_
+
+- [x] 11. Revision: unit tests
+  - [x] 11.1 Update `tests/devto-ornaments.test.mjs` for 5 seconds and the new states
+    - Load `jumpscare-images.js` and `ornaments.js` together in the same `vm` scope, as the build concatenates them, with a stub `JUMPSCARE_IMAGES` of tiny `data:` URLs.
+    - Replace the 10 s and `risen` expectations: state is `idle` at 4999 ms and `creeping` at 5000 ms. After `CREEP_DURATION_MS` the state is `lurking`, then `reaching`, then `jumpscare` in order, each held at least 1000 ms before the next fade, and `jumpscare` does not advance.
+    - Fire each of scroll, click, pointermove, keydown and touchstart during `idle`, `creeping`, `lurking`, `reaching` and `jumpscare`. Each cancels the sequence, removes the images after the fade-out, restarts the 5000 ms timer, and the next sequence starts at `lurking`.
+    - Test hidden pause and visible reset, and abort mid-`jumpscare` leaving the Stage empty with no pending timers or animation frames.
+    - Test reduced motion (overlay at final extent, opacity transition of at least 600 ms, no extent animation frame, no transform, `matchMedia` change affecting only the next sequence). Test that a fake `error` on an image and an undefined `JUMPSCARE_IMAGES` both switch to the SVG ghost with the same timing and no throw.
+    - Test that the Stage element count, including images, never exceeds 40, that images and overlay are `aria-hidden` with no text, `alt` or `title`, and that the constants exist at top level with the required values and lower bounds.
+    - Sample `overlayAlphaAt` over a grid for extents 0 to 1: at most 0.15 in the Readable_Centre, at least 0.95 at the edges at extent 1, zero beyond 40% from every edge, and colour channels at most 16.
+    - Keep the existing cobweb tests (4 cobwebs, `aria-hidden`, no text).
+    - _Requirements: 7.3, 7.8, 7.11, 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 10.8, 10.12, 10.15, 10.16, 10.17, 10.18, 10.20, 10.23, 10.24, 10.25, 18.5, 18.9, 18.10_
+
+  - [x] 11.2 Write `tests/jumpscare-images.test.mjs`
+    - Regenerating in memory equals the committed `src/sites/devto/jumpscare-images.js`.
+    - Exactly three entries in the order lurking, reaching, jumpscare. Every `src` starts with `data:image/webp;base64,`.
+    - The total encoded size is at most 700000 bytes. The file has no `http`, `chrome-extension` or `moz-extension` URL.
+    - `site.json` lists `jumpscare-images.js` before `ornaments.js` in `scripts`, and `src/sites/devto/` contains no binary file.
+    - Use only `node:test` and `node:assert`.
+    - _Requirements: 18.1, 18.2, 18.3, 18.6, 18.8, 10.5, 16.2_
+
+- [x] 12. Revision: documentation
+  - [x] 12.1 Update `NOTES.md` and `docs/architecture.md`
+    - In `src/sites/devto/NOTES.md` record: the delivery decision (generated declared script with `data:` URLs), why alternatives were rejected, the generator and `npm run generate:devto-images`, that the roughly 630 KB of image text is in every `dist/<browser>/spookify.js`, and that `fixtures/` and `assets/` are not shipped. Leave results that need live checks as "pending" until task 14.3.
+    - In `docs/architecture.md` add one sentence: a declared package script may be generated from source art, with a freshness check run by `npm run verify`.
+    - _Requirements: 14.5, 17.2, 17.8, 18.1, 18.2, 18.3, 18.8_
+
+- [x] 13. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [x] 14. Revision: re-verification
+  - [x] 14.1 Run `npm run verify` and the browser tests
+    - Run `npm run verify` (including the generator `--check`) and fix failures. Confirm the package still builds into `dist/chrome/`, `dist/edge/` and `dist/firefox/`, excludes `fixtures/` and `assets/`, and needs no new permission or `web_accessible_resources` entry.
+    - Run `npm run test:browsers` and `npm run test:extension`. Record which browsers and extension paths actually ran and which did not.
+    - _Requirements: 15.2, 15.3, 15.4, 15.5, 15.6, 17.3, 18.2, 18.8_
+
+  - [x] 14.2 Check the 5 second path and CSP on the live site
+    - With the Chrome DevTools MCP on dev.to (logged out, and logged in if a session exists), check the `img-src` CSP for `data:` and whether the three images show or the SVG fallback runs. Measure the encoded image size.
+    - Run the full path of 5 s wait, creep, lurking, reaching and jumpscare. Redo the timing and replace any 10 s entries. Check each of scroll, click, pointer move, key press and touch at the idle wait, the creep and each of the three stages restarts the timer and the next sequence starts at lurking.
+    - Measure at final extent: Overlay_Depth, opacity at the viewport edge, maximum opacity in the Readable_Centre, and text contrast in the Readable_Centre. Check that controls stay clickable through the overlay and Ghost.
+    - Check reduced motion on and off, tab-hidden pause and resume, clearing during `jumpscare` with no residue, and client-side navigation.
+    - Mark any page, state, browser or test not run as unverified.
+    - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.6, 10.7, 10.8, 10.12, 10.13, 10.15, 10.16, 10.17, 10.22, 10.23, 10.25, 13.8, 17.4, 17.9, 17.10, 17.11, 17.12, 17.13, 17.15, 17.16, 17.17, 18.4, 18.5, 18.6_
+
+  - [x] 14.3 Finalize `NOTES.md` and complete the `browser-compatibility` skill
+    - Record in `NOTES.md` the `img-src` result, the measured encoded size, the 5 s verification log with date, browser and page state (replacing 10 s entries), the activity-reset matrix, the overlay measurements, reduced-motion results, and every unverified browser, state or page.
+    - Load and complete the `browser-compatibility` skill and run `npm run verify` again.
+    - Write the final report naming the actual browsers and extension paths exercised and which live-site claims were checked and which were not.
+    - _Requirements: 15.6, 17.2, 17.3, 17.5, 17.6, 17.7, 17.9, 17.10, 17.11, 17.12, 17.13, 17.15, 17.16, 17.17, 18.4, 18.6_
+
+- [x] 15. Final checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
 ## Notes
 
+- Tasks 1 to 8 are the completed original package work and are unchanged. Tasks 9 to 15 are the revision for requirements 10 and 18 (5 s threshold, three-stage Ghost from local images).
 - Tasks marked with `*` are optional and can be skipped for a faster MVP.
 - Tasks 1, 7.1 and 7.2 need a live browser through the Chrome DevTools MCP. A logged-in session may not be available, in which case those states stay listed as not checked.
 - The design has no Correctness Properties section, so no property-based tests are planned.
@@ -159,7 +255,16 @@ Constraints that apply to every task: no new permissions, no network calls, no `
     { "id": 11, "tasks": ["7.1"] },
     { "id": 12, "tasks": ["7.2"] },
     { "id": 13, "tasks": ["7.3"] },
-    { "id": 14, "tasks": ["8"] }
+    { "id": 14, "tasks": ["8"] },
+    { "id": 15, "tasks": ["9.1", "10.1"] },
+    { "id": 16, "tasks": ["9.2", "9.3", "10.2"] },
+    { "id": 17, "tasks": ["10.3", "11.2", "12.1"] },
+    { "id": 18, "tasks": ["11.1"] },
+    { "id": 19, "tasks": ["13"] },
+    { "id": 20, "tasks": ["14.1"] },
+    { "id": 21, "tasks": ["14.2"] },
+    { "id": 22, "tasks": ["14.3"] },
+    { "id": 23, "tasks": ["15"] }
   ]
 }
 ```

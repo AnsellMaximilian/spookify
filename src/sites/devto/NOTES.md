@@ -351,9 +351,47 @@ styleOrigin: stays `author` (the default, written explicitly in `site.json`). Th
 ## Ornaments
 
 - **Element-attached (CSS):** pseudo-element marks and lines on `#topbar`, `[data-feed-content-id]`, `#article-body` and `#footer`, plus grain, scanline and vignette layers on `body`. Placement and reasons are in Task 3.3. The Static_Filter overlay on cover images is in Task 3.4.
-- **Scripted (`ornaments.js`, in the Shadow DOM stage):** four `aria-hidden`, `pointer-events: none` SVG cobwebs, one per viewport corner, each at most 20vmin (`COBWEB_MAX_SIZE`). The Idle_Sequence adds a Darkness_Overlay and a Ghost after `IDLE_THRESHOLD_MS` (10000) of no User_Activity: the overlay creeps in from the edges over `CREEP_DURATION_MS` (6000) to at most 25% depth per axis, then the Ghost rises over `GHOST_RISE_MS` (2500). Scroll, click, pointermove, keydown and touchstart cancel it. Hiding the tab pauses it. Reduced motion shows the final state with an opacity fade.
+- **Scripted (`ornaments.js`, in the Shadow DOM stage):** four `aria-hidden`, `pointer-events: none` SVG cobwebs, one per viewport corner, each at most 20vmin (`COBWEB_MAX_SIZE`). The Idle_Sequence starts after `IDLE_THRESHOLD_MS` (5000) of no User_Activity. The Darkness_Overlay creeps in from the edges over `CREEP_DURATION_MS` (6000) to `OVERLAY_DEPTH_PERCENT` (40) per axis. The Ghost then shows three Jumpscare_Stages in order, lurking, reaching, jumpscare. Each fades in over `STAGE_FADE_MS` (400) and is held for `STAGE_HOLD_MS` (1000) before the next. The jumpscare stage stays until User_Activity. Scroll, click, pointermove, keydown and touchstart cancel the sequence. Hiding the tab pauses it. Reduced motion shows the stages with a `REDUCED_FADE_MS` (600) opacity fade and no creep. If the images are missing or blocked, a plain SVG ghost is shown instead.
 - **Limits:** at most 40 stage elements (`MAX_STAGE_ELEMENTS`) and 200 sampled nodes (`MAX_SAMPLED_NODES`). Listeners, timers and frames are bound to the lifetime `AbortSignal`. The script reads the page and never writes to it, calls no extension API and makes no network request.
 - **No text** is placed in the stage or in any ornament.
+
+## Jumpscare images: delivery
+
+**Decision.** The three Jumpscare_Images (`assets/devto/jumpscare/01-lurking.webp`, `02-reaching.webp`, `03-jumpscare.webp`) ship as one generated, declared script, `jumpscare-images.js`. It holds `data:image/webp;base64,` strings in a frozen `JUMPSCARE_IMAGES` array. `site.json` lists it in `scripts` before `ornaments.js`, so the build concatenates it into the same scope and `ornaments.js` reads the array. No extension URL, remote URL or `web_accessible_resources` is involved.
+
+**Generator.** `npm run generate:devto-images` runs `scripts/generate-jumpscare-images.mjs` (Node built-ins only). Output is deterministic: fixed order, `\n` line endings, no timestamps. It prints the encoded size and fails above 700000 bytes. `--check` regenerates in memory and fails if the committed file differs. `npm run verify` runs `--check` first, so a stale file fails verification. After changing a `.webp`, run the generator and commit the result. Do not edit `jumpscare-images.js` by hand.
+
+**Alternatives rejected.**
+- An undeclared image or script file in the package folder: the build rejects any file that `site.json` does not declare.
+- `web_accessible_resources` with packaged image files: it adds manifest surface on all three targets.
+- Hand-pasted base64 inside `ornaments.js`: it drifts from the source art with nothing to detect it.
+- Injecting a virtual script from `loadPackage`: it changes shared build code for one site.
+
+**Size.** The encoded image text is 630,109 bytes (sum of the `src` lengths, as measured by the generator). `jumpscare-images.js` is 630,409 bytes on disk. That text is in every `dist/<browser>/spookify.js` (chrome, edge and firefox), because the engine bundle carries every package script.
+
+**Not shipped.** `fixtures/` and `assets/` are not copied into `dist/`. Only the generated script carries the art.
+
+The 10 s and `risen` entries in the verification log below (Task 7.2 and its table rows) describe the earlier design. They are kept as history. The 5 s record below is the current one.
+
+### Task 14.2 / 14.3: 5 s sequence, images and CSP (current record, 2026-11-25)
+
+Date 2026-11-25. Browser: Chrome 158 (Chrome DevTools MCP, isolated context, no cookies). Page state: logged out, light mode, 1034x549, dev.to home then one article. Built from the current source.
+
+**How it was applied.** `dist/chrome/spookify.js` was evaluated in the page's **main world, not the isolated world** that the real extension uses, and `theme.css` and `static-filter.css` were added as `<style>` elements. Injection through `scripting.insertCSS`, the toolbar action and the isolated world was not exercised on dev.to. Isolation behaviour is covered only by `npm run test:extension` on a local page.
+
+- **img-src result:** the document response carries only `frame-ancestors https://dev.to`, with no `img-src`. The three `data:image/webp` images loaded (1200x800, `complete`), with no `securitypolicyviolation` event and no package console error. Signed-in CSP was not checked.
+- **Measured encoded size:** 630,109 bytes (217,719 + 208,883 + 203,507), under the 700,000 limit.
+- **SVG fallback (live, simulated block):** a runtime `<meta http-equiv=Content-Security-Policy content="img-src https:">` made the browser block all three `data:` images (3 violation events). The sequence then showed the SVG ghost at the first stage with the same timing (creeping 4.4 s, SVG at 10.4 s) and the JS threw nothing. The only console errors were the browser's own CSP block messages.
+- **5 s verification log (2026-11-25, Chrome 158, logged out, light, dev.to home and one article):** full path below. Replaces the 10 s entries as the current record.
+- **Full path (real Shift keydown at t=0):** idle at 0.43 s (fade-out removal), creeping 5.03 s, lurking 11.03 s, reaching 12.45 s (+1.42 s = 400 ms fade + 1000 ms hold), jumpscare 13.87 s, stays there. Images show `aria-hidden="true"`, no `alt` or `title`, `pointer-events: none`, `draggable` false.
+- **Activity-reset matrix** (5 inputs x 5 stages). **Synthetic:** all 25 cells used dispatched events (`isTrusted` false), and touchstart was synthetic everywhere. **Real (trusted, from the MCP):** keydown, click, pointermove and scroll at `jumpscare` only. Real input at idle, creeping, lurking and reaching, and real touch, were not run. Result: 25 of 25 synthetic events (scroll, click, pointermove, keydown, touchstart, each at the idle wait, the creep, lurking, reaching, jumpscare) cleared the visuals in 413 to 437 ms, restarted the timer (next creeping at 5.01 to 5.04 s) and the next sequence began at lurking (image 0 shown first). Real (trusted) input also seen: keydown at jumpscare, click and pointermove at jumpscare, scroll at jumpscare. Real input at the other stages and real touch: unverified (touchstart is synthetic only).
+- **Overlay measurements (Requirement 10.22: the contrast claim covers the overlay only and excludes the stage images, which cover the centre during lurking, reaching and jumpscare)** at final extent, from the live overlay's four gradients: depth 40% of each axis, alpha 0.97 at the viewport edge, 0.999 at corners, max alpha 0.135 in the Readable_Centre (35% to 65%), colour rgb(6, 0, 12). Text contrast with that alpha blended on, 30 centre text nodes at three scroll offsets: minimum 4.76:1 (4.98 and 5.25 at the other two). Assumes flat element backgrounds, and ignores the texture layers and the Static_Filter. **Finding:** during lurking, reaching and jumpscare the images themselves cover the centre of the viewport (screenshot at jumpscare), so page text there is hidden behind the art. The 4.5:1 measurement covers the overlay only.
+- **Controls through overlay and ghost:** at jumpscare, `elementFromPoint` on the header search box (under the 0.97 edge band) returned the box, and a real click focused it (and ended the sequence).
+- **Reduced motion (emulated):** reduce: creeping began with the overlay already at 0.97 and a 600 ms opacity transition, 1 animation frame requested, stages at +0.63 s, +1.61 s, +1.61 s (600 ms fade + 1000 ms hold), no transforms. no-preference: 341 frames, edge alpha 0 to 0.78 over the creep, 400 ms fades. Switching reduce to no-preference during jumpscare left the running sequence alone and the next one was gradual.
+- **Tab hidden:** **simulated** (overrode `document.hidden` and `visibilityState`, dispatched `visibilitychange`). Hide at creep and at jumpscare gave idle with the visuals removed. 7 s hidden produced no sequence. Visible gave creeping 5.03 s later, then lurking first. A second tab did not hide the first. Real hide, minimize, occlusion: unverified.
+- **Clearing during jumpscare:** `stop()` plus style removal: host gone at once, 0 images or `data-spookify-ornament` elements after 1 s, no frames and no new sequence over 12 s, body background back to `rgb(249, 249, 248)`.
+- **Client-side navigation:** a real click on a feed link loaded an article with no reload (sentinel kept), same host element, 4 cobwebs, and the sequence kept running through lurking, reaching, jumpscare. CSS persistence across navigation was not rechecked here (styles were `<style>` elements).
+- **Unverified for the 5 s design:** logged-in state (no session); Firefox on dev.to; Edge on dev.to; the real extension on dev.to (toolbar action, `insertCSS`, isolated world); real touch; a real hidden tab; print preview; dark mode and other Colour_Modes; 375 px; other page types (only home and one article were used); overlay measurements at other viewports; signed-in CSP.
 
 ## Known gaps
 
@@ -380,8 +418,10 @@ All entries are 2026-11-25. State is logged out and light mode unless stated. "I
 | 7.1 clear restores DOM and computed styles, incl. Post_Images | Chrome, injected | nine page types, both widths | restored |
 | 7.1 client-side navigation | Chrome, injected, real click | home to article | styles, stage, cobwebs kept |
 | 7.1 full page load | Chrome, injected | article | package gone, user reapplies from the Popup |
-| 7.2 Idle_Sequence full path | Chrome, injected | home | pass (10.0 s, 16.0 s, Ghost 2.5 s) |
-| 7.2 five activity types at idle, creep, risen | Chrome, injected | home | 15 of 15 reset (synthetic events, plus real key, hover, click) |
+| 14.2 5 s sequence full path, activity matrix, overlay, reduced motion, CSP | Chrome 158, injected in the main world | home and one article, logged out, light, 1034 px | pass. Current record, see the 14.2 / 14.3 section |
+| 14.1 `npm run verify`, `test:browsers`, `test:extension` (rerun in 14.3) | Node, Chrome 158, Edge 158, Firefox 159 fixture, real `dist/chrome` in Playwright Chromium | fixture and local page, not dev.to | exit 0, 0, 0 (78 tests, 12 of 12) |
+| History (10 s design): 7.2 Idle_Sequence full path | Chrome, injected | home | pass (10.0 s, 16.0 s, Ghost 2.5 s). Superseded |
+| History (10 s design): 7.2 five activity types at idle, creep, risen | Chrome, injected | home | 15 of 15 reset (synthetic events, plus real key, hover, click). Superseded by the 25-cell matrix |
 | 7.2 reduced motion on and off | Chrome, injected | home | pass |
 | 7.2 tab hidden and resume | Chrome, injected | home | pass, **simulated** visibility only |
 | 7.2 clear during a sequence | Chrome, injected | home | no residue |
@@ -482,6 +522,8 @@ Verification log:
 - 2026-11-25, Chrome, logged out, 1280 px, `/`: real-click client-side navigation keeps styles, stage and cobwebs. Full load removes the package (engine state only).
 
 ### Task 7.2: Idle_Sequence, cobwebs and Static_Filter live (2026-11-25)
+
+**History.** Idle_Sequence timings, the `risen` state, the 25% overlay depth and the 15-trial activity run in this section describe the earlier 10 s design. The current 5 s record is in "Task 14.2 / 14.3" above. Cobweb, Static_Filter, print, clearing and package-switch results here still apply.
 
 Pages: `https://dev.to/` and one article (client-side navigation from the feed's cover link). State: logged out, light, never logged in. Browsers: Chrome (Chrome DevTools MCP, isolated context) and Chromium (Playwright MCP, used only because the DevTools MCP has no print media emulation). Firefox and Edge were not used on dev.to, so everything below is unverified there.
 

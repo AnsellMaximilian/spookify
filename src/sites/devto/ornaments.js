@@ -5,8 +5,15 @@
 // declarations from the context. startSite(context) at the end is the entry point.
 
 // Timing for the inactivity sequence (task 4.2). Declared here so they stay named constants.
-const IDLE_THRESHOLD_MS = 10000;
+const IDLE_THRESHOLD_MS = 5000;
 const CREEP_DURATION_MS = 6000;
+const STAGE_HOLD_MS = 1000;
+const STAGE_FADE_MS = 400; // must stay at least 300
+const REDUCED_FADE_MS = 600; // must stay at least 600
+const FADE_OUT_MS = 400;
+// Darkness_Overlay profile at full extent (Requirement 10.12).
+const OVERLAY_DEPTH_PERCENT = 40;
+const OVERLAY_EDGE_ALPHA = 0.97;
 
 // Budgets shared by every scripted decoration in the stage.
 const MAX_STAGE_ELEMENTS = 40;
@@ -106,19 +113,12 @@ function mountCobwebs(stage, signal) {
 }
 
 // ---- Idle_Sequence (task 4.2) ----
-// Darkness grows inward from the four viewport edges and a Ghost rises after IDLE_THRESHOLD_MS
+// Darkness grows inward from the four viewport edges and the Ghost appears in three stages after IDLE_THRESHOLD_MS
 // without User_Activity. Any activity cancels it. Nothing here flashes: every change is a
-// one-way fade or slide, so the 3 flashes per second cap holds by construction. Because a new
+// one-way fade, so the 3 flashes per second cap holds by construction. Because a new
 // sequence needs a full IDLE_THRESHOLD_MS of quiet, the visuals also cannot restart faster than that.
 
 const IDLE_ACTIVITY_EVENTS = ['scroll', 'click', 'pointermove', 'keydown', 'touchstart'];
-// The overlay only ever paints the outer 25% of each axis, so the centre 50% stays at 0%
-// darkness (limit 50%) and page text inside the outer 25% band is never darkened.
-const DARKNESS_MAX_DEPTH_PERCENT = 25;
-const DARKNESS_MAX_ALPHA = 0.85;
-const GHOST_RISE_MS = 2500;
-const REDUCED_FADE_MS = 600;
-const FADE_OUT_MS = 400;
 const GHOST_SIZE = '24vmin';
 const GHOST_MAX_SIZE = '240px';
 const GHOST_FILL = '#e9e6dc';
@@ -158,22 +158,91 @@ function createGhostSvg(doc) {
   return svg;
 }
 
-// Paints the overlay for extent 0..1: four edge gradients that each reach inward at most
-// DARKNESS_MAX_DEPTH_PERCENT of their own axis.
+// Profile of one edge gradient at full extent: [distance from the edge in % of that axis, alpha].
+// The Readable_Centre starts at 35%, where one gradient is at most 0.07; two overlapping
+// give 1 - 0.93^2 = 0.135, under 0.15. Scaling depth and alpha by extent only lowers both.
+const OVERLAY_PROFILE = [
+  [0, OVERLAY_EDGE_ALPHA],
+  [20, 0.55],
+  [30, 0.15],
+  [35, 0.07],
+  [OVERLAY_DEPTH_PERCENT, 0],
+];
+
+function clampExtent(extent) {
+  return Math.min(1, Math.max(0, Number(extent) || 0));
+}
+
+// Alpha of one edge gradient at `distance` percent from its edge, for extent 0..1.
+function edgeAlphaAt(distance, extent) {
+  const e = clampExtent(extent);
+  if (e === 0 || distance >= OVERLAY_DEPTH_PERCENT * e) return 0;
+  const scaled = distance / e; // position on the full-extent profile
+  for (let index = 1; index < OVERLAY_PROFILE.length; index += 1) {
+    const [x1, a1] = OVERLAY_PROFILE[index];
+    if (scaled <= x1) {
+      const [x0, a0] = OVERLAY_PROFILE[index - 1];
+      return e * (a0 + ((a1 - a0) * (Math.max(0, scaled) - x0)) / (x1 - x0));
+    }
+  }
+  return 0;
+}
+
+// Combined overlay alpha at a viewport point (percent of width and height) for extent 0..1.
+function overlayAlphaAt(xPercent, yPercent, extent) {
+  let clear = 1;
+  for (const distance of [xPercent, 100 - xPercent, yPercent, 100 - yPercent]) {
+    clear *= 1 - edgeAlphaAt(distance, extent);
+  }
+  return 1 - clear;
+}
+
+// Paints the overlay for extent 0..1: four near-black edge gradients, one per side, whose
+// stop positions and alphas are scaled by the extent.
 function darknessBackground(extent) {
-  const depth = (extent * DARKNESS_MAX_DEPTH_PERCENT).toFixed(2);
-  const alpha = (extent * DARKNESS_MAX_ALPHA).toFixed(3);
-  const solid = 'rgba(6, 0, 12, ' + alpha + ')';
-  const clear = 'rgba(6, 0, 12, 0)';
-  return ['to bottom', 'to top', 'to right', 'to left']
-    .map((direction) => 'linear-gradient(' + direction + ', ' + solid + ' 0%, ' + clear + ' ' + depth + '%)')
+  const e = clampExtent(extent);
+  const stops = OVERLAY_PROFILE
+    .map(([position, alpha]) => 'rgba(6, 0, 12, ' + (alpha * e).toFixed(3) + ') ' + (position * e).toFixed(2) + '%')
     .join(', ');
+  return ['to bottom', 'to top', 'to right', 'to left']
+    .map((direction) => 'linear-gradient(' + direction + ', ' + stops + ')')
+    .join(', ');
+}
+
+// Number of elements already in the stage, counting nested ones (cobwebs, overlay, ghost, images).
+function stageElementCount(stage) {
+  let count = 0;
+  const walk = (node) => {
+    for (const child of node.children || []) { count += 1; walk(child); }
+  };
+  walk(stage);
+  return count;
+}
+
+// The three Jumpscare_Images come from the generated jumpscare-images.js, which the build loads
+// before this file in the same scope. typeof guards the case where that file is missing.
+const JUMPSCARE_STAGES = ['lurking', 'reaching', 'jumpscare'];
+// Worst case for one sequence: overlay (1) + ghost container (1) + the larger of three images
+// or the SVG ghost (svg, body path and two eyes = 4).
+const SEQUENCE_ELEMENT_BUDGET = 6;
+
+function readJumpscareSources() {
+  if (typeof JUMPSCARE_IMAGES === 'undefined' || !JUMPSCARE_IMAGES || JUMPSCARE_IMAGES.length < JUMPSCARE_STAGES.length) return null;
+  const sources = [];
+  for (let index = 0; index < JUMPSCARE_STAGES.length; index += 1) {
+    const entry = JUMPSCARE_IMAGES[index];
+    if (!entry || typeof entry.src !== 'string' || !entry.src) return null;
+    sources.push(entry.src);
+  }
+  return sources;
 }
 
 // Options (all but stage and signal are optional and default to the page globals):
 //   stage, signal, reducedMotion (boolean at start), target (activity event target, window),
 //   matchMedia, setTimer, clearTimer, raf, cancelRaf, now.
-// Returns { arm, start, getState, getReducedMotion }. getState is 'idle', 'creeping' or 'risen'.
+// Returns { arm, start, getState, getReducedMotion }.
+// getState is 'idle', 'creeping', 'lurking', 'reaching' or 'jumpscare'. 'jumpscare' is terminal
+// until User_Activity. A new sequence is built from scratch, so it always starts at 'lurking'.
 function createIdleSequence(options) {
   const { stage, signal } = options;
   const doc = stage.ownerDocument;
@@ -191,7 +260,10 @@ function createIdleSequence(options) {
   let timerHandle = null;
   let rafHandle = null;
   let overlay = null;
-  let ghost = null;
+  let ghost = null; // container holding the three images, or the SVG fallback
+  let ghostImages = []; // the three <img> elements, in stage order; empty in SVG mode
+  let ghostSvg = null; // the SVG fallback, once shown
+  let imageListeners = []; // { image, handler } so error handlers can be removed first
   let sequenceReduced = false;
   const retiring = []; // elements fading out, each with its removal timer
   const api = {
@@ -203,10 +275,22 @@ function createIdleSequence(options) {
 
   function isDead() { return signal.aborted; }
   function isHidden() { return Boolean(doc.hidden) || doc.visibilityState === 'hidden'; }
+  function fadeMs() { return sequenceReduced ? REDUCED_FADE_MS : STAGE_FADE_MS; }
 
   function clearHandles() {
     if (timerHandle !== null) { clearTimer(timerHandle); timerHandle = null; }
     if (rafHandle !== null) { cancelRaf(rafHandle); rafHandle = null; }
+  }
+
+  // One-shot timer. The callback is a no-op once the signal aborted or the state moved on
+  // from `expected`, so a late callback after a reset cannot change anything.
+  function schedule(expected, delay, fn) {
+    if (timerHandle !== null) clearTimer(timerHandle);
+    timerHandle = setTimer(() => {
+      timerHandle = null;
+      if (isDead() || state !== expected) return;
+      fn();
+    }, delay);
   }
 
   function removeNow(element) { if (element) element.remove(); }
@@ -219,10 +303,11 @@ function createIdleSequence(options) {
     }
   }
 
-  // Fades or slides an element out, then removes it. `animate` is false when hidden or aborted.
-  function retire(element, hide) {
+  // Fades an element out, then removes it.
+  function retire(element) {
     if (!element) return;
-    hide(element);
+    element.style.transition = 'opacity ' + FADE_OUT_MS + 'ms linear';
+    element.style.opacity = '0';
     const entry = { element, handle: null };
     entry.handle = setTimer(() => {
       if (isDead()) return;
@@ -233,22 +318,25 @@ function createIdleSequence(options) {
     retiring.push(entry);
   }
 
+  function detachImageListeners() {
+    for (const { image, handler } of imageListeners) {
+      if (typeof image.removeEventListener === 'function') image.removeEventListener('error', handler);
+      if (image.onerror === handler) image.onerror = null;
+    }
+    imageListeners = [];
+  }
+
   function teardownVisuals(animated) {
+    detachImageListeners(); // first, so a late error cannot rebuild a fallback
     const oldOverlay = overlay;
     const oldGhost = ghost;
     overlay = null;
     ghost = null;
+    ghostImages = [];
+    ghostSvg = null;
     if (!animated) { removeNow(oldOverlay); removeNow(oldGhost); return; }
-    retire(oldOverlay, (el) => { el.style.transition = 'opacity ' + FADE_OUT_MS + 'ms linear'; el.style.opacity = '0'; });
-    retire(oldGhost, (el) => {
-      if (sequenceReduced) {
-        el.style.transition = 'opacity ' + FADE_OUT_MS + 'ms linear';
-        el.style.opacity = '0';
-      } else {
-        el.style.transition = 'transform ' + FADE_OUT_MS + 'ms ease-in';
-        el.style.transform = 'translate(-50%, 110%)';
-      }
-    });
+    retire(oldOverlay);
+    retire(oldGhost);
   }
 
   function startTimer() {
@@ -256,12 +344,21 @@ function createIdleSequence(options) {
     timerHandle = setTimer(onThreshold, IDLE_THRESHOLD_MS);
   }
 
-  // Cancels any running sequence, then restarts the idle timer (Requirement 10.6, 10.7).
-  function resetSequence(animated) {
+  // The single cleanup path (reset, hidden-tab pause, abort). Clears the timer and animation
+  // frame, removes `error` handlers first, then removes the overlay and the ghost container
+  // with all images and nulls the references. `animated` fades the visuals out first; otherwise
+  // they and any fading leftovers are removed at once.
+  function dispose(animated) {
     clearHandles();
-    const wasActive = state !== 'idle';
+    teardownVisuals(animated);
+    if (!animated) flushRetiring();
     state = 'idle';
-    if (wasActive) teardownVisuals(animated);
+  }
+
+  // Cancels any running sequence, then restarts the idle timer (Requirement 10.6, 10.7, 10.25).
+  function resetSequence(animated) {
+    if (state !== 'idle') dispose(animated);
+    else clearHandles();
     if (isHidden()) return;
     startTimer();
   }
@@ -278,19 +375,111 @@ function createIdleSequence(options) {
     return element;
   }
 
-  function createGhost() {
+  // The ghost container covers the viewport but ignores pointer events. Images fill it and are
+  // shown by opacity only; the SVG fallback sits at the bottom centre.
+  function createGhostContainer() {
     const element = markInertDecoration(doc.createElement('div'), 'ghost');
     const style = element.style;
+    style.top = '0';
+    style.right = '0';
     style.bottom = '0';
-    style.left = '50%';
+    style.left = '0';
+    style.display = 'flex';
+    style.alignItems = 'flex-end';
+    style.justifyContent = 'center';
+    style.zIndex = '2';
+    style.opacity = '1';
+    return element;
+  }
+
+  function createJumpscareImage(src) {
+    const image = doc.createElement('img');
+    image.setAttribute('aria-hidden', 'true');
+    image.setAttribute('draggable', 'false');
+    image.setAttribute('decoding', 'async');
+    image.draggable = false;
+    image.decoding = 'async';
+    const style = image.style;
+    style.position = 'absolute';
+    style.top = '0';
+    style.left = '0';
+    style.width = '100%';
+    style.height = '100%';
+    style.objectFit = 'contain';
+    style.objectPosition = 'center bottom';
+    style.pointerEvents = 'none';
+    style.opacity = '0';
+    image.src = src;
+    return image;
+  }
+
+  function addSvgGhost() {
+    if (!ghost || ghostSvg) return;
+    ghostSvg = createGhostSvg(doc);
+    const style = ghostSvg.style;
     style.width = GHOST_SIZE;
     style.height = GHOST_SIZE;
     style.maxWidth = GHOST_MAX_SIZE;
     style.maxHeight = GHOST_MAX_SIZE;
-    style.zIndex = '2';
-    style.transform = 'translate(-50%, 110%)';
-    element.append(createGhostSvg(doc));
-    return element;
+    style.pointerEvents = 'none';
+    style.opacity = '0';
+    ghost.append(ghostSvg);
+  }
+
+  // First image error (for example a CSP img-src block): drop every image and show the SVG
+  // ghost instead, keeping the state timing. Raises nothing.
+  function onImageError() {
+    if (isDead() || !ghost || ghostSvg) return;
+    detachImageListeners();
+    for (const image of ghostImages) removeNow(image);
+    ghostImages = [];
+    addSvgGhost();
+    if (state === 'lurking' || state === 'reaching' || state === 'jumpscare') {
+      ghostSvg.style.transition = 'opacity ' + fadeMs() + 'ms linear';
+      ghostSvg.style.opacity = '1';
+    }
+  }
+
+  function buildGhost() {
+    ghost = createGhostContainer();
+    const sources = readJumpscareSources();
+    if (!sources) { addSvgGhost(); return; }
+    ghostImages = sources.map(createJumpscareImage);
+    for (const image of ghostImages) {
+      const handler = () => onImageError();
+      imageListeners.push({ image, handler });
+      if (typeof image.addEventListener === 'function') image.addEventListener('error', handler, { once: true, signal });
+      else image.onerror = handler;
+      ghost.append(image);
+    }
+  }
+
+  // Shows the Jumpscare_Stage `name`: the new image fades in as the previous one fades out.
+  // In SVG mode the one ghost fades in at the first stage and stays.
+  function showStage(name) {
+    if (!ghost) return;
+    const transition = 'opacity ' + fadeMs() + 'ms linear';
+    if (ghostSvg) {
+      ghostSvg.style.transition = transition;
+      ghostSvg.style.opacity = '1';
+      return;
+    }
+    const index = JUMPSCARE_STAGES.indexOf(name);
+    ghostImages.forEach((image, position) => {
+      if (position !== index && position !== index - 1) return; // never touch a later stage
+      image.style.transition = transition;
+      image.style.opacity = position === index ? '1' : '0';
+    });
+  }
+
+  // Moves from `from` to `to` and, unless `to` is the last stage, schedules the next move after
+  // the fade plus the hold, so each stage is fully shown for STAGE_HOLD_MS before the next one starts.
+  function advanceStage(from, to) {
+    if (isDead() || state !== from) return;
+    state = to;
+    showStage(to);
+    const next = JUMPSCARE_STAGES[JUMPSCARE_STAGES.indexOf(to) + 1];
+    if (next) schedule(to, fadeMs() + STAGE_HOLD_MS, () => advanceStage(to, next));
   }
 
   // Runs onFrame(progress 0..1) once per animation frame for `duration` ms, then onDone.
@@ -298,7 +487,7 @@ function createIdleSequence(options) {
     const began = now();
     const step = () => {
       rafHandle = null;
-      if (isDead()) return;
+      if (isDead() || state !== 'creeping') return;
       const progress = Math.min(1, Math.max(0, (now() - began) / duration));
       onFrame(progress);
       if (progress >= 1) onDone();
@@ -307,55 +496,41 @@ function createIdleSequence(options) {
     rafHandle = raf(step);
   }
 
+  function endCreep() { advanceStage('creeping', 'lurking'); }
+
   function onThreshold() {
     timerHandle = null;
     if (isDead() || state !== 'idle' || isHidden()) return;
     flushRetiring();
     state = 'creeping';
     sequenceReduced = reduced; // the preference is read once per sequence (Requirement 10.18)
-    if (!stageHasRoom(stage, 2)) {
+    if (stageElementCount(stage) + SEQUENCE_ELEMENT_BUDGET > MAX_STAGE_ELEMENTS) {
       // No room for decoration: still walk the states so activity handling stays uniform.
-      timerHandle = setTimer(() => { timerHandle = null; if (!isDead() && state === 'creeping') state = 'risen'; }, sequenceReduced ? REDUCED_FADE_MS : CREEP_DURATION_MS);
+      schedule('creeping', sequenceReduced ? REDUCED_FADE_MS : CREEP_DURATION_MS, endCreep);
       return;
     }
     overlay = createOverlay();
-    ghost = createGhost();
+    buildGhost(); // images are created now, hidden, so a CSP block shows up during the creep
     stage.append(overlay);
+    stage.append(ghost);
     if (sequenceReduced) {
-      // Final extent at once, shown by a simple opacity transition. Ghost already in place.
+      // Final extent at once, shown by a simple opacity transition.
       overlay.style.background = darknessBackground(1);
       overlay.style.opacity = '0';
-      ghost.style.transform = 'translate(-50%, 0)';
-      ghost.style.opacity = '0';
-      stage.append(ghost);
       const shownOverlay = overlay;
-      const shownGhost = ghost;
       rafHandle = raf(() => {
         rafHandle = null;
-        if (isDead() || overlay !== shownOverlay) return;
-        const transition = 'opacity ' + REDUCED_FADE_MS + 'ms linear';
-        shownOverlay.style.transition = transition;
-        shownGhost.style.transition = transition;
+        if (isDead() || state !== 'creeping' || overlay !== shownOverlay) return;
+        shownOverlay.style.transition = 'opacity ' + REDUCED_FADE_MS + 'ms linear';
         shownOverlay.style.opacity = '1';
-        shownGhost.style.opacity = '1';
       });
-      timerHandle = setTimer(() => { timerHandle = null; if (!isDead() && state === 'creeping') state = 'risen'; }, REDUCED_FADE_MS);
+      schedule('creeping', REDUCED_FADE_MS, endCreep);
       return;
     }
     overlay.style.background = darknessBackground(0);
     animate(CREEP_DURATION_MS, (progress) => {
       if (overlay) overlay.style.background = darknessBackground(progress);
-    }, riseGhost);
-  }
-
-  // Darkness reached its final extent: the Ghost rises from the bottom (Requirement 10.4).
-  function riseGhost() {
-    if (isDead() || state !== 'creeping' || !ghost) return;
-    state = 'risen';
-    stage.append(ghost);
-    animate(GHOST_RISE_MS, (progress) => {
-      if (ghost) ghost.style.transform = 'translate(-50%, ' + ((1 - progress) * 110).toFixed(2) + '%)';
-    }, () => {});
+    }, endCreep);
   }
 
   function onActivity() {
@@ -367,10 +542,7 @@ function createIdleSequence(options) {
     if (isDead() || !armed) return;
     if (isHidden()) {
       // Pause: drop timers and any running sequence without animating.
-      clearHandles();
-      state = 'idle';
-      teardownVisuals(false);
-      flushRetiring();
+      dispose(false);
     } else {
       resetSequence(false);
     }
@@ -386,15 +558,7 @@ function createIdleSequence(options) {
     if (query && typeof query.addEventListener === 'function') {
       query.addEventListener('change', (event) => { reduced = Boolean(event.matches); }, { signal });
     }
-    signal.addEventListener('abort', () => {
-      clearHandles();
-      flushRetiring();
-      removeNow(overlay);
-      removeNow(ghost);
-      overlay = null;
-      ghost = null;
-      state = 'idle';
-    }, { once: true });
+    signal.addEventListener('abort', () => dispose(false), { once: true });
     if (!isHidden()) startTimer();
     return api;
   }

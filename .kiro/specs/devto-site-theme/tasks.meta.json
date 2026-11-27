@@ -365,6 +365,279 @@
         "chatSessionId": "sess_7715d3c7-0ef8-466a-b709-96b5ac7a966b",
         "timestamp": 1795597597144
       }
+    ],
+    "9.1 Write `scripts/generate-jumpscare-images.mjs`": [
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795751118337
+      },
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795751125807
+      },
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795751188354
+      }
+    ],
+    "9.2 Wire the generator into `package.json` and `scripts/verify.mjs`": [
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795751118595
+      },
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795751196557
+      },
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795751417401
+      }
+    ],
+    "9.3 Generate `jumpscare-images.js` and declare it in `site.json`": [
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795751118737
+      },
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795751197362
+      },
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795751417695
+      }
+    ],
+    "10.1 Update constants and the Darkness_Overlay profile": [
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795751118860
+      },
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795751126554
+      },
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795751189436
+      }
+    ],
+    "10.2 Replace the state machine and build the Ghost from the three images": [
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795751118958
+      },
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795751198156
+      },
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795751416431
+      }
+    ],
+    "10.3 Add reduced motion handling and a single cleanup path": [
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795751119069
+      },
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795751421523
+      },
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795751506321
+      }
+    ],
+    "11.1 Update `tests/devto-ornaments.test.mjs` for 5 seconds and the new states": [
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795751119182
+      },
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795751511839
+      },
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795751687096
+      }
+    ],
+    "11.2 Write `tests/jumpscare-images.test.mjs`": [
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795751119280
+      },
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795751422813
+      },
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795751507310
+      }
+    ],
+    "12.1 Update `NOTES.md` and `docs/architecture.md`": [
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795751119380
+      },
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795751423113
+      },
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795751508471
+      }
+    ],
+    "13. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795751119473
+      },
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795751703416
+      },
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795751751563
+      }
+    ],
+    "14.1 Run `npm run verify` and the browser tests": [
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795751119644
+      },
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795751752210
+      },
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795751859417
+      }
+    ],
+    "14.2 Check the 5 second path and CSP on the live site": [
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795751119857
+      },
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795751859876
+      },
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795753100203
+      }
+    ],
+    "14.3 Finalize `NOTES.md` and complete the `browser-compatibility` skill": [
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795751119961
+      },
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795753100692
+      },
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795753231884
+      }
+    ],
+    "15. Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795751120061
+      },
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795753233543
+      },
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795753259357
+      }
+    ],
+    "9. Revision: jumpscare image generator and delivery (idle end screen v2)": [
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795751417890
+      }
+    ],
+    "10. Revision: update `ornaments.js` for the new idle sequence": [
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795751506506
+      }
+    ],
+    "12. Revision: documentation": [
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795751508621
+      }
+    ],
+    "11. Revision: unit tests": [
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795751692416
+      }
+    ],
+    "14. Revision: re-verification": [
+      {
+        "executionId": "75e88b8e-01f0-4b84-aa36-ef581634e255",
+        "chatSessionId": "sess_291f8e43-d5e5-4605-a3ac-66af6896d1db",
+        "timestamp": 1795753232214
+      }
     ]
   }
 }
