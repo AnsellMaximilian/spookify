@@ -1,0 +1,447 @@
+- generic [active] [ref=f117e1]:
+  - banner [ref=f117e2]:
+    - text:                   
+    - navigation [ref=f117e4]:
+      - list [ref=f117e5]:
+        - listitem [ref=f117e6]:
+          - link [ref=f117e8] [cursor=pointer]:
+            - /url: https://devpost.com
+            - img "Devpost" [ref=f117e9]
+      - generic:
+        - list [ref=f117e10]:
+          - listitem [ref=f117e11]
+          - listitem [ref=f117e12]:
+            - link "Join a hackathon" [ref=f117e13] [cursor=pointer]:
+              - /url: "#"
+              - text: Join a hackathon
+              - generic [aria-hidden] [ref=f117e14]: 
+              - text: 
+            - text:   
+          - listitem [ref=f117e15]
+          - listitem [ref=f117e16]:
+            - link "Host a hackathon" [ref=f117e17] [cursor=pointer]:
+              - /url: "#"
+              - text: Host a hackathon
+              - generic [aria-hidden] [ref=f117e18]: 
+              - text: 
+            - text:      
+          - listitem [ref=f117e19]
+          - listitem [ref=f117e20]:
+            - link "Resources" [ref=f117e21] [cursor=pointer]:
+              - /url: "#"
+              - text: Resources
+              - generic [aria-hidden] [ref=f117e22]: 
+              - text: 
+        - generic [ref=f117e23]:
+          - list:
+            - listitem [ref=f117e24]:
+              - generic [aria-hidden] [ref=f117e26]: 
+            - text:  
+          - list [ref=f117e27]:
+            - listitem [ref=f117e28]:
+              - link "🔔" [ref=f117e29] [cursor=pointer]:
+                - /url: https://devpost.com/notifications
+            - listitem [ref=f117e31]:
+              - link "Access your account menu" [ref=f117e32] [cursor=pointer]:
+                - /url: https://devpost.com/auwnsullem?ref_content=user-portfolio&ref_feature=portfolio&ref_medium=global-nav
+                - img "auwnsullem" [ref=f117e33]
+  - generic [ref=f117e34]:
+    - banner [ref=f117e35]:
+      - heading "Notifications" [level=6] [ref=f117e36]
+    - paragraph [ref=f117e38]: Loading...
+    - contentinfo
+  - generic [ref=f117e39]:
+    - generic:
+      - link [ref=f117e41] [cursor=pointer]:
+        - /url: "#"
+        - img "Homepage Left Margin Banner" [ref=f117e42]
+      - link [ref=f117e44] [cursor=pointer]:
+        - /url: "#"
+        - img "Homepage Right Margin Banner" [ref=f117e45]
+    - link [ref=f117e48] [cursor=pointer]:
+      - /url: "#"
+      - img "Homepage Top Banner" [ref=f117e49]
+    - text:  
+    - generic [ref=f117e51]:
+      - generic [ref=f117e55]:
+        - strong [ref=f117e57]: Your hackathons
+        - generic [ref=f117e58]: 1 open
+        - link "Browse hackathons" [ref=f117e62] [cursor=pointer]:
+          - /url: https://devpost.com/hackathons
+      - generic [ref=f117e66]:
+        - heading "Submissions open" [level=3] [ref=f117e67]
+        - generic [ref=f117e70]:
+          - 'link "Codegeist 2026: Build with context. Ship with confidence. 24 days left Online" [ref=f117e71] [cursor=pointer]':
+            - /url: https://codegeist2026.devpost.com/?ref_feature=challenge&ref_medium=your-open-hackathons&ref_content=Submissions+open
+            - generic [ref=f117e74]:
+              - 'heading "Codegeist 2026: Build with context. Ship with confidence." [level=3] [ref=f117e75]'
+              - generic [ref=f117e76]:
+                - generic [ref=f117e77]: 24 days left
+                - generic [ref=f117e81]:
+                  - generic [aria-hidden] [ref=f117e82]: 
+                  - generic [ref=f117e83]: Online
+          - generic [aria-hidden] [ref=f117e84]: 
+    - generic [ref=f117e89]:
+      - generic [ref=f117e90]:
+        - generic [aria-hidden] [ref=f117e92]: 
+        - textbox "Find your next hackathon" [ref=f117e93]
+        - link [ref=f117e94] [cursor=pointer]:
+          - /url: "#"
+          - generic [aria-hidden] [ref=f117e95]: 
+      - button "Search hackathons" [ref=f117e97] [cursor=pointer]:
+        - generic: 
+    - generic [ref=f117e100]:
+      - generic [ref=f117e101]:
+        - generic [ref=f117e103]:
+          - heading "Hackathons for you" [level=2] [ref=f117e104]
+          - link "Edit your recommendations" [ref=f117e105] [cursor=pointer]:
+            - /url: https://devpost.com/settings/preferences_and_eligibility
+            - text: Edit your recommendations
+            - generic [aria-hidden] [ref=f117e106]: 
+        - generic [ref=f117e108]:
+          - heading "Top hackathon themes" [level=2] [ref=f117e109]
+          - table [ref=f117e110]:
+            - row [ref=f117e111]:
+              - columnheader "Theme" [ref=f117e112]
+              - columnheader "Hackathons" [ref=f117e113]
+              - columnheader "Total prizes" [ref=f117e115]
+            - row [ref=f117e116]
+            - row [ref=f117e117]:
+              - cell [ref=f117e118]:
+                - link "1." [ref=f117e119] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Beginner+Friendly
+              - cell [ref=f117e120]:
+                - link "Beginner Friendly" [ref=f117e121] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Beginner+Friendly
+              - cell [ref=f117e123]:
+                - link "104" [ref=f117e124] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Beginner+Friendly
+              - cell [ref=f117e125]:
+                - link "$719,000" [ref=f117e126] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Beginner+Friendly
+              - cell [ref=f117e127]:
+                - link [ref=f117e128] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Beginner+Friendly
+                  - generic [aria-hidden] [ref=f117e129]: 
+            - row [ref=f117e130]:
+              - cell [ref=f117e131]:
+                - link "2." [ref=f117e132] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Machine+Learning%2FAI
+              - cell [ref=f117e133]:
+                - link "Machine Learning/AI" [ref=f117e134] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Machine+Learning%2FAI
+              - cell [ref=f117e136]:
+                - link "66" [ref=f117e137] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Machine+Learning%2FAI
+              - cell [ref=f117e138]:
+                - link "$667,000" [ref=f117e139] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Machine+Learning%2FAI
+              - cell [ref=f117e140]:
+                - link [ref=f117e141] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Machine+Learning%2FAI
+                  - generic [aria-hidden] [ref=f117e142]: 
+            - row [ref=f117e143]:
+              - cell [ref=f117e144]:
+                - link "3." [ref=f117e145] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Open+Ended
+              - cell [ref=f117e146]:
+                - link "Open Ended" [ref=f117e147] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Open+Ended
+              - cell [ref=f117e149]:
+                - link "45" [ref=f117e150] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Open+Ended
+              - cell [ref=f117e151]:
+                - link "$679,000" [ref=f117e152] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Open+Ended
+              - cell [ref=f117e153]:
+                - link [ref=f117e154] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Open+Ended
+                  - generic [aria-hidden] [ref=f117e155]: 
+            - row [ref=f117e156]:
+              - cell [ref=f117e157]:
+                - link "4." [ref=f117e158] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Social+Good
+              - cell [ref=f117e159]:
+                - link "Social Good" [ref=f117e160] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Social+Good
+              - cell [ref=f117e162]:
+                - link "41" [ref=f117e163] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Social+Good
+              - cell [ref=f117e164]:
+                - link "$59,000" [ref=f117e165] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Social+Good
+              - cell [ref=f117e166]:
+                - link [ref=f117e167] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Social+Good
+                  - generic [aria-hidden] [ref=f117e168]: 
+            - row [ref=f117e169]:
+              - cell [ref=f117e170]:
+                - link "5." [ref=f117e171] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Education
+              - cell [ref=f117e172]:
+                - link "Education" [ref=f117e173] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Education
+              - cell [ref=f117e175]:
+                - link "35" [ref=f117e176] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Education
+              - cell [ref=f117e177]:
+                - link "$172,000" [ref=f117e178] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Education
+              - cell [ref=f117e179]:
+                - link [ref=f117e180] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Education
+                  - generic [aria-hidden] [ref=f117e181]: 
+            - row [ref=f117e182]:
+              - cell [ref=f117e183]:
+                - link "6." [ref=f117e184] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Web
+              - cell [ref=f117e185]:
+                - link "Web" [ref=f117e186] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Web
+              - cell [ref=f117e188]:
+                - link "28" [ref=f117e189] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Web
+              - cell [ref=f117e190]:
+                - link "$181,000" [ref=f117e191] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Web
+              - cell [ref=f117e192]:
+                - link [ref=f117e193] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Web
+                  - generic [aria-hidden] [ref=f117e194]: 
+            - row [ref=f117e195]:
+              - cell [ref=f117e196]:
+                - link "7." [ref=f117e197] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Design
+              - cell [ref=f117e198]:
+                - link "Design" [ref=f117e199] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Design
+              - cell [ref=f117e201]:
+                - link "18" [ref=f117e202] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Design
+              - cell [ref=f117e203]:
+                - link "$1,048,000" [ref=f117e204] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Design
+              - cell [ref=f117e205]:
+                - link [ref=f117e206] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Design
+                  - generic [aria-hidden] [ref=f117e207]: 
+            - row [ref=f117e208]:
+              - cell [ref=f117e209]:
+                - link "8." [ref=f117e210] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Productivity
+              - cell [ref=f117e211]:
+                - link "Productivity" [ref=f117e212] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Productivity
+              - cell [ref=f117e214]:
+                - link "14" [ref=f117e215] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Productivity
+              - cell [ref=f117e216]:
+                - link "$253,000" [ref=f117e217] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Productivity
+              - cell [ref=f117e218]:
+                - link [ref=f117e219] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Productivity
+                  - generic [aria-hidden] [ref=f117e220]: 
+            - row [ref=f117e221]:
+              - cell [ref=f117e222]:
+                - link "9." [ref=f117e223] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Enterprise
+              - cell [ref=f117e224]:
+                - link "Enterprise" [ref=f117e225] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Enterprise
+              - cell [ref=f117e227]:
+                - link "11" [ref=f117e228] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Enterprise
+              - cell [ref=f117e229]:
+                - link "$497,000" [ref=f117e230] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Enterprise
+              - cell [ref=f117e231]:
+                - link [ref=f117e232] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Enterprise
+                  - generic [aria-hidden] [ref=f117e233]: 
+            - row [ref=f117e234]:
+              - cell [ref=f117e235]:
+                - link "10." [ref=f117e236] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=IoT
+              - cell [ref=f117e237]:
+                - link "IoT" [ref=f117e238] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=IoT
+              - cell [ref=f117e240]:
+                - link "10" [ref=f117e241] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=IoT
+              - cell [ref=f117e242]:
+                - link "$85,000" [ref=f117e243] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=IoT
+              - cell [ref=f117e244]:
+                - link [ref=f117e245] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=IoT
+                  - generic [aria-hidden] [ref=f117e246]: 
+            - row [ref=f117e247]:
+              - cell [ref=f117e248]:
+                - link "11." [ref=f117e249] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Low%2FNo+Code
+              - cell [ref=f117e250]:
+                - link "Low/No Code" [ref=f117e251] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Low%2FNo+Code
+              - cell [ref=f117e253]:
+                - link "10" [ref=f117e254] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Low%2FNo+Code
+              - cell [ref=f117e255]:
+                - link "$40,000" [ref=f117e256] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Low%2FNo+Code
+              - cell [ref=f117e257]:
+                - link [ref=f117e258] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Low%2FNo+Code
+                  - generic [aria-hidden] [ref=f117e259]: 
+            - row [ref=f117e260]:
+              - cell [ref=f117e261]:
+                - link "12." [ref=f117e262] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Health
+              - cell [ref=f117e263]:
+                - link "Health" [ref=f117e264] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Health
+              - cell [ref=f117e266]:
+                - link "9" [ref=f117e267] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Health
+              - cell [ref=f117e268]:
+                - link "$1,300" [ref=f117e269] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Health
+              - cell [ref=f117e270]:
+                - link [ref=f117e271] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Health
+                  - generic [aria-hidden] [ref=f117e272]: 
+            - row [ref=f117e273]:
+              - cell [ref=f117e274]:
+                - link "13." [ref=f117e275] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Gaming
+              - cell [ref=f117e276]:
+                - link "Gaming" [ref=f117e277] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Gaming
+              - cell [ref=f117e279]:
+                - link "8" [ref=f117e280] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Gaming
+              - cell [ref=f117e281]:
+                - link "$1,098,000" [ref=f117e282] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Gaming
+              - cell [ref=f117e283]:
+                - link [ref=f117e284] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Gaming
+                  - generic [aria-hidden] [ref=f117e285]: 
+            - row [ref=f117e286]:
+              - cell [ref=f117e287]:
+                - link "14." [ref=f117e288] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Databases
+              - cell [ref=f117e289]:
+                - link "Databases" [ref=f117e290] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Databases
+              - cell [ref=f117e292]:
+                - link "8" [ref=f117e293] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Databases
+              - cell [ref=f117e294]:
+                - link "$35,000" [ref=f117e295] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Databases
+              - cell [ref=f117e296]:
+                - link [ref=f117e297] [cursor=pointer]:
+                  - /url: https://devpost.com/hackathons?themes%5B%5D=Databases
+                  - generic [aria-hidden] [ref=f117e298]: 
+      - link "View all hackathons" [ref=f117e300] [cursor=pointer]:
+        - /url: /hackathons
+    - generic [ref=f117e304]:
+      - generic [ref=f117e306]:
+        - heading "In-person hackathons nearby" [level=2] [ref=f117e307]
+        - generic [ref=f117e308]:
+          - text: Indonesia
+          - link "Edit location" [ref=f117e309] [cursor=pointer]:
+            - /url: ""
+            - text: Edit location
+            - generic [aria-hidden] [ref=f117e310]: 
+      - generic [ref=f117e314]:
+        - heading "No hackathons found near you" [level=3] [ref=f117e315]
+        - link "Browse all hackathons" [ref=f117e316] [cursor=pointer]:
+          - /url: https://devpost.com/hackathons
+  - contentinfo [ref=f117e317]:
+    - generic [ref=f117e318]:
+      - navigation [ref=f117e320]:
+        - heading "Devpost" [level=4] [ref=f117e321]
+        - list [ref=f117e322]:
+          - listitem [ref=f117e323]:
+            - link "About" [ref=f117e324] [cursor=pointer]:
+              - /url: https://info.devpost.com/about
+          - listitem [ref=f117e325]:
+            - link "Careers" [ref=f117e326] [cursor=pointer]:
+              - /url: https://info.devpost.com/careers
+          - listitem [ref=f117e327]:
+            - link "Contact" [ref=f117e328] [cursor=pointer]:
+              - /url: https://info.devpost.com/contact
+          - listitem [ref=f117e329]:
+            - link "Help" [ref=f117e330] [cursor=pointer]:
+              - /url: https://help.devpost.com/
+      - navigation [ref=f117e332]:
+        - heading "Hackathons" [level=4] [ref=f117e333]
+        - list [ref=f117e334]:
+          - listitem [ref=f117e335]:
+            - link "Browse hackathons" [ref=f117e336] [cursor=pointer]:
+              - /url: https://devpost.com/hackathons
+          - listitem [ref=f117e337]:
+            - link "Explore projects" [ref=f117e338] [cursor=pointer]:
+              - /url: https://devpost.com/software
+          - listitem [ref=f117e339]:
+            - link "Host a hackathon" [ref=f117e340] [cursor=pointer]:
+              - /url: https://info.devpost.com
+          - listitem [ref=f117e341]:
+            - link "Hackathon guides" [ref=f117e342] [cursor=pointer]:
+              - /url: https://info.devpost.com/guides
+      - navigation [ref=f117e344]:
+        - heading "Portfolio" [level=4] [ref=f117e345]
+        - list [ref=f117e346]:
+          - listitem [ref=f117e347]:
+            - link "Your projects" [ref=f117e348] [cursor=pointer]:
+              - /url: https://devpost.com/portfolio/redirect?page=projects
+          - listitem [ref=f117e349]:
+            - link "Your hackathons" [ref=f117e350] [cursor=pointer]:
+              - /url: https://devpost.com/portfolio/redirect?page=hackathons
+          - listitem [ref=f117e351]:
+            - link "Settings" [ref=f117e352] [cursor=pointer]:
+              - /url: https://devpost.com/settings
+      - navigation [ref=f117e354]:
+        - heading "Connect" [level=4] [ref=f117e355]
+        - list [ref=f117e356]:
+          - listitem [ref=f117e357]:
+            - link "Twitter" [ref=f117e358] [cursor=pointer]:
+              - /url: https://twitter.com/devpost
+              - generic [aria-hidden] [ref=f117e360]: 
+              - text: Twitter
+          - listitem [ref=f117e361]:
+            - link "Discord" [ref=f117e362] [cursor=pointer]:
+              - /url: https://discord.com/invite/HP4BhW3hnp
+              - generic [aria-hidden] [ref=f117e364]: 
+              - text: Discord
+          - listitem [ref=f117e365]:
+            - link "Facebook" [ref=f117e366] [cursor=pointer]:
+              - /url: https://www.facebook.com/devposthacks
+              - generic [aria-hidden] [ref=f117e368]: 
+              - text: Facebook
+          - listitem [ref=f117e369]:
+            - link "LinkedIn" [ref=f117e370] [cursor=pointer]:
+              - /url: https://www.linkedin.com/company/devpost/
+              - generic [aria-hidden] [ref=f117e372]: 
+              - text: LinkedIn
+    - navigation [ref=f117e374]:
+      - generic [ref=f117e376]:
+        - generic [ref=f117e377]: © 2026 Devpost, Inc. All rights reserved.
+        - list [ref=f117e378]:
+          - listitem [ref=f117e379]:
+            - link "Community guidelines" [ref=f117e380] [cursor=pointer]:
+              - /url: https://info.devpost.com/legal/community-guidelines
+          - listitem [ref=f117e381]:
+            - link "Security" [ref=f117e382] [cursor=pointer]:
+              - /url: https://info.devpost.com/legal/security
+          - listitem [ref=f117e383]:
+            - link "CA notice" [ref=f117e384] [cursor=pointer]:
+              - /url: https://info.devpost.com/legal/california-consumer-privacy-act
+          - listitem [ref=f117e385]:
+            - link "Privacy policy" [ref=f117e386] [cursor=pointer]:
+              - /url: https://info.devpost.com/legal/privacy-policy
+          - listitem [ref=f117e387]:
+            - link "Terms of service" [ref=f117e388] [cursor=pointer]:
+              - /url: https://info.devpost.com/legal/terms-of-service

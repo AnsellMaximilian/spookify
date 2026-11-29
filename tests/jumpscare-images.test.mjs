@@ -17,7 +17,8 @@ async function loadEntries() {
 
 test('regenerated output equals the committed jumpscare-images.js', async () => {
   const { text } = await generate();
-  assert.equal(await readFile(IMAGES_FILE, 'utf8'), text);
+  // Normalise CRLF so a git core.autocrlf checkout does not read as stale.
+  assert.equal((await readFile(IMAGES_FILE, 'utf8')).replace(/\r\n/g, '\n'), text);
 });
 
 test('has exactly three entries in order, each a WebP data URL', async () => {

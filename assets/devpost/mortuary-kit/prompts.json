@@ -1,0 +1,35 @@
+{
+  "mode": "built-in image_gen",
+  "created": "2026-11-28",
+  "revisions": [
+    {
+      "id": "grime-overlay",
+      "reason": "Removed an unwanted milky global veil; kept sparse genuine-alpha dirt marks.",
+      "prompt": "Use case: precise-object-edit. Edit target: the supplied grime overlay. This is a technical background-extraction and colour correction. REMOVE THE ENTIRE MILKY WHITE SURFACE AND THE UNIFORM SEMI-OPAQUE VEIL. Keep only the tiny scratch lines, fine dust specks, and a few subtle ragged grunge patches. All retained marks should be dark charcoal-brown #29261e with irregular low opacity. At least 80% of pixels must be PURELY transparent alpha=0. Do not replace the background with black or white or a checkerboard: actual transparent background is essential. No large central stain, no edge vignette, no framing, no new objects, no text. The result is a sparse seamless repeating dirt-and-scratches overlay for dark green metal or ivory paper, not a paper texture. Match opposite edges for tiling in both directions."
+    }
+  ],
+  "additional_prompts": [
+    {
+          "id": "coffin-bezel",
+          "prompt": "Use case: product-mockup. Asset type: ONE transparent vintage mortuary coffin-shaped metal UI bezel, intended for nine-slice CSS border-image. Straight-on orthographic view of a wide horizontal elongated octagonal steel frame. Width:height 3.5:1. Equal diagonal chamfers on all four corners, about 12 percent of total width. Narrow frame ring only, about 7% of height thick, with several finely bevelled worn silver-grey steel rims, dark recessed groove, finely pitted and scratched pewter, sparse brown oxidation, dull dark green-black crevices. Eight tiny old domed rivets around the perimeter, away from corner cutlines. Real photographic old machined metal surface with fine irregular abrasions. Frame occupies 90% canvas width. Entire center aperture and ALL outer area must be genuine transparent alpha; only the thin frame ring and rivets are visible. No black plate in center, no solid backing, no paper, no handle, no text, no symbols, no writing, no extra objects, no scene, no surface, no cast shadow beyond frame. Completely level, perfectly centered, no perspective. Wide landscape image."
+    },
+    {
+          "id": "drawer-bezel",
+          "prompt": "Use case: product-mockup. Asset type: ONE transparent rectangular antique mortuary drawer bezel for nine-slice CSS border-image. A single wide thin metal frame ring, straight-on orthographic and perfectly level. Outer width:height approximately 4:1, corners very slightly chamfered about 3% width, otherwise rectangular. Thin concentric raised and recessed beveled iron rims around a FULLY OPEN TRANSPARENT CENTER. Thick ring depth visually realistic but ring thickness only 7% of height. Charcoal green-grey aged steel, rubbed silver edge lines, pitting, fine scratches, tiny brown oxidation spots, four dark screw heads in the corners. Texture-rich realistic photographic old metal, lighting from upper left kept restrained. Center aperture AND all outer area genuine transparent alpha. No backdrop, no dark panel, no filled center, no handle, no paper, no writing or letters, no symbols, no extra objects, no cast shadow outside frame. One isolated frame occupying 90% image width, wide landscape canvas."
+    }
+  ],
+  "prompts": [
+    {
+      "id": "enamel-dark",
+      "prompt": "Use case: stylized-concept. Asset type: seamless repeating square material texture for a browser extension, not a scene. Generate one flat straight-on orthographic dark green-black aged mortuary filing-cabinet enamel surface. Dense realistic extremely fine mottled oxidized paint, subtle mineral specks, hairline scratches and near-black smoky patina. Palette primarily #152220, #1b2926, #0f1918, a few muted grey green scuffs. Fine rich tactile detail at small scales; low contrast behind ivory website text. Absolutely edge-to-edge material only. Uniform diffuse illumination, no vignette, no directional light gradients, no frame, no panel seams, no rivets, no hardware, no writing, no recognizable objects. Seamless tileable in BOTH axes with matching opposite edges; do not put a distinct feature in center. Square 1024x1024."
+    },
+    {
+      "id": "steel-aged",
+      "prompt": "Use case: stylized-concept. Asset type: seamless repeating square material texture for a browser extension. Generate one flat orthographic antique zinc and iron mortuary drawer-front material. Pewter-grey worn brushed steel with understated warm brown oxidation, rubbed edges of microscopic scratches but NO actual panel edges. Charcoal mottling, extremely fine pitting, dull silver hand-worn metal, restrained slight green cast. Palette #777970 #585e58 #8f9082 #404943. Rich tactile fine detail, moderate restrained contrast, legible black type over it. Flat diffuse studio light throughout. Absolutely edge-to-edge raw material only, no border, no frame, no lettering, no bolts, no handles, no panel seams, no vignette, no dramatic gradients. Seamless tileable in both axes, matching all opposite edges, no identifiable repeated central object. Square 1024x1024."
+    },
+    {
+      "id": "paper-ivory",
+      "prompt": "Use case: stylized-concept. Asset type: seamless repeating square paper material texture for browser UI labels. Generate one flat orthographic close-up of archival ivory rag paper, antique mortuary case-file stock. Warm grey ivory and dusty beige around #dbceaf and #e8dcc5, soft thin fibers, tiny foxing specks, faint water marks. Keep the middle and entire texture very readable beneath dark small typography. Beautiful physical subtle irregular fibers, moderate fine grain, extremely low contrast stains. NO page edges, no burned edges, no wrinkles forming lines, no folds, no objects, no printing, no handwriting, no symbols, no shadows, no vignette. Full bleed, uniform diffuse illumination. Seamless tileable in BOTH axes with matching opposite edges; no central or isolated prominent stain. Square 1024x1024."
+    }
+  ]
+}

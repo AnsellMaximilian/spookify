@@ -1,0 +1,42 @@
+{
+  "scope": "offline asset catalogue only; not the integrated live Devpost theme or extension",
+  "results": [
+    {
+      "browser": "chrome",
+      "result": "passed",
+      "desktop": {
+        "width": 1280,
+        "scrollWidth": 1280,
+        "decodedImages": 16,
+        "embeddedAssetTokens": true
+      },
+      "mobile": {
+        "width": 375,
+        "scrollWidth": 375
+      },
+      "controls": "tile boundaries, hardware backing, texture scale passed",
+      "errors": []
+    },
+    {
+      "browser": "edge",
+      "result": "passed",
+      "desktop": {
+        "width": 1280,
+        "scrollWidth": 1280,
+        "decodedImages": 16,
+        "embeddedAssetTokens": true
+      },
+      "mobile": {
+        "width": 375,
+        "scrollWidth": 375
+      },
+      "controls": "tile boundaries, hardware backing, texture scale passed",
+      "errors": []
+    },
+    {
+      "browser": "firefox",
+      "result": "failed or unavailable",
+      "error": "browser.newPage: Target crashed "
+    }
+  ]
+}

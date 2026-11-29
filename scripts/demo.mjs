@@ -17,10 +17,17 @@ const files = new Map([
   ['/platform/extension.js', ['../dist/chrome/platform/extension.js', 'text/javascript; charset=utf-8']],
 ]);
 const themeFile = /^\/(themes\/[a-z][a-z0-9-]*\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.css)$/;
+// Site fixtures (src/sites/<id>/fixtures/*.html) are served so browser tests can run a package against
+// its reduced page skeleton. They carry inline styles and data: images, so they get a looser CSP than the
+// demo page. Scripts stay limited to this origin.
+const siteFixture = /^\/fixtures\/([a-z][a-z0-9-]*)\/([a-z0-9-]+\.html)$/;
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, 'http://127.0.0.1');
   const themed = themeFile.exec(url.pathname);
-  const file = themed ? ['../dist/chrome/' + themed[1], 'text/css; charset=utf-8'] : files.get(url.pathname);
+  const fixture = siteFixture.exec(url.pathname);
+  const file = themed ? ['../dist/chrome/' + themed[1], 'text/css; charset=utf-8']
+    : fixture ? ['../src/sites/' + fixture[1] + '/fixtures/' + fixture[2], 'text/html; charset=utf-8']
+      : files.get(url.pathname);
   if (!file) {
     response.writeHead(404).end();
     return;
@@ -30,7 +37,9 @@ const server = createServer(async (request, response) => {
     response.writeHead(200, {
       'Content-Type': file[1],
       'Cache-Control': 'no-store',
-      'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; base-uri 'none'",
+      'Content-Security-Policy': fixture
+        ? "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'"
+        : "default-src 'self'; script-src 'self'; style-src 'self'; base-uri 'none'",
     }).end(bytes);
   } catch {
     response.writeHead(503, { 'Content-Type': 'text/plain' }).end('Run npm run build first.');

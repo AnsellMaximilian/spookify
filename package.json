@@ -10,13 +10,18 @@
     "check": "node scripts/build.mjs --check",
     "check:mcp": "node scripts/check-mcp.mjs",
     "generate:devto-images": "node scripts/generate-jumpscare-images.mjs",
+    "generate:devpost-images": "node scripts/generate-devpost-images.mjs",
+    "generate:devpost-materials": "node scripts/generate-devpost-materials.mjs",
+    "generate:devpost-banner": "node scripts/generate-devpost-banner.mjs",
+    "generate:devpost-fonts": "node scripts/generate-devpost-fonts.mjs",
     "new:site": "node scripts/new-site.mjs",
     "test": "node --test",
     "verify": "node scripts/verify.mjs",
     "browsers:install": "node scripts/browsers.mjs install chromium firefox",
     "test:browsers": "node scripts/build.mjs && node scripts/browsers.mjs test",
     "demo": "node scripts/demo.mjs",
-    "test:extension": "node scripts/build.mjs && node scripts/extension-check.mjs"
+    "test:extension": "node scripts/build.mjs && node scripts/extension-check.mjs",
+    "test:extension:firefox": "node scripts/build.mjs && node scripts/extension-check-firefox.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",

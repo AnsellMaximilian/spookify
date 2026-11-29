@@ -1,0 +1,192 @@
+- generic [active] [ref=f18e1]:
+  - banner [ref=f18e2]:
+    - text:                   
+    - navigation [ref=f18e4]:
+      - list [ref=f18e5]:
+        - listitem [ref=f18e6]:
+          - link [ref=f18e8] [cursor=pointer]:
+            - /url: https://devpost.com
+            - img "Devpost" [ref=f18e9]
+      - generic:
+        - list [ref=f18e10]:
+          - listitem [ref=f18e11]
+          - listitem [ref=f18e12]:
+            - link "Join a hackathon" [ref=f18e13] [cursor=pointer]:
+              - /url: "#"
+              - text: Join a hackathon
+              - generic [aria-hidden] [ref=f18e14]: 
+              - text: 
+            - text:   
+          - listitem [ref=f18e15]
+          - listitem [ref=f18e16]:
+            - link "Host a hackathon" [ref=f18e17] [cursor=pointer]:
+              - /url: "#"
+              - text: Host a hackathon
+              - generic [aria-hidden] [ref=f18e18]: 
+              - text: 
+            - text:      
+          - listitem [ref=f18e19]
+          - listitem [ref=f18e20]:
+            - link "Resources" [ref=f18e21] [cursor=pointer]:
+              - /url: "#"
+              - text: Resources
+              - generic [aria-hidden] [ref=f18e22]: 
+              - text: 
+        - generic [ref=f18e23]:
+          - list:
+            - listitem [ref=f18e24]:
+              - generic [aria-hidden] [ref=f18e26]: 
+            - text:  
+          - list:
+            - listitem [ref=f18e27]:
+              - link "Log in" [ref=f18e28] [cursor=pointer]:
+                - /url: https://secure.devpost.com/users/login?ref=top-nav-login
+            - listitem [ref=f18e29]:
+              - link "Sign up" [ref=f18e30] [cursor=pointer]:
+                - /url: https://secure.devpost.com/users/register?ref_content=signup_global_nav&ref_feature=signup&ref_medium=button
+  - generic [ref=f18e32]:
+    - link [ref=f18e35] [cursor=pointer]:
+      - /url: "#"
+      - img "Homepage Top Banner" [ref=f18e36]
+    - generic [ref=f18e43]:
+      - generic [ref=f18e44]:
+        - heading "Devpost is the home for hackathons" [level=1] [ref=f18e45]
+        - heading "Where organizations and developers come together to build, inspire, and innovate." [level=3] [ref=f18e46]
+        - generic [ref=f18e47]:
+          - link "For organizers" [ref=f18e48] [cursor=pointer]:
+            - /url: https://info.devpost.com
+            - text: For organizers
+            - generic [aria-hidden] [ref=f18e49]: 
+          - link "For participants" [ref=f18e50] [cursor=pointer]:
+            - /url: /hackathons
+            - text: For participants
+            - generic [aria-hidden] [ref=f18e51]: 
+      - generic [ref=f18e52]:
+        - heading "Trusted by the world's leading organizations" [level=4] [ref=f18e53]
+        - generic [ref=f18e54]:
+          - img "Logo microsoft" [ref=f18e55]
+          - img "Logo google" [ref=f18e56]
+          - img "Logo meta" [ref=f18e57]
+          - img "Logo aws" [ref=f18e58]
+          - img "Logo okta" [ref=f18e59]
+          - img "Logo square" [ref=f18e60]
+          - img "Logo atlassian" [ref=f18e61]
+    - generic [ref=f18e65]:
+      - generic [ref=f18e66]:
+        - generic [aria-hidden] [ref=f18e68]: 
+        - textbox "Find your next hackathon" [ref=f18e69]
+        - link [ref=f18e70] [cursor=pointer]:
+          - /url: "#"
+          - generic [aria-hidden] [ref=f18e71]: 
+      - button "Search hackathons" [ref=f18e73] [cursor=pointer]:
+        - generic: 
+    - generic [ref=f18e76]:
+      - generic [ref=f18e77]:
+        - heading "Hackathons for you" [level=2] [ref=f18e80]
+        - generic [ref=f18e82]:
+          - heading "Top hackathon themes" [level=2] [ref=f18e83]
+          - table [ref=f18e84]:
+            - row [ref=f18e85]:
+              - columnheader "Theme" [ref=f18e86]
+              - columnheader "Hackathons" [ref=f18e87]
+              - columnheader "Total prizes" [ref=f18e89]
+            - row [ref=f18e90]
+      - link "View all hackathons" [ref=f18e92] [cursor=pointer]:
+        - /url: /hackathons
+    - generic [ref=f18e96]:
+      - generic [ref=f18e98]:
+        - heading "In-person hackathons nearby" [level=2] [ref=f18e99]
+        - link "Edit location" [ref=f18e101] [cursor=pointer]:
+          - /url: https://devpost.com/users/register?return_to=https%3A%2F%2Fdevpost.com%2F
+          - text: Edit location
+          - generic [aria-hidden] [ref=f18e102]: 
+      - generic [ref=f18e106]:
+        - heading "No hackathons found near you" [level=3] [ref=f18e107]
+        - link "Browse all hackathons" [ref=f18e108] [cursor=pointer]:
+          - /url: https://devpost.com/hackathons
+  - contentinfo [ref=f18e109]:
+    - generic [ref=f18e110]:
+      - navigation [ref=f18e112]:
+        - heading "Devpost" [level=4] [ref=f18e113]
+        - list [ref=f18e114]:
+          - listitem [ref=f18e115]:
+            - link "About" [ref=f18e116] [cursor=pointer]:
+              - /url: https://info.devpost.com/about
+          - listitem [ref=f18e117]:
+            - link "Careers" [ref=f18e118] [cursor=pointer]:
+              - /url: https://info.devpost.com/careers
+          - listitem [ref=f18e119]:
+            - link "Contact" [ref=f18e120] [cursor=pointer]:
+              - /url: https://info.devpost.com/contact
+          - listitem [ref=f18e121]:
+            - link "Help" [ref=f18e122] [cursor=pointer]:
+              - /url: https://help.devpost.com/
+      - navigation [ref=f18e124]:
+        - heading "Hackathons" [level=4] [ref=f18e125]
+        - list [ref=f18e126]:
+          - listitem [ref=f18e127]:
+            - link "Browse hackathons" [ref=f18e128] [cursor=pointer]:
+              - /url: https://devpost.com/hackathons
+          - listitem [ref=f18e129]:
+            - link "Explore projects" [ref=f18e130] [cursor=pointer]:
+              - /url: https://devpost.com/software
+          - listitem [ref=f18e131]:
+            - link "Host a hackathon" [ref=f18e132] [cursor=pointer]:
+              - /url: https://info.devpost.com
+          - listitem [ref=f18e133]:
+            - link "Hackathon guides" [ref=f18e134] [cursor=pointer]:
+              - /url: https://info.devpost.com/guides
+      - navigation [ref=f18e136]:
+        - heading "Portfolio" [level=4] [ref=f18e137]
+        - list [ref=f18e138]:
+          - listitem [ref=f18e139]:
+            - link "Your projects" [ref=f18e140] [cursor=pointer]:
+              - /url: https://devpost.com/portfolio/redirect?page=projects
+          - listitem [ref=f18e141]:
+            - link "Your hackathons" [ref=f18e142] [cursor=pointer]:
+              - /url: https://devpost.com/portfolio/redirect?page=hackathons
+          - listitem [ref=f18e143]:
+            - link "Settings" [ref=f18e144] [cursor=pointer]:
+              - /url: https://devpost.com/settings
+      - navigation [ref=f18e146]:
+        - heading "Connect" [level=4] [ref=f18e147]
+        - list [ref=f18e148]:
+          - listitem [ref=f18e149]:
+            - link "Twitter" [ref=f18e150] [cursor=pointer]:
+              - /url: https://twitter.com/devpost
+              - generic [aria-hidden] [ref=f18e152]: 
+              - text: Twitter
+          - listitem [ref=f18e153]:
+            - link "Discord" [ref=f18e154] [cursor=pointer]:
+              - /url: https://discord.com/invite/HP4BhW3hnp
+              - generic [aria-hidden] [ref=f18e156]: 
+              - text: Discord
+          - listitem [ref=f18e157]:
+            - link "Facebook" [ref=f18e158] [cursor=pointer]:
+              - /url: https://www.facebook.com/devposthacks
+              - generic [aria-hidden] [ref=f18e160]: 
+              - text: Facebook
+          - listitem [ref=f18e161]:
+            - link "LinkedIn" [ref=f18e162] [cursor=pointer]:
+              - /url: https://www.linkedin.com/company/devpost/
+              - generic [aria-hidden] [ref=f18e164]: 
+              - text: LinkedIn
+    - navigation [ref=f18e166]:
+      - generic [ref=f18e168]:
+        - generic [ref=f18e169]: © 2026 Devpost, Inc. All rights reserved.
+        - list [ref=f18e170]:
+          - listitem [ref=f18e171]:
+            - link "Community guidelines" [ref=f18e172] [cursor=pointer]:
+              - /url: https://info.devpost.com/legal/community-guidelines
+          - listitem [ref=f18e173]:
+            - link "Security" [ref=f18e174] [cursor=pointer]:
+              - /url: https://info.devpost.com/legal/security
+          - listitem [ref=f18e175]:
+            - link "CA notice" [ref=f18e176] [cursor=pointer]:
+              - /url: https://info.devpost.com/legal/california-consumer-privacy-act
+          - listitem [ref=f18e177]:
+            - link "Privacy policy" [ref=f18e178] [cursor=pointer]:
+              - /url: https://info.devpost.com/legal/privacy-policy
+          - listitem [ref=f18e179]:
+            - link "Terms of service" [ref=f18e180] [cursor=pointer]:
+              - /url: https://info.devpost.com/legal/terms-of-service

@@ -20,12 +20,14 @@ The only requested permissions are `activeTab` and `scripting`. There are no hos
 | --- | --- | --- |
 | `tabs.query` | Read the invoked tab's URL to choose a package | Uses `activeTab`; the broad `tabs` permission is not needed |
 | `scripting.executeScript` | Inject the engine, start it, read its state, stop it | Isolated world only |
-| `scripting.insertCSS` | Apply a package's stylesheets with its `author` or `user` origin | Chromium and Firefox both document `origin`. Only Chromium has been exercised (`npm run test:extension`) |
+| `scripting.insertCSS` | Apply a package's stylesheets with its `author` or `user` origin | Chromium and Firefox both document `origin`. `USER` origin exercised in Chromium only (`npm run test:extension`). `AUTHOR` origin also exercised in Firefox 161 (`npm run test:extension:firefox`, devpost) |
 | `scripting.removeCSS` | Remove exactly what was inserted | Must repeat the same `files` and `origin` |
 
 The build catches direct browser API calls outside `src/platform/`, missing API declarations, and undocumented permissions. This is a convention-based source check, not exhaustive JavaScript analysis or live compatibility detection. An agent must review changed API options and DOM/CSS support as well as API names.
 
-Package styles are delivered as CSS files through `insertCSS`, so they do not depend on constructable stylesheets in the page document. The engine uses Shadow DOM, a constructable stylesheet inside its own shadow root, `AbortSignal`-bound listeners and `pagehide` cleanup. Firefox has had Xray-wrapper bugs when extensions assign `document.adoptedStyleSheets`; do not add that to the page document without checking [bug 1928865](https://bugzilla.mozilla.org/show_bug.cgi?id=1928865) and its related bugs.
+Package styles are delivered as CSS files through `insertCSS`, so they do not depend on constructable stylesheets in the page document. The engine uses Shadow DOM, a constructable stylesheet inside its own shadow root, `AbortSignal`-bound listeners and `pagehide` cleanup.
+
+Page-document `adoptedStyleSheets` from a content script: Firefox refused the assignment with "Accessing from Xray wrapper is not supported" until the 153 branch ([bug 1928865](https://bugzilla.mozilla.org/show_bug.cgi?id=1928865), fixed through [bug 1751346](https://bugzilla.mozilla.org/show_bug.cgi?id=1751346)). The minimum here is 140, so a package that adopts a sheet into the page document (only `devpost` does) must also handle 140 to 152. `devpost` first tries the standard assignment. If that throws, it builds the sheet in the page realm through `window.wrappedJSObject` ([sharing objects with page scripts](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/Sharing_objects_with_page_scripts)) and pushes it onto the page's array. Checked in Chromium (`test:extension`) and Firefox 161 (`test:extension:firefox`, which also forces the fallback). Not checked on any Firefox from 140 to 152.
 
 ## Documentation tools
 
@@ -71,9 +73,11 @@ npm run test:extension
 
 `test:browsers` uses installed Google Chrome, installed Microsoft Edge, and Playwright's Firefox build against the fixture page. Test-browser downloads stay in `.cache/playwright` unless `PLAYWRIGHT_BROWSERS_PATH` is set. On a CI host, install with `node scripts/browsers.mjs install --with-deps chrome msedge firefox chromium`. Run one project with `npm run test:browsers -- --project=firefox` when diagnosing a target.
 
-The fixture runs the generated engine and catalog and links package CSS directly. It checks that every package applies and clears, leaves the page's text and controls working, applies twice cleanly, and respects reduced motion. It does not prove extension permissions, injection, or style origin.
+The fixture runs the generated engine and catalog and links package CSS directly. It checks that every package applies and clears, leaves the page's text and controls working, applies twice cleanly, and respects reduced motion. The demo server also serves `src/sites/<id>/fixtures/*.html` under `/fixtures/<id>/`, so package specs such as `tests/browser/devpost.spec.mjs` can run against a site skeleton. It does not prove extension permissions, injection, or style origin, and the engine runs in the page realm there, not in a content-script realm.
 
 `test:extension` loads the built extension into Playwright's bundled Chromium and runs the real adapter against a local page with `!important` rules, an inline `!important` style and a restrictive CSP. It uses a temporary copy of the project with host access, because `activeTab` needs a real toolbar click. It covers Chromium only. Playwright's branded Chrome and Edge channels no longer support the sideloading flags, and Firefox needs its own check. [Playwright extension-testing limitations](https://playwright.dev/docs/chrome-extensions)
+
+`test:extension:firefox` starts an installed Firefox (`FIREFOX_BIN`, else the default install path) headless with WebDriver BiDi. It installs a temporary copy of `dist/firefox` with `webExtension.install`. BiDi cannot open `moz-extension://` pages and `activeTab` needs a real toolbar click, so the copy gets host access for 127.0.0.1 and a temporary background script. That script long-polls the check's local server and runs the real adapter. The check covers apply, repeated apply, clear and switching for `devpost` on its fixture, the page-realm `adoptedStyleSheets` fallback, and whether generated content with an empty alt text reaches accessible names (BiDi accessibility locator, with an unlabelled control that must leak). It is not in CI.
 
 Before relying on an injection, permission or adapter change, also load `dist/chrome`, `dist/edge` and `dist/firefox` by hand as described in the README, and use the real popup on an ordinary page and on a restricted page. Check apply, clear and the denied-injection message. DevTools MCP can do this for Chrome when its Extensions category is enabled.
 

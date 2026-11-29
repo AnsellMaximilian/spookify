@@ -1,0 +1,1078 @@
+/*
+  Devpost theme: a demon mortuary. Surveyed 2026-11-28 at https://devpost.com/ (logged out home page).
+  Order of preference for hooks (docs/research/website-modification.md):
+    1. The site's own design tokens (CSS custom properties). Devpost declares none.
+    2. Documented attributes: data-*, aria-*, roles, semantic elements.
+    3. Structural selectors, then partial matches on generated class names (last resort).
+  Every selector used here must also be listed under "anchors" in site.json.
+  Every selector starts with body.controller-home (see NOTES.md, Decisions), except the
+  one html rule that carries color-scheme and the canvas colour for the same page.
+  Author origin, no !important. Pseudo-elements are drawn on declared anchors.
+
+  Materials come from material-assets.css (generated, loaded before this file): --mk-* custom
+  properties holding data: URLs for textures (enamel, steel, paper, ribbed metal, grime) and hardware
+  (bezels, drawer pull, wax seal, tag, twine). Nothing here loads a network or extension URL.
+*/
+
+/* ==========================================================================
+   1. Palette, material layers and shared pieces
+   Contrast figures are WCAG ratios computed from these values (see NOTES.md for the live check).
+     bone text #e9e4d2 on enamel #14211b about 13:1     gold link #d8c37e on #14211b about 9:1
+     paper ink #1d251c on paper #d9c9a0 about 10:1      soft ink #35402f on paper about 6.5:1
+   ========================================================================== */
+body.controller-home {
+  color-scheme: dark;
+
+  --dp-ink-0: #070b09;
+  --dp-ink-1: #0d1511;
+  --dp-ink-2: #14211b;
+  --dp-ink-3: #1d2d25;
+  --dp-edge: #7d8c7e;
+  --dp-edge-soft: #34423a;
+  --dp-text: #dfe2d2;
+  --dp-text-strong: #efeadb;
+  --dp-text-dim: #b3bba9;
+  --dp-link: #dcc682;
+  --dp-link-hover: #f3e3a6;
+  --dp-focus: #f0d98a;
+  --dp-blood: #6e2a26;
+  --dp-blood-hi: #823631;
+  --dp-bone: #f3ecdd;
+
+  /* Paper surfaces carry dark ink. */
+  --dp-paper-ink: #1d251c;
+  --dp-paper-ink-soft: #35402f;
+  --dp-paper-rule: rgba(70, 52, 24, 0.5);
+
+  /* Texture layers (colour, position, size, repeat in one value, ready for a background list). */
+  --dp-L-enamel: var(--mk-enamel-dark) 0 0 / 256px 256px repeat;
+  --dp-L-steel: var(--mk-steel-aged) 0 0 / 320px 320px repeat;
+  --dp-L-paper: var(--mk-paper-ivory) 0 0 / 320px 320px repeat;
+  --dp-L-ribs: var(--mk-ribbed-metal) 0 0 / 384px 384px repeat;
+  --dp-L-grime: var(--mk-grime-overlay) 0 0 / 224px 224px repeat;
+  /* Steel sits in shadow so light text stays readable on it. */
+  --dp-steel-shade: linear-gradient(rgba(8, 13, 10, 0.5), rgba(8, 13, 10, 0.5));
+  --dp-sheen: linear-gradient(180deg, rgba(223, 222, 188, 0.08), transparent 30%, rgba(0, 0, 0, 0.22));
+
+  /* A dark enamel panel and a shaded steel plate, each ending in a fallback colour. */
+  --dp-enamel: var(--dp-sheen), var(--dp-L-enamel), #14221d;
+  --dp-steel: var(--dp-steel-shade), var(--dp-L-steel), #3d453d;
+
+  /* Hard edge: a dark line, a faint light line inside it. */
+  --dp-bevel: inset 0 0 0 1px #000, inset 0 0 0 2px rgba(190, 205, 190, 0.14);
+  --dp-chamfer: 26px;
+  --dp-chamfer-shape: polygon(
+    var(--dp-chamfer) 0, calc(100% - var(--dp-chamfer)) 0, 100% var(--dp-chamfer),
+    100% calc(100% - var(--dp-chamfer)), calc(100% - var(--dp-chamfer)) 100%,
+    var(--dp-chamfer) 100%, 0 calc(100% - var(--dp-chamfer)), 0 var(--dp-chamfer));
+
+  --dp-serif: Georgia, "Times New Roman", serif;
+  --dp-mono: "Courier New", Courier, monospace;
+
+  /* Transitions are driven from one place so reduced motion can switch them off. */
+  --dp-transition: color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+
+  background: var(--dp-L-grime), var(--dp-L-enamel), #0d1511;
+  color: var(--dp-text);
+}
+
+/* The page sets its own background on <html>, so the canvas and scrollbars are set there. */
+html:has(> body.controller-home) {
+  color-scheme: dark;
+  background-color: #0b130f;
+  scrollbar-color: #4b5a4f #070b09;
+}
+
+/* One fixed vignette over the viewport. It takes no pointer events and adds no node. */
+body.controller-home::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 58%, rgba(0, 0, 0, 0.42) 100%);
+}
+
+/* ==========================================================================
+   2. Top bar
+   The nav ships a white layer on many nested boxes, so each is made transparent and the bar
+   itself carries the enamel. Open menus and the mobile accordion get their own enamel.
+   ========================================================================== */
+body.controller-home #global-nav {
+  background: var(--dp-enamel);
+  border-bottom: 6px solid #38433b;
+  box-shadow: 0 1px 0 #000, 0 8px 18px rgba(0, 0, 0, 0.55), inset 0 -1px 0 rgba(200, 215, 200, 0.2);
+}
+
+body.controller-home #global-nav :is(.contain-to-grid, nav, ul, li, a, .accordion-section) {
+  background: transparent;
+  color: var(--dp-text);
+  transition: var(--dp-transition);
+}
+
+body.controller-home #global-nav :is(ul.dropdown, .accordion-section, .search-form-container) {
+  background: var(--dp-sheen), var(--dp-L-enamel), #14221d;
+  box-shadow: var(--dp-bevel), 0 10px 20px rgba(0, 0, 0, 0.6);
+}
+
+/* The open "Join a hackathon"/"Host a hackathon" panels carry the page's own dark-on-white text
+   colour (p.title near-black, p.subtitle a mid grey), meant for a white panel. Against the dark
+   enamel dropdown that text reads almost illegibly dark-on-dark, so it is overridden here. */
+body.controller-home #global-nav ul.dropdown :is(p, h5, i) {
+  color: var(--dp-text);
+}
+
+body.controller-home #global-nav ul.dropdown p.subtitle {
+  color: var(--dp-text-dim);
+}
+
+body.controller-home #global-nav :is(a, li, .accordion-section):hover {
+  background-color: rgba(220, 235, 215, 0.09);
+  color: var(--dp-link-hover);
+}
+
+body.controller-home #global-nav .inner-button {
+  background-color: var(--dp-blood);
+  color: var(--dp-bone);
+  box-shadow: inset 0 0 0 1px #000, inset 0 0 0 2px rgba(220, 200, 190, 0.3);
+}
+
+/* The page's search field inside the bar: a paper strip. */
+body.controller-home #global-nav .search-field-wrapper {
+  background: var(--dp-L-paper), #d9c9a0;
+  border-radius: 2px;
+  color: var(--dp-paper-ink);
+}
+
+body.controller-home #global-nav .search-field-wrapper :is(input, i, a) {
+  background: transparent;
+  color: var(--dp-paper-ink);
+}
+
+/* ==========================================================================
+   3. Hero: a ribbed wall with a sign
+   The page paints its illustration with an inline background-image, which author CSS cannot
+   replace. An opaque layer on ::before covers it (NOTES.md, Decisions 2). The mission statement
+   becomes the sign, the trusted-by strip a paper strip. The phrase on the right and the sign
+   eyebrow and stamp are generated text with an empty alt, so assistive technology never reads them.
+   ========================================================================== */
+body.controller-home #homepage-header {
+  position: relative;
+  isolation: isolate;
+  color: var(--dp-text);
+}
+
+body.controller-home #homepage-header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 60% 80% at 22% 40%, rgba(70, 95, 75, 0.22), transparent 70%),
+    linear-gradient(0deg, rgba(0, 0, 0, 0.5), transparent 30%),
+    var(--dp-L-grime),
+    var(--dp-L-ribs),
+    #0d1511;
+  box-shadow: inset 0 14px 22px rgba(0, 0, 0, 0.55), inset 0 -2px 0 #38433b;
+}
+
+body.controller-home #homepage-header :is(h1, h3, h4) {
+  color: var(--dp-text-strong);
+}
+
+body.controller-home #homepage-header :is(h1, h3) {
+  font-family: var(--dp-serif);
+}
+
+body.controller-home #homepage-header #mission-statement {
+  position: relative;
+  box-sizing: border-box;
+  padding: 30px 36px 26px;
+  border: 18px solid transparent;
+  border-image: var(--mk-drawer-bezel) 42 / 18px / 0 stretch;
+  background: var(--dp-enamel);
+  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.6));
+}
+
+body.controller-home #homepage-header #mission-statement::before {
+  content: "NIGHT SHIFT / INTAKE OPEN" / "";
+  display: block;
+  margin-bottom: 10px;
+  font: 600 12px/1 var(--dp-serif);
+  letter-spacing: 0.32em;
+  color: #cdb87a;
+}
+
+body.controller-home #homepage-header #mission-statement::after {
+  content: "INVENTORY\A A-3097" / "";
+  position: absolute;
+  top: 14px;
+  right: 18px;
+  padding: 6px 12px;
+  white-space: pre;
+  text-align: center;
+  font: 600 13px/1.25 var(--dp-serif);
+  letter-spacing: 0.14em;
+  color: #e0877d;
+  border: 2px solid #b4443b;
+  box-shadow: inset 0 0 0 2px rgba(180, 68, 59, 0.35);
+  transform: rotate(-4deg);
+  pointer-events: none;
+}
+
+body.controller-home #homepage-header a.button {
+  background-color: var(--dp-blood);
+  color: var(--dp-bone);
+  box-shadow: inset 0 0 0 1px #000, inset 0 0 0 2px rgba(220, 200, 190, 0.3);
+  transition: var(--dp-transition);
+}
+
+body.controller-home #homepage-header a.button:hover {
+  background-color: var(--dp-blood-hi);
+}
+
+body.controller-home #homepage-header #mission-statement a.button.for-organizers-button {
+  background: var(--dp-enamel);
+  color: var(--dp-text-strong);
+  box-shadow: inset 0 0 0 1px #000, inset 0 0 0 2px rgba(190, 205, 190, 0.35);
+}
+
+body.controller-home #homepage-header #mission-statement a.button.for-organizers-button:hover {
+  background-color: var(--dp-ink-3);
+}
+
+/* Trusted-by logos: a faded print on a strip of paper. */
+body.controller-home #homepage-header #trusted-by #brand-list {
+  background: var(--dp-L-paper), #d9c9a0;
+  box-shadow: var(--dp-bevel), 0 6px 14px rgba(0, 0, 0, 0.55);
+}
+
+body.controller-home #homepage-header #trusted-by #brand-list img {
+  filter: grayscale(1) sepia(0.3) contrast(1.5) brightness(0.55);
+}
+
+@supports (content: "a" / "") {
+  @media (min-width: 1024px) {
+    body.controller-home #homepage-header::after {
+      content: "Some cases should stay closed." / "";
+      position: absolute;
+      right: 5%;
+      top: 36%;
+      width: 300px;
+      padding-top: 56px;
+      text-align: center;
+      font: italic 500 26px/1.25 var(--dp-serif);
+      color: var(--dp-text-strong);
+      text-shadow: 0 2px 0 #000, 0 0 12px rgba(0, 0, 0, 0.9);
+      background: var(--mk-sigil-trident) top center / 38px 56px no-repeat;
+      pointer-events: none;
+    }
+  }
+}
+
+/* ==========================================================================
+   4. Case Registry: the search band as a steel plate with a paper field
+   ========================================================================== */
+body.controller-home #homepage-search {
+  position: relative;
+  background:
+    var(--mk-screw-slotted) left 14px top 12px / 14px 14px no-repeat,
+    var(--mk-screw-slotted) right 14px top 12px / 14px 14px no-repeat,
+    var(--mk-screw-slotted) left 14px bottom 12px / 14px 14px no-repeat,
+    var(--mk-screw-slotted) right 14px bottom 12px / 14px 14px no-repeat,
+    var(--dp-steel);
+  box-shadow: inset 0 2px 0 rgba(230, 240, 225, 0.2), inset 0 -2px 0 #000, 0 8px 16px rgba(0, 0, 0, 0.5);
+}
+
+body.controller-home #homepage-search-form {
+  background: transparent;
+  color: var(--dp-text-strong);
+}
+
+@supports (content: "a" / "") {
+  body.controller-home #homepage-search-form::before {
+    content: "CASE REGISTRY" / "";
+    flex: none;
+    align-self: center;
+    margin-right: 16px;
+    padding: 8px 16px;
+    font: 700 15px/1 var(--dp-serif);
+    letter-spacing: 0.18em;
+    color: #e6dfc8;
+    background: var(--dp-steel);
+    box-shadow: var(--dp-bevel), 0 2px 4px rgba(0, 0, 0, 0.6);
+    text-shadow: 0 1px 0 #000;
+  }
+}
+
+body.controller-home #homepage-search-form [data-search-field-wrapper] {
+  background: var(--dp-L-paper), #d9c9a0;
+  border: 0;
+  border-radius: 3px;
+  box-shadow: inset 0 3px 8px rgba(40, 28, 10, 0.55), inset 0 0 0 1px #3a2f18, 0 1px 0 rgba(230, 240, 225, 0.25);
+  transition: var(--dp-transition);
+}
+
+body.controller-home #homepage-search-form [data-search-field-wrapper]:focus-within {
+  box-shadow: inset 0 0 0 3px #1d251c, inset 0 0 0 5px var(--dp-focus);
+}
+
+body.controller-home #homepage-search-form [data-search-field-wrapper] .search-icon {
+  color: var(--dp-paper-ink-soft);
+}
+
+body.controller-home #homepage-search-form input#search {
+  background: transparent;
+  color: var(--dp-paper-ink);
+  caret-color: var(--dp-paper-ink);
+}
+
+body.controller-home #homepage-search-form input#search::placeholder {
+  color: #4a4636;
+  opacity: 1;
+}
+
+body.controller-home #homepage-search-form button {
+  background: var(--dp-enamel);
+  color: var(--dp-bone);
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px #000, inset 0 0 0 2px rgba(190, 215, 195, 0.45);
+  transition: var(--dp-transition);
+}
+
+body.controller-home #homepage-search-form button:hover {
+  background-color: #244036;
+}
+
+@media (max-width: 640px) {
+  body.controller-home #homepage-search-form::before {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   5. Page sections: the cabinet room, the quarantine bench, nearby, footer
+   The page forces white on div.row.home and #nearby-hackathons with !important, which author
+   CSS cannot beat. So the material goes on a layer that covers the white: the row's only child
+   (same box as the row), and a ::before layer on the nearby region.
+   ========================================================================== */
+body.controller-home #container div.row.home > .small-12.columns {
+  background: var(--dp-L-grime), var(--dp-L-enamel), #101a15;
+  box-shadow: inset 0 12px 20px rgba(0, 0, 0, 0.4);
+}
+
+body.controller-home #featured-hackathons {
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.5), transparent 18%),
+    var(--dp-L-grime),
+    var(--dp-L-ribs),
+    #0c1511;
+  border-top: 6px solid #38433b;
+  box-shadow: inset 0 2px 0 rgba(200, 215, 200, 0.18), inset 0 -10px 24px rgba(0, 0, 0, 0.5);
+}
+
+/* The id is used twice on the page (a section and a div), so both get the same cover layer. */
+body.controller-home #nearby-hackathons {
+  position: relative;
+  isolation: isolate;
+}
+
+body.controller-home #nearby-hackathons::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--dp-L-grime), var(--dp-L-enamel), #101a15;
+  box-shadow: inset 0 12px 20px rgba(0, 0, 0, 0.4);
+}
+
+/* Your hackathons: only present when logged in, and only forced white by the page's own ad-
+   takeover stylesheet (ad_takeover.css, loaded while an ad campaign such as Codegeist is live).
+   Same cover-layer pattern as #nearby-hackathons: the page's !important background on this
+   element cannot be beaten on itself, so a ::before layer paints over it. Headings and plain
+   links inside pick up the panel rules below (section 6); the label and count are not headings
+   or links, so they get their own colour here. The "Browse hackathons" button and the two
+   hackathon tiles below reuse the already-themed .button and .hackathon-tile rules. */
+body.controller-home #your-hackathons {
+  position: relative;
+  isolation: isolate;
+}
+
+body.controller-home #your-hackathons::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--dp-L-grime), var(--dp-L-enamel), #101a15;
+  box-shadow: inset 0 12px 20px rgba(0, 0, 0, 0.4);
+}
+
+body.controller-home #your-hackathons :is(.all-caps, .stat, .all-caps strong) {
+  color: var(--dp-text);
+}
+
+/* The page's generic `header { background: #F5F7F7 }` rule (meant for #homepage-header, styled
+   separately above) also matches this section's plain <header>, painting its own near-white
+   panel on top of the cover layer above. */
+body.controller-home #your-hackathons header {
+  background: transparent;
+}
+
+body.controller-home #devpost-footer {
+  background: var(--dp-L-grime), var(--dp-L-ribs), #0a100d;
+  border-top: 6px solid #38433b;
+  box-shadow: inset 0 2px 0 rgba(200, 215, 200, 0.18);
+}
+
+body.controller-home #devpost-footer :is(h4, a, li, span, i, p) {
+  color: var(--dp-text);
+}
+
+body.controller-home #devpost-footer a {
+  color: var(--dp-link);
+  transition: var(--dp-transition);
+}
+
+body.controller-home #devpost-footer a:hover {
+  color: var(--dp-link-hover);
+}
+
+/* ==========================================================================
+   6. Headings, links and buttons on the dark panels
+   ========================================================================== */
+body.controller-home #container :is(h2, h3, h4):not(.hackathon-tile *) {
+  color: var(--dp-text-strong);
+  font-family: var(--dp-serif);
+  text-shadow: 0 2px 0 #000;
+}
+
+body.controller-home #container a:not(.hackathon-tile a):not(.button):not(#theme-leaderboard a) {
+  color: var(--dp-link);
+  transition: var(--dp-transition);
+}
+
+body.controller-home #container a:not(.hackathon-tile a):not(.button):not(#theme-leaderboard a):hover {
+  color: var(--dp-link-hover);
+}
+
+/* Page buttons on the panels (View all, Explore online): enamel with a steel edge. */
+body.controller-home #container a.button:not(#homepage-header *) {
+  background: var(--dp-enamel);
+  color: var(--dp-bone);
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px #000, inset 0 0 0 2px rgba(190, 215, 195, 0.45), 0 3px 6px rgba(0, 0, 0, 0.5);
+  transition: var(--dp-transition);
+}
+
+body.controller-home #container a.button:not(#homepage-header *):hover {
+  background-color: #244036;
+  color: var(--dp-link-hover);
+}
+
+/* ==========================================================================
+   7. Hackathon cards: shared plate (every region)
+   A card is a steel plate with a paper face. The page's a.tile-anchor (z-index 11, relative) is the
+   plate: the bezel is a nine-slice border-image, steel shows through its transparent middle, paper sits
+   inside as a padding-box layer. Only "Hackathons for you" adds the coffin (section 8).
+   ========================================================================== */
+body.controller-home #container {
+  counter-reset: devpost-case;
+}
+
+body.controller-home .hackathon-tile {
+  counter-increment: devpost-case;
+  container: devpost-coffin / inline-size;
+  isolation: isolate;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  color: var(--dp-paper-ink);
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.55));
+}
+
+body.controller-home .hackathon-tile > a.tile-anchor {
+  box-sizing: border-box;
+  /* The page sizes this link to its own content, so a shorter card in the same row as a taller
+     one left a bare gap at the bottom of the shorter plate (the tile itself is already stretched
+     to match its row by the page's flex layout). height: 100% fills that stretched tile. */
+  height: 100%;
+  border: 20px solid transparent;
+  border-image: var(--mk-drawer-bezel) 42 / 20px / 0 stretch;
+  background:
+    var(--dp-L-paper) padding-box,
+    var(--dp-steel-shade) border-box,
+    var(--dp-L-steel) border-box,
+    #3d453d border-box;
+  color: var(--dp-paper-ink);
+}
+
+/* The page's side tab and status stripe are a white-card device. The plate replaces them. */
+body.controller-home .hackathon-tile > :is(.tab, .status-tab) {
+  display: none;
+}
+
+body.controller-home .hackathon-tile .main-content {
+  padding: 12px 22px 12px 14px;
+}
+
+body.controller-home .hackathon-tile .hackathon-thumbnail {
+  width: 88px;
+  height: 88px;
+  object-fit: cover;
+  box-shadow: 0 0 0 3px #1a211c, 0 0 0 4px #8d9a8a, 0 3px 8px rgba(0, 0, 0, 0.6);
+}
+
+body.controller-home .hackathon-tile .content {
+  margin-left: 108px;
+}
+
+body.controller-home .hackathon-tile h3 {
+  color: var(--dp-paper-ink);
+  font: 700 20px/1.2 var(--dp-serif);
+}
+
+body.controller-home .hackathon-tile :is(.info-with-icon, .info, .prize, .participants, .prize-amount) {
+  color: var(--dp-paper-ink-soft);
+}
+
+body.controller-home .hackathon-tile :is(.participants strong, .prize-amount) {
+  color: var(--dp-paper-ink);
+}
+
+/* "Days left" chip: bone on deep green (about 8:1). */
+body.controller-home .hackathon-tile .status-label.open {
+  background-color: #2b5140;
+  color: #eef3e2;
+  box-shadow: inset 0 0 0 1px #8fb59a;
+}
+
+/* FEATURED tab: a dark enamel strip on the plate's left edge. */
+body.controller-home .hackathon-tile > a.featured-tab {
+  background: var(--dp-enamel);
+  color: var(--dp-link);
+  box-shadow: inset -2px 0 0 #000, inset 0 0 0 1px rgba(190, 205, 190, 0.2);
+}
+
+/* ==========================================================================
+   8. Coffins: "Hackathons for you" only
+   The tile is the coffin seen from above: one grid cell holding the recess (tile ::before) and the lid
+   (a.tile-anchor, the real card face) on top of it: a steel plate with a chamfered bezel, a paper tag,
+   twine, a compass ornament, a case number and a wax seal. On hover or focus the lid slides right by
+   --dp-lid-slide (24% of the tile) at its full size, so its content does not reflow, and shows the demon
+   in the recess behind (painted from --devpost-demon-image by coffin-assignment.js). Only the lid's
+   transform animates. The slid lid may leave the tile (nothing clips it) and the tile rises above its
+   neighbours while open.
+   Parts, all on real elements, no page DOM added:
+     #hackathon-recommendations .hackathon-tile::before         recess and demon
+     #hackathon-recommendations .hackathon-tile > a.tile-anchor::before   case number
+     #hackathon-recommendations .hackathon-tile > a.tile-anchor::after    wax seal
+     #hackathon-recommendations .hackathon-tile .main-content::before     twine
+     #hackathon-recommendations .hackathon-tile .main-content::after      compass ornament
+   ========================================================================== */
+body.controller-home #hackathon-recommendations .hackathon-tile {
+  /* The page leaves a 40px right margin on the tile, which made the card narrower than its column. */
+  margin-right: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  /* How far the lid slides when open. The lid keeps its size and is moved, never narrowed, so nothing
+     inside it reflows. It may leave the tile on the right (nothing is clipped). */
+  --dp-lid-slide: 24cqw;
+}
+
+/* An open lid is above the cards and panels beside it. */
+body.controller-home #hackathon-recommendations .hackathon-tile:is(:hover, :focus-within) {
+  z-index: 3;
+}
+body.controller-home #hackathon-recommendations .hackathon-tile:is(:hover, :focus-within) > a.tile-anchor {
+  transform: translateX(var(--dp-lid-slide));
+}
+
+/* The page's clearfix ::after would become a stray grid item. */
+body.controller-home #hackathon-recommendations .hackathon-tile::after {
+  display: none;
+}
+
+/* Recess behind the lid, with the demon lying at its open end. */
+body.controller-home #hackathon-recommendations .hackathon-tile::before {
+  content: "";
+  grid-area: 1 / 1;
+  pointer-events: none;
+  background:
+    var(--devpost-demon-image, none) left 12px center / auto 96% no-repeat,
+    radial-gradient(ellipse 60% 120% at 14% 55%, rgba(150, 175, 150, 0.28), transparent 72%),
+    var(--dp-L-grime),
+    linear-gradient(180deg, #030504, #0b100d);
+  box-shadow: inset 0 0 0 3px #3a463e, inset 0 0 0 4px #000, inset 0 14px 30px #000;
+  clip-path: var(--dp-chamfer-shape);
+}
+
+/* The lid. */
+body.controller-home #hackathon-recommendations .hackathon-tile > a.tile-anchor {
+  grid-area: 1 / 1;
+  transition: transform 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+  /* A thinner bezel than the artwork's 26px gives the tag more room. min-width: 0 keeps the lid at the
+     column width (it otherwise grew to its content, so lids differed from card to card). */
+  min-width: 0;
+  border-width: 30px 18px 18px;
+  border-image: var(--mk-coffin-bezel) 76 / 18px / 0 stretch;
+  background:
+    var(--mk-case-tag) 0 0 / 100% 100% no-repeat padding-box,
+    var(--dp-steel-shade) border-box,
+    var(--dp-L-steel) border-box,
+    #3d453d border-box;
+  clip-path: var(--dp-chamfer-shape);
+}
+
+/* Top padding clears the compass ornament above and gives a long, wrapped title room before
+   its first line reaches the tag's top edge (Known gaps: unbounded title length). */
+body.controller-home #hackathon-recommendations .hackathon-tile .main-content {
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 246px;
+  padding: 40px 100px 40px 62px;
+}
+/* The thumbnail and the text column sit side by side and are centred together, so every image is
+   vertically centred on its card. The page floats the thumbnail and indents .content by 108px.
+   The page's .is-mobile layout has no .content (rows stack instead), so it keeps the page's layout and
+   only gets a vertical centre for the whole block. */
+body.controller-home #hackathon-recommendations .hackathon-tile .main-content:has(> .content) {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+body.controller-home #hackathon-recommendations .hackathon-tile .main-content:not(:has(> .content)) {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+body.controller-home #hackathon-recommendations .hackathon-tile .main-content > .hackathon-thumbnail {
+  float: none;
+  flex: none;
+}
+body.controller-home #hackathon-recommendations .hackathon-tile .content {
+  flex: 1 1 0;
+  min-width: 0;
+  margin-left: 0;
+}
+/* At most two lines of title and of place, so the cards keep a similar height. The full text stays in the
+   page. */
+body.controller-home #hackathon-recommendations .hackathon-tile h3,
+body.controller-home #hackathon-recommendations .hackathon-tile .info-with-icon .info {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+/* Twine through the tag's eyelet, and the compass ornament on the steel above the tag. */
+body.controller-home #hackathon-recommendations .hackathon-tile .main-content::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: 50%;
+  width: 66px;
+  height: 18px;
+  margin-top: -9px;
+  background: var(--mk-twine-loop) center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+body.controller-home #hackathon-recommendations .hackathon-tile .main-content::after {
+  content: "";
+  position: absolute;
+  top: -28px;
+  left: 50%;
+  width: 220px;
+  height: 24px;
+  margin-left: -110px;
+  background: var(--mk-compass-ornament) center / contain no-repeat;
+  pointer-events: none;
+}
+
+/* Wax seal, bottom right of the tag. */
+body.controller-home #hackathon-recommendations .hackathon-tile > a.tile-anchor::after {
+  content: "";
+  position: absolute;
+  right: 18px;
+  bottom: 12px;
+  width: 54px;
+  height: 54px;
+  background: var(--mk-sigil-trident) center / 20px 30px no-repeat, var(--mk-wax-seal) center / contain no-repeat;
+  pointer-events: none;
+}
+
+/* Case number, in the alt-text form of content so assistive technology does not read it.
+   Without support for it nothing is drawn. */
+@supports (content: "a" / "") {
+  body.controller-home #hackathon-recommendations .hackathon-tile > a.tile-anchor::before {
+    content: "CASE NO.\A DP-" counter(devpost-case, decimal-leading-zero) / "";
+    position: absolute;
+    top: 12px;
+    right: 18px;
+    padding-left: 12px;
+    white-space: pre;
+    font: 700 12px/1.45 var(--dp-mono);
+    letter-spacing: 0.06em;
+    color: var(--dp-paper-ink);
+    border-left: 1px solid var(--dp-paper-rule);
+    pointer-events: none;
+  }
+}
+
+/* Narrow cards: no case number or ornament, then no seal either. */
+@container devpost-coffin (max-width: 479px) {
+  body.controller-home #hackathon-recommendations .hackathon-tile > a.tile-anchor::before,
+  body.controller-home #hackathon-recommendations .hackathon-tile .main-content::after {
+    display: none;
+  }
+
+  body.controller-home #hackathon-recommendations .hackathon-tile .main-content {
+    padding-right: 76px;
+  }
+  body.controller-home #hackathon-recommendations .hackathon-tile .main-content:has(> .content) {
+    gap: 14px;
+  }
+
+  body.controller-home #hackathon-recommendations .hackathon-tile .hackathon-thumbnail {
+    flex: none;
+  }
+}
+
+@container devpost-coffin (max-width: 339px) {
+  body.controller-home #hackathon-recommendations .hackathon-tile > a.tile-anchor::after,
+  body.controller-home #hackathon-recommendations .hackathon-tile .main-content::before {
+    display: none;
+  }
+
+  /* The eyelet is part of the tag artwork, so the left clearance stays. The ornament is hidden
+     at this width, but a long wrapped title still needs headroom before the tag's top edge. */
+  body.controller-home #hackathon-recommendations .hackathon-tile .main-content {
+    padding: 28px 18px 28px 58px;
+  }
+}
+
+/* Touch screens and small windows keep the lid closed: the whole card is the link. Keyboard
+   focus still opens it. */
+@media (hover: none), (max-width: 640px) {
+  body.controller-home #hackathon-recommendations .hackathon-tile:hover:not(:focus-within) {
+    z-index: auto;
+  }
+  body.controller-home #hackathon-recommendations .hackathon-tile:hover:not(:focus-within) > a.tile-anchor {
+    transform: none;
+  }
+}
+
+/* Reduced motion: the state still changes, with no sliding. */
+@media (prefers-reduced-motion: reduce) {
+  body.controller-home #hackathon-recommendations .hackathon-tile > a.tile-anchor {
+    transition: none;
+  }
+}
+
+/* ==========================================================================
+   9. Specimen Index: the themes table as a cabinet of drawers
+   The table is the cabinet (bezel and enamel). Each data row is a steel drawer front painted on
+   the row (continuous across its cells), with a drawer pull at the bottom of the name cell and a paper
+   number plate. Everything hangs off #theme-leaderboard, so with no list on the page no rule matches.
+   The table has no thead or tbody: row 0 is th cells, row 1 an empty spacer.
+   ========================================================================== */
+body.controller-home #theme-leaderboard table {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  border: 20px solid transparent;
+  border-image: var(--mk-drawer-bezel) 42 / 20px / 0 stretch;
+  border-collapse: separate;
+  border-spacing: 0 9px;
+  background: var(--dp-L-grime), var(--dp-enamel);
+  color: var(--dp-text);
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.55));
+}
+
+body.controller-home #theme-leaderboard :is(th, td) {
+  border-color: transparent;
+  color: var(--dp-text-strong);
+}
+
+/* Header row: engraved small caps on the enamel. */
+body.controller-home #theme-leaderboard th {
+  padding: 8px 14px;
+  font: 700 12px/1.2 var(--dp-serif);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--dp-text-dim);
+  text-shadow: 0 1px 0 #000;
+}
+
+/* Drawer fronts. */
+body.controller-home #theme-leaderboard tr:not(#theme-table-head, #separator) {
+  background: var(--dp-steel);
+  transition: var(--dp-transition);
+}
+
+body.controller-home #theme-leaderboard tr:not(#theme-table-head, #separator) > td {
+  height: 66px;
+  padding-bottom: 16px;
+  border-top: 1px solid rgba(230, 240, 225, 0.22);
+  border-bottom: 2px solid #000;
+  font: 600 16px/1.2 var(--dp-serif);
+  color: var(--dp-text-strong);
+  text-shadow: 0 1px 0 #000;
+  transition: var(--dp-transition);
+}
+
+body.controller-home #theme-leaderboard tr:not(#theme-table-head, #separator) > td:first-child {
+  border-left: 1px solid #000;
+  padding-left: 12px;
+}
+
+body.controller-home #theme-leaderboard tr:not(#theme-table-head, #separator) > td:last-child {
+  border-right: 1px solid #000;
+}
+
+/* Paper number plate. */
+body.controller-home #theme-leaderboard td:first-child > a {
+  display: inline-block;
+  min-width: 34px;
+  padding: 4px 6px;
+  text-align: center;
+  font: 700 15px/1 var(--dp-serif);
+  color: var(--dp-paper-ink);
+  text-shadow: none;
+  background: var(--dp-L-paper), #d9c9a0;
+  border: 1px solid #2a2417;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+}
+
+/* The page's pale blue chips become plain engraved names. */
+body.controller-home #theme-leaderboard .theme-label {
+  padding: 0;
+  background: transparent;
+  color: var(--dp-text-strong);
+  font: 700 17px/1.2 var(--dp-serif);
+  box-shadow: none;
+}
+
+/* Links in the table: bone on the steel, gold arrow. */
+body.controller-home #theme-leaderboard a {
+  color: var(--dp-text-strong);
+  transition: var(--dp-transition);
+}
+
+body.controller-home #theme-leaderboard td:last-child :is(a, i) {
+  color: var(--dp-link);
+}
+
+/* Drawer pull, centred at the bottom of the name cell. */
+body.controller-home #theme-leaderboard td.theme-name {
+  background: var(--mk-drawer-pull) center bottom 4px / 64px auto no-repeat;
+}
+
+/* Hover and keyboard focus: a lighter front with gold rules above and below
+   (gold #f0d98a on the dark gap between drawers is about 12:1). */
+body.controller-home #theme-leaderboard tr:not(#theme-table-head, #separator):is(:hover, :focus-within) {
+  background: linear-gradient(rgba(240, 255, 235, 0.12), rgba(240, 255, 235, 0.12)), var(--dp-steel);
+}
+
+body.controller-home #theme-leaderboard tr:not(#theme-table-head, #separator):is(:hover, :focus-within) > td {
+  border-top-color: var(--dp-focus);
+  border-bottom-color: var(--dp-focus);
+}
+
+body.controller-home #theme-leaderboard tr:is(:hover, :focus-within) > td .theme-label.label {
+  background-color: transparent;
+  color: var(--dp-text-strong);
+}
+
+@media (max-width: 640px) {
+  body.controller-home #theme-leaderboard table {
+    border-width: 14px;
+    border-image-width: 14px;
+    border-spacing: 0 6px;
+  }
+
+  body.controller-home #theme-leaderboard th {
+    padding: 6px 3px;
+    font-size: 10px;
+    letter-spacing: 0.04em;
+  }
+
+  body.controller-home #theme-leaderboard tr:not(#theme-table-head, #separator) > td {
+    height: 58px;
+    padding-bottom: 14px;
+    font-size: 14px;
+  }
+
+  body.controller-home #theme-leaderboard tr:not(#theme-table-head, #separator) > td:first-child {
+    padding-left: 4px;
+  }
+
+  body.controller-home #theme-leaderboard td:first-child > a {
+    min-width: 26px;
+    padding: 3px 4px;
+    font-size: 12px;
+  }
+
+  body.controller-home #theme-leaderboard .theme-label {
+    font-size: 14px;
+    white-space: normal;
+  }
+
+  /* The page pads each link by 16px a side; the cabinet frame needs that room. */
+  body.controller-home #theme-leaderboard td:not(:first-child, :last-child) > a {
+    padding-left: 6px;
+    padding-right: 0;
+  }
+
+  body.controller-home #theme-leaderboard td:last-child > a {
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+
+  body.controller-home #theme-leaderboard td.theme-name {
+    background-size: 48px auto;
+  }
+}
+
+@media (max-width: 480px) {
+  body.controller-home #theme-leaderboard :is(th, td) {
+    overflow-wrap: anywhere;
+  }
+}
+
+/* The page's empty-state skeleton is white blocks. Drop it so the dark section stays dark. */
+body.controller-home #nearby-hackathons .empty-hackathon-grid {
+  background-image: none;
+}
+
+/* ==========================================================================
+   10. Focus indicators
+   A gold ring with a dark gap, so it reads on dark panels and on paper. The coffin lid is clipped to a
+   chamfered shape, so its ring sits inside the box.
+   ========================================================================== */
+body.controller-home :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--dp-focus);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--dp-ink-0);
+}
+
+body.controller-home #hackathon-recommendations .hackathon-tile > a.tile-anchor:focus-visible {
+  outline-offset: -18px;
+  box-shadow: none;
+}
+
+body.controller-home #homepage-search-form input#search:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+/* ==========================================================================
+   11. Reduced motion
+   Colour transitions all run through --dp-transition.
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  body.controller-home {
+    --dp-transition: none;
+  }
+}
+
+/* ==========================================================================
+   12. Print
+   Plain black on white. Textures, plates and ornaments are dropped.
+   ========================================================================== */
+@media print {
+  body.controller-home {
+    --dp-ink-0: #fff;
+    --dp-ink-1: #fff;
+    --dp-ink-2: #fff;
+    --dp-ink-3: #fff;
+    --dp-edge: #000;
+    --dp-edge-soft: #999;
+    --dp-text: #000;
+    --dp-text-strong: #000;
+    --dp-text-dim: #333;
+    --dp-link: #000;
+    --dp-link-hover: #000;
+    --dp-blood: #fff;
+    --dp-blood-hi: #fff;
+    --dp-bone: #000;
+    --dp-enamel: #fff;
+    --dp-steel: #fff;
+    --dp-L-enamel: linear-gradient(#fff, #fff);
+    --dp-L-steel: linear-gradient(#fff, #fff);
+    --dp-L-paper: linear-gradient(#fff, #fff);
+    --dp-L-ribs: linear-gradient(#fff, #fff);
+    --dp-L-grime: linear-gradient(#fff, #fff);
+    --dp-transition: none;
+    background: #fff;
+  }
+
+  html:has(> body.controller-home) {
+    background-color: #fff;
+  }
+
+  body.controller-home::after,
+  body.controller-home #homepage-header::before,
+  body.controller-home #homepage-header::after,
+  body.controller-home #homepage-header #mission-statement::before,
+  body.controller-home #homepage-header #mission-statement::after,
+  body.controller-home #homepage-search-form::before,
+  body.controller-home #nearby-hackathons::before,
+  body.controller-home .hackathon-tile::before,
+  body.controller-home .hackathon-tile > a.tile-anchor::before,
+  body.controller-home .hackathon-tile > a.tile-anchor::after,
+  body.controller-home .hackathon-tile .main-content::before,
+  body.controller-home .hackathon-tile .main-content::after {
+    display: none;
+  }
+
+  body.controller-home .hackathon-tile,
+  body.controller-home .hackathon-tile > a.tile-anchor,
+  body.controller-home #theme-leaderboard table,
+  body.controller-home #theme-leaderboard tr,
+  body.controller-home #homepage-search,
+  body.controller-home #homepage-header #mission-statement {
+    background: #fff;
+    border-image: none;
+    clip-path: none;
+    filter: none;
+    box-shadow: none;
+  }
+
+  body.controller-home #theme-leaderboard td.theme-name {
+    background: none;
+  }
+
+  body.controller-home #theme-leaderboard :is(td, th, td > a, .theme-label),
+  body.controller-home .hackathon-tile :is(h3, .info, .info-with-icon, .prize, .participants, .prize-amount) {
+    color: #000;
+    text-shadow: none;
+  }
+
+  body.controller-home #homepage-search-form input#search::placeholder {
+    color: #333;
+  }
+}
+
+/* Ad side margins (wide screens, only while a campaign runs): the page's remote ad image is made
+   transparent and a hanging skeleton is painted on the real link behind it, contained and anchored
+   to the top of the margin. The link, its name and its target are untouched. */
+body.controller-home #container.with-ad-campaign :is(.homepage-ad-margin-left, .homepage-ad-margin-right) a.homepage-ad-clickable {
+  display: block;
+  height: 100%;
+  background: var(--dp-hanging-skeleton) center top / contain no-repeat;
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.55));
+}
+body.controller-home #container.with-ad-campaign :is(.homepage-ad-margin-left, .homepage-ad-margin-right) .homepage-ad-image {
+  opacity: 0;
+}
+
+/* Top hackathon themes: the arrow icon at the end of each row is dropped. The row link stays. */
+body.controller-home #theme-leaderboard td:last-child > a > i {
+  display: none;
+}

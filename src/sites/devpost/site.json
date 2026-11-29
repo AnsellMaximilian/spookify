@@ -1,0 +1,449 @@
+{
+  "name": "Devpost",
+  "description": "Spookified Devpost home page: a demon mortuary of coffin-styled hackathon cards, with a floating demon bestiary.",
+  "matches": [
+    "https://devpost.com/",
+    "https://devpost.com/?*"
+  ],
+  "excludeMatches": [],
+  "styles": [
+    "material-assets.css",
+    "banner-assets.css",
+    "theme.css"
+  ],
+  "styleOrigin": "author",
+  "scripts": [
+    "demon-images.js",
+    "bestiary-fonts.js",
+    "lore.js",
+    "coffin-assignment.js",
+    "bestiary.js"
+  ],
+  "survey": {
+    "url": "https://devpost.com/",
+    "date": "2026-11-28",
+    "state": "logged out home page"
+  },
+  "anchors": [
+    {
+      "name": "devpost route guard",
+      "selector": "body.controller-home",
+      "tier": "contract",
+      "min": 1,
+      "note": "Rails route class on body. Every other selector is scoped with it."
+    },
+    {
+      "name": "devpost page section",
+      "selector": "body.controller-home #container",
+      "tier": "contract",
+      "min": 1,
+      "note": "Hand-written id. CSS counter reset for case numbers."
+    },
+    {
+      "name": "devpost for-you region",
+      "selector": "body.controller-home #hackathon-recommendations",
+      "tier": "contract",
+      "min": 1,
+      "note": "Hand-written id. Server HTML placeholder that Vue fills after load."
+    },
+    {
+      "name": "devpost featured region",
+      "selector": "body.controller-home #featured-hackathons",
+      "tier": "contract",
+      "min": 1,
+      "note": "Hand-written id on a section. Dark gradient background of its own."
+    },
+    {
+      "name": "devpost nearby region",
+      "selector": "body.controller-home #nearby-hackathons",
+      "tier": "contract",
+      "min": 0,
+      "note": "Hand-written id. Empty state at survey time (no cards), so min is 0."
+    },
+    {
+      "name": "devpost card wrapper",
+      "selector": "body.controller-home .hackathon-grid-layout > .hackathon-grid-tile",
+      "tier": "structural",
+      "min": 1,
+      "note": "One card per wrapper, so nth-of-type indexes the wrapper. Live count 8 (4 + 4) after the Vue mount; 0 in the server HTML."
+    },
+    {
+      "name": "devpost card",
+      "selector": "body.controller-home .hackathon-tile",
+      "tier": "structural",
+      "min": 1,
+      "note": "Live count 8 at 1280 and 375 px. 0 in the server HTML, so check after the Vue mount. In Hackathons for you it is the coffin: a grid with the recess in ::before and the lid in column 2."
+    },
+    {
+      "name": "devpost card link",
+      "selector": "body.controller-home .hackathon-tile > a.tile-anchor",
+      "tier": "structural",
+      "min": 1,
+      "note": "The real whole-card link. It is the plate on every card and, in Hackathons for you, the coffin lid. Live count 8."
+    },
+    {
+      "name": "devpost card title",
+      "selector": "body.controller-home .hackathon-tile h3",
+      "tier": "semantic",
+      "min": 1,
+      "note": "One h3 per card. Live count 8."
+    },
+    {
+      "name": "devpost featured card",
+      "selector": "body.controller-home .hackathon-tile.featured",
+      "tier": "structural",
+      "min": 0,
+      "note": "Featured variant (live count 4). The page sets margin-left: 28px !important on it, which the theme leaves alone. min is 0 because the featured section can be empty."
+    },
+    {
+      "name": "devpost featured ribbon",
+      "selector": "body.controller-home .hackathon-tile > a.featured-tab",
+      "tier": "structural",
+      "min": 0,
+      "note": "The page's FEATURED ribbon link, first child of a featured card. Only its colours are set. min is 0 because the featured section can be empty."
+    },
+    {
+      "name": "devpost card status chip",
+      "selector": "body.controller-home .hackathon-tile .status-label.open",
+      "tier": "structural",
+      "min": 0,
+      "note": "The days-left chip (white on #23a196 is 3.18:1 as shipped). Recoloured to bone on deep green (about 8:1). Only the open state was observed, so min is 0 and other states keep the page's colours."
+    },
+    {
+      "name": "devpost card secondary text",
+      "selector": "body.controller-home .hackathon-tile :is(.prize, .participants)",
+      "tier": "structural",
+      "min": 1,
+      "note": "Prize and participant lines, grey #5a757f (4.08:1 on the paper face), recoloured to #44606b. Live count 8 each."
+    },
+    {
+      "name": "devpost region headings",
+      "selector": "body.controller-home #container h2:not(.hackathon-tile *)",
+      "tier": "semantic",
+      "min": 1,
+      "note": "Section h2 elements outside the cards. Serif face and bone colour only."
+    },
+    {
+      "name": "devpost themes table",
+      "selector": "body.controller-home #theme-leaderboard table",
+      "tier": "semantic",
+      "min": 1,
+      "note": "Id plus table element. No thead or tbody; row 0 is th cells, row 1 is an empty spacer. Vue-mounted. Bezel and enamel (the cabinet)."
+    },
+    {
+      "name": "devpost theme name cell",
+      "selector": "body.controller-home #theme-leaderboard td.theme-name",
+      "tier": "structural",
+      "min": 1,
+      "note": "Live count 14. Vue-mounted."
+    },
+    {
+      "name": "devpost search form",
+      "selector": "body.controller-home #homepage-search-form",
+      "tier": "contract",
+      "min": 1,
+      "note": "Hand-written id, confirmed in the server HTML."
+    },
+    {
+      "name": "devpost search input",
+      "selector": "body.controller-home #homepage-search-form input#search",
+      "tier": "contract",
+      "min": 1,
+      "note": "The id search is duplicated on hidden top-bar forms, so always scope it to the form."
+    },
+    {
+      "name": "devpost hero",
+      "selector": "body.controller-home #homepage-header",
+      "tier": "contract",
+      "min": 1,
+      "note": "Hand-written id. Carries an inline background-image that author CSS cannot replace, so the theme covers it with an overlay."
+    },
+    {
+      "name": "devpost canvas root",
+      "selector": "html:has(> body.controller-home)",
+      "tier": "contract",
+      "min": 1,
+      "note": "The page sets its own background on html, so color-scheme, canvas colour and scrollbar colour go here. Guarded by the Rails route class."
+    },
+    {
+      "name": "devpost top bar",
+      "selector": "body.controller-home #global-nav",
+      "tier": "contract",
+      "min": 1,
+      "note": "Hand-written id on the header that holds the top bar."
+    },
+    {
+      "name": "devpost top bar layers",
+      "selector": "body.controller-home #global-nav :is(.contain-to-grid, nav, ul, li, a, .accordion-section)",
+      "tier": "structural",
+      "min": 1,
+      "note": "Foundation class names. The top bar ships a white layer on each of these, desktop and mobile, so each is recoloured."
+    },
+    {
+      "name": "devpost top bar signup button",
+      "selector": "body.controller-home #global-nav .inner-button",
+      "tier": "structural",
+      "min": 1,
+      "note": "Blue button span inside the sign-up link."
+    },
+    {
+      "name": "devpost hero text",
+      "selector": "body.controller-home #homepage-header :is(h1, h3, h4)",
+      "tier": "semantic",
+      "min": 1,
+      "note": "Headings inside the hero (h1, h3, and the h4 of the trusted-by strip)."
+    },
+    {
+      "name": "devpost hero buttons",
+      "selector": "body.controller-home #homepage-header a.button",
+      "tier": "structural",
+      "min": 1,
+      "note": "Two call-to-action links styled by the page's button class."
+    },
+    {
+      "name": "devpost hero organizers button",
+      "selector": "body.controller-home #homepage-header #mission-statement a.button.for-organizers-button",
+      "tier": "structural",
+      "min": 0,
+      "note": "Secondary call to action. The page colours it with a rule that includes #mission-statement, so the same id is needed to win without !important. min is 0 because the page may drop it."
+    },
+    {
+      "name": "devpost search band",
+      "selector": "body.controller-home #homepage-search",
+      "tier": "contract",
+      "min": 1,
+      "note": "Hand-written id on the white band that holds the search form."
+    },
+    {
+      "name": "devpost search submit",
+      "selector": "body.controller-home #homepage-search-form button",
+      "tier": "semantic",
+      "min": 1,
+      "note": "The single submit button in the home search form."
+    },
+    {
+      "name": "devpost for-you panel",
+      "selector": "body.controller-home #container div.row.home > .small-12.columns",
+      "tier": "structural",
+      "min": 1,
+      "note": "Only child of the Foundation row that holds Hackathons for you and Top hackathon themes, and the same box as the row. The row itself has a white background forced with !important and a clearfix, so the plate goes on this child."
+    },
+    {
+      "name": "devpost section headings",
+      "selector": "body.controller-home #container :is(h2, h3, h4):not(.hackathon-tile *)",
+      "tier": "semantic",
+      "min": 1,
+      "note": "Headings outside the cards. Page headings set a dark colour explicitly."
+    },
+    {
+      "name": "devpost links outside cards",
+      "selector": "body.controller-home #container a:not(.hackathon-tile a):not(.button):not(#theme-leaderboard a)",
+      "tier": "semantic",
+      "min": 1,
+      "note": "Links that sit on the dark panels. Card links, the page's own buttons and the themes table links keep their own rules."
+    },
+    {
+      "name": "devpost themes table cells",
+      "selector": "body.controller-home #theme-leaderboard :is(th, td)",
+      "tier": "semantic",
+      "min": 1,
+      "note": "Header and data cells of the themes table. Vue-mounted."
+    },
+    {
+      "name": "devpost themes table chip",
+      "selector": "body.controller-home #theme-leaderboard .theme-label",
+      "tier": "structural",
+      "min": 0,
+      "note": "Chip class inside theme rows. min is 0 because not every theme row has one."
+    },
+    {
+      "name": "devpost themes table row",
+      "selector": "body.controller-home #theme-leaderboard tr",
+      "tier": "semantic",
+      "min": 1,
+      "note": "Drawer-front rows. Hover and focus-within on the row set the highlight. Vue-mounted; 16 rows live (header, empty spacer, 14 data rows)."
+    },
+    {
+      "name": "devpost search field wrapper",
+      "selector": "body.controller-home #homepage-search-form [data-search-field-wrapper]",
+      "tier": "semantic",
+      "min": 1,
+      "note": "Documented data attribute on the div the page paints white. It becomes the paper field."
+    },
+    {
+      "name": "devpost search icon",
+      "selector": "body.controller-home #homepage-search-form [data-search-field-wrapper] .search-icon",
+      "tier": "structural",
+      "min": 0,
+      "note": "The page's own magnifier icon class, hidden on small screens (hide-for-small). Recoloured only."
+    },
+    {
+      "name": "devpost your hackathons",
+      "selector": "body.controller-home #your-hackathons",
+      "tier": "contract",
+      "min": 0,
+      "note": "Hand-written id on a Vue-rendered dashboard section, present only when logged in. min is 0 because the logged-out survey never sees it; confirmed live in a logged-in session on 2026-11-29 (NOTES.md)."
+    },
+    {
+      "name": "devpost your hackathons label",
+      "selector": "body.controller-home #your-hackathons :is(.all-caps, .stat)",
+      "tier": "fragile",
+      "min": 0,
+      "note": "Generated utility classes (Devpost's own CSS framework), not a documented API. The section label (\"Your hackathons\") and open count are plain span/strong, not headings, so the panel heading rule does not reach them."
+    },
+    {
+      "name": "devpost your hackathons header",
+      "selector": "body.controller-home #your-hackathons header",
+      "tier": "semantic",
+      "min": 0,
+      "note": "The page's generic header {background:#F5F7F7} rule also matches this plain <header>, so it needs to be cleared to transparent for the cover layer on #your-hackathons to show through."
+    },
+    {
+      "name": "devpost ad side margins",
+      "selector": "body.controller-home #container.with-ad-campaign :is(.homepage-ad-margin-left, .homepage-ad-margin-right)",
+      "tier": "fragile",
+      "min": 0,
+      "note": "Paid campaign placement (class names are the page's own, 160x1050 px at 1540 px wide, absent on narrow screens and when no campaign runs). The remote ad image is made transparent and a hanging skeleton is painted on the link behind it. The link stays real and keeps its name."
+    },
+    {
+      "name": "devpost card place",
+      "selector": "body.controller-home #hackathon-recommendations .hackathon-tile .info-with-icon .info",
+      "tier": "structural",
+      "min": 1,
+      "note": "Place or Online text beside the globe icon. Clamped to two lines in Hackathons for you. Live count 4 with the Vue mount."
+    },
+    {
+      "name": "devpost footer",
+      "selector": "body.controller-home #devpost-footer",
+      "tier": "contract",
+      "min": 1,
+      "note": "Hand-written id on the footer element."
+    },
+    {
+      "name": "devpost footer content",
+      "selector": "body.controller-home #devpost-footer :is(h4, a, li, span, i, p)",
+      "tier": "semantic",
+      "min": 1,
+      "note": "Footer text and links. All carry an explicit dark colour from the page."
+    },
+    {
+      "name": "devpost focusable controls",
+      "selector": "body.controller-home :is(a, button, input, select, textarea, summary, [tabindex])",
+      "tier": "semantic",
+      "min": 1,
+      "note": "Every focusable control gets the visible focus ring on :focus-visible."
+    },
+    {
+      "name": "devpost help button frame",
+      "selector": ".BeaconFabButtonFrame",
+      "tier": "fragile",
+      "min": 0,
+      "note": "Help Scout Beacon launcher, a third-party class name with no id or attribute on the fixed-position element. Created by vendor script after load, so min is 0 and the bestiary button has a 24 px fallback."
+    },
+    {
+      "name": "devpost help button container",
+      "selector": "#beacon-container",
+      "tier": "fragile",
+      "min": 0,
+      "note": "Help Scout Beacon host element, third-party id present in the server HTML. Observed only to learn when the frame is created. Vendor can rename it."
+    },
+    {
+      "name": "devpost card main content",
+      "selector": "body.controller-home .hackathon-tile .main-content",
+      "tier": "structural",
+      "min": 1,
+      "note": "Padding box of the card face. Left clearance for the tag eyelet and right clearance for the case number and seal. Present in both the wide and the .is-mobile layout (live count 8)."
+    },
+    {
+      "name": "devpost card thumbnail",
+      "selector": "body.controller-home .hackathon-tile .hackathon-thumbnail",
+      "tier": "structural",
+      "min": 1,
+      "note": "The challenge image. Sized and framed only."
+    },
+    {
+      "name": "devpost card content",
+      "selector": "body.controller-home .hackathon-tile .content",
+      "tier": "structural",
+      "min": 0,
+      "note": "Text column beside the thumbnail. Only in the wide layout; the .is-mobile layout has no .content wrapper, so min is 0."
+    },
+    {
+      "name": "devpost card side tab and status stripe",
+      "selector": "body.controller-home .hackathon-tile > :is(.tab, .status-tab)",
+      "tier": "structural",
+      "min": 1,
+      "note": "The page's chevron tab and teal status stripe. Hidden: the plate replaces them. Decoration only (the chevron is aria-hidden)."
+    },
+    {
+      "name": "devpost for-you card",
+      "selector": "body.controller-home #hackathon-recommendations .hackathon-tile",
+      "tier": "structural",
+      "min": 1,
+      "note": "Same node as the card anchor, scoped to Hackathons for you so only those cards become coffins."
+    },
+    {
+      "name": "devpost mission statement",
+      "selector": "body.controller-home #homepage-header #mission-statement",
+      "tier": "contract",
+      "min": 1,
+      "note": "Hand-written id inside the hero. It becomes the sign (bezel, eyebrow and stamp are generated text with an empty alt)."
+    },
+    {
+      "name": "devpost trusted-by strip",
+      "selector": "body.controller-home #homepage-header #trusted-by #brand-list",
+      "tier": "structural",
+      "min": 0,
+      "note": "Logo strip under the hero text. Paper backing and faded logos. min is 0 because the page may drop it."
+    },
+    {
+      "name": "devpost top bar dropdown and mobile panels",
+      "selector": "body.controller-home #global-nav :is(ul.dropdown, .accordion-section, .search-form-container)",
+      "tier": "structural",
+      "min": 1,
+      "note": "Open menus, the mobile accordion and the mobile search row ship an opaque white or grey box. They get their own enamel."
+    },
+    {
+      "name": "devpost top bar search field",
+      "selector": "body.controller-home #global-nav .search-field-wrapper",
+      "tier": "structural",
+      "min": 1,
+      "note": "Search field wrapper in the top bar (desktop and mobile copies). Paper strip."
+    },
+    {
+      "name": "devpost themes table head row",
+      "selector": "body.controller-home #theme-leaderboard #theme-table-head",
+      "tier": "contract",
+      "min": 1,
+      "note": "Hand-written id on the header row. Excluded from the drawer-front rule."
+    },
+    {
+      "name": "devpost themes table spacer row",
+      "selector": "body.controller-home #theme-leaderboard #separator",
+      "tier": "contract",
+      "min": 1,
+      "note": "Hand-written id on the empty spacer row. Excluded from the drawer-front rule."
+    },
+    {
+      "name": "devpost themes table rank link",
+      "selector": "body.controller-home #theme-leaderboard td:first-child > a",
+      "tier": "structural",
+      "min": 1,
+      "note": "The \"1.\" rank link. It becomes the paper number plate."
+    },
+    {
+      "name": "devpost page buttons on panels",
+      "selector": "body.controller-home #container a.button:not(#homepage-header *)",
+      "tier": "structural",
+      "min": 1,
+      "note": "View all hackathons, Explore online hackathons. Enamel button with a steel edge."
+    },
+    {
+      "name": "devpost nearby empty state",
+      "selector": "body.controller-home #nearby-hackathons .empty-hackathon-grid",
+      "tier": "fragile",
+      "min": 0,
+      "note": "The page's skeleton illustration (white blocks) behind \"No hackathons found\". Its background image is dropped on the dark section. Class name is the page's own; min is 0 because it only shows when nothing is nearby."
+    }
+  ]
+}

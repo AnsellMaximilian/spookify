@@ -83,6 +83,7 @@ Sources: [Kiro hooks](https://kiro.dev/docs/hooks/) · [Kiro skills](https://kir
 | `npm run verify` | Build, check output, validate packages, permissions and API declarations, run Node tests. Needs only Node.js 22+. |
 | `npm run test:browsers` | Fixture page in Chrome, Edge and Firefox. Does not test extension injection. |
 | `npm run test:extension` | Real extension load and the real adapter in Playwright Chromium. Chromium only. |
+| `npm run test:extension:firefox` | Temporary add-on install and the real adapter in an installed Firefox over WebDriver BiDi (`FIREFOX_BIN` to choose the binary). |
 
 For the browser checks, install the development tooling once:
 

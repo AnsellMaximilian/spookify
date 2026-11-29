@@ -1,0 +1,90 @@
+{
+  "textures": [
+    {
+      "id": "enamel-dark",
+      "horizontalMaxChannelDelta": 0,
+      "verticalMaxChannelDelta": 0
+    },
+    {
+      "id": "steel-aged",
+      "horizontalMaxChannelDelta": 0,
+      "verticalMaxChannelDelta": 0
+    },
+    {
+      "id": "paper-ivory",
+      "horizontalMaxChannelDelta": 0,
+      "verticalMaxChannelDelta": 0
+    },
+    {
+      "id": "ribbed-metal",
+      "horizontalMaxChannelDelta": 0,
+      "verticalMaxChannelDelta": 0
+    },
+    {
+      "id": "grime-overlay",
+      "horizontalMaxChannelDelta": 0,
+      "verticalMaxChannelDelta": 0
+    }
+  ],
+  "hardware": [
+    {
+      "id": "grime-overlay",
+      "clearPixels": 55127,
+      "partialPixels": 10409,
+      "solidPixels": 0
+    },
+    {
+      "id": "drawer-pull",
+      "clearPixels": 17337,
+      "partialPixels": 16580,
+      "solidPixels": 643
+    },
+    {
+      "id": "binder-clip",
+      "clearPixels": 11598,
+      "partialPixels": 20112,
+      "solidPixels": 738
+    },
+    {
+      "id": "wax-seal",
+      "clearPixels": 9149,
+      "partialPixels": 27691,
+      "solidPixels": 408
+    },
+    {
+      "id": "case-tag",
+      "clearPixels": 9304,
+      "partialPixels": 92335,
+      "solidPixels": 1401
+    },
+    {
+      "id": "twine-loop",
+      "clearPixels": 10086,
+      "partialPixels": 4949,
+      "solidPixels": 565
+    },
+    {
+      "id": "label-holder",
+      "clearPixels": 30065,
+      "partialPixels": 39491,
+      "solidPixels": 1484,
+      "centerAlpha": 0
+    },
+    {
+      "id": "coffin-bezel",
+      "clearPixels": 122890,
+      "partialPixels": 48574,
+      "solidPixels": 2104,
+      "centerAlpha": 0
+    },
+    {
+      "id": "drawer-bezel",
+      "clearPixels": 79314,
+      "partialPixels": 57906,
+      "solidPixels": 1788,
+      "centerAlpha": 0
+    }
+  ],
+  "allAssetsBytes": 558339,
+  "embeddedCssBytes": 746808
+}

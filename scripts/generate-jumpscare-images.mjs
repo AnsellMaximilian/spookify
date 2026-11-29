@@ -52,7 +52,8 @@ async function main() {
   if (check) {
     let committed = null;
     try {
-      committed = await readFile(OUTPUT, 'utf8');
+      // Normalise CRLF so a git core.autocrlf checkout does not read as stale.
+      committed = (await readFile(OUTPUT, 'utf8')).replace(/\r\n/g, '\n');
     } catch {
       // Treated as a difference below.
     }

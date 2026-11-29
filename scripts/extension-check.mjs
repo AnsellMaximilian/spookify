@@ -37,6 +37,11 @@ try {
   manifest.background = { service_worker: 'platform/worker.js' };
   await writeFile(manifestPath, JSON.stringify(manifest));
   await writeFile(join(root, 'src/platform/worker.js'), '// temporary: exposes the extension id to the check\n');
+  // The shipped devpost package, widened to the fixture URL on the loopback host (the real match is the home page of devpost.com).
+  const devpostJson = join(root, 'src/sites/devpost/site.json');
+  const devpost = JSON.parse(await readFile(devpostJson, 'utf8'));
+  devpost.matches = [...devpost.matches, 'http://127.0.0.1/fixtures/devpost/*'];
+  await writeFile(devpostJson, JSON.stringify(devpost));
   const policyPath = join(root, 'config/permissions.json');
   const policy = JSON.parse(await readFile(policyPath, 'utf8'));
   policy.hosts = { 'http://127.0.0.1/*': { reason: 'Temporary check only.', docs: ['https://developer.chrome.com/docs/extensions/develop/concepts/match-patterns'] } };
@@ -44,7 +49,14 @@ try {
   await writeOutputs(root, await buildOutputs(root));
 
   // The page fights back: an !important rule, an inline !important style, and a restrictive CSP.
+  const fixtureHtml = await readFile(join(projectRoot, 'src/sites/devpost/fixtures/home-feed-with-hackathons.html'), 'utf8');
   server = createServer((request, response) => {
+    if (request.url.startsWith('/fixtures/devpost/')) {
+      // Like the live page: no CSP header, so inline styles and data: images work.
+      response.writeHead(200, { 'Content-Type': 'text/html' });
+      response.end(fixtureHtml);
+      return;
+    }
     response.writeHead(200, { 'Content-Type': 'text/html', 'Content-Security-Policy': "default-src 'self'; style-src 'unsafe-inline'" });
     response.end('<!doctype html><style>body{background:rgb(255,255,255) !important}:root{--probe:plain}</style><body style="background:rgb(250,250,250) !important"><h1>Hello</h1></body>');
   }).listen(0, '127.0.0.1');
@@ -64,7 +76,8 @@ try {
   await popup.goto('chrome-extension://' + extensionId + '/popup/index.html');
   // The popup normally asks for the active tab. Here the page tab is not "active" in the popup's window, so point the adapter at it.
   const run = (action) => popup.evaluate(async ({ pageUrl, action }) => {
-    const [tab] = await chrome.tabs.query({ url: pageUrl });
+    globalThis.realQuery ??= chrome.tabs.query.bind(chrome.tabs);
+    const [tab] = await globalThis.realQuery({ url: pageUrl });
     chrome.tabs.query = async () => [{ id: tab.id, url: tab.url }];
     const catalog = await fetch('../catalog.json').then((response) => response.json());
     const theme = SpookifyResolve.resolveSite(catalog, tab.url);
@@ -96,8 +109,39 @@ try {
   assert.deepEqual(await look(), ['rgb(250, 250, 250)', 'plain'], 'clearing devto must restore the page');
   assert.equal(await page.locator('spookify-layer').count(), 0, 'clearing devto must remove its stage');
   assert.deepEqual(errors, [], 'devto apply and clear must not raise page errors');
+  // The shipped devpost package on its fixture: styles, the Stage button, and the page-level adopted sheet
+  // assigned from the content-script (isolated) world, then a clean clear.
+  const fixture = await context.newPage();
+  const fixtureErrors = [];
+  fixture.on('pageerror', (error) => fixtureErrors.push(error.message));
+  await fixture.goto(url.replace(/\/$/, '') + '/fixtures/devpost/home-feed-with-hackathons.html');
+  const fixtureUrl = fixture.url();
+  const runOn = (action) => popup.evaluate(async ({ pageUrl, action }) => {
+    globalThis.realQuery ??= chrome.tabs.query.bind(chrome.tabs);
+    const [tab] = await globalThis.realQuery({ url: pageUrl });
+    chrome.tabs.query = async () => [{ id: tab.id, url: tab.url }];
+    const catalog = await fetch('../catalog.json').then((response) => response.json());
+    if (action === 'apply') await SpookifyPlatform.apply(catalog.find((entry) => entry.id === 'devpost'));
+    else await SpookifyPlatform.clear();
+  }, { pageUrl: fixtureUrl, action });
+  const kinds = () => fixture.locator('#hackathon-recommendations .hackathon-tile').evaluateAll((tiles) => tiles.map((tile) => getComputedStyle(tile).getPropertyValue('--devpost-demon-kind').trim()));
+  await runOn('apply');
+  const assigned = await kinds();
+  assert.equal(assigned.length, 4);
+  assert.ok(assigned.every((kind) => /^"(horned-widow|pale-hollow|wrapped-brute)"$/.test(kind)), 'devpost demons must be assigned from the isolated world: ' + JSON.stringify(assigned));
+  assert.equal(await fixture.locator('spookify-layer .bestiary-button').count(), 1, 'devpost must mount the Bestiary button');
+  await fixture.locator('spookify-layer .bestiary-button').click();
+  assert.equal(await fixture.locator('spookify-layer [role="dialog"]').count(), 1, 'the bestiary dialog must open');
+  await fixture.keyboard.press('Escape');
+  assert.equal(await fixture.locator('spookify-layer [role="dialog"]').count(), 0, 'Escape must close the bestiary');
+  await runOn('apply');
+  assert.equal(await fixture.locator('spookify-layer').count(), 1, 'applying twice must keep one stage');
+  await runOn('clear');
+  assert.ok((await kinds()).every((kind) => kind === ''), 'clearing devpost must remove the demon sheet');
+  assert.equal(await fixture.locator('spookify-layer').count(), 0, 'clearing devpost must remove its stage');
+  assert.deepEqual(fixtureErrors, [], 'devpost apply and clear must not raise page errors');
   assert.equal(await page.evaluate(() => globalThis.__spookify), undefined, 'the engine must stay in the isolated world');
-  console.log('Extension check passed in Playwright Chromium (insertCSS/removeCSS, USER origin, CSP page, switching, isolation).');
+  console.log('Extension check passed in Playwright Chromium (insertCSS/removeCSS, USER origin, CSP page, switching, isolation, devpost fixture: demon sheet assigned from the isolated world, bestiary, clear).');
 } finally {
   await context?.close();
   server?.close();

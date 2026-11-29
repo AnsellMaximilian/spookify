@@ -24,7 +24,7 @@ test('the scaffold creates a package that already satisfies the build contract',
   assert.equal(descriptor.survey.state, 'logged out, "light" mode');
   assert.match(descriptor.survey.date, /^\d{4}-\d{2}-\d{2}$/);
   const catalog = JSON.parse((await buildOutputs(root)).get('dist/chrome/catalog.json'));
-  assert.deepEqual(catalog.map((entry) => entry.id), ['generic', 'devto', 'github']);
+  assert.deepEqual(catalog.map((entry) => entry.id), ['generic', 'devpost', 'devto', 'github']);
   assert.match(await readFile(join(root, 'src/sites/github/NOTES.md'), 'utf8'), /logged out/);
 });
 test('the scaffold refuses missing surveys, bad ids and existing packages', async (t) => {

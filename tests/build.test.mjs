@@ -28,11 +28,11 @@ async function addSite(root, id, descriptor = validSite(), files = {}) {
     await writeFile(join(directory, name), text);
   }
 }
-test('the repository builds the generic and devto packages for every browser', async () => {
+test('the repository builds the generic, devpost and devto packages for every browser', async () => {
   const outputs = await buildOutputs();
   for (const target of ['chrome', 'edge', 'firefox']) {
     const catalog = JSON.parse(outputs.get('dist/' + target + '/catalog.json'));
-    assert.deepEqual(catalog.map((entry) => entry.id), ['generic', 'devto']);
+    assert.deepEqual(catalog.map((entry) => entry.id), ['generic', 'devpost', 'devto']);
     assert.ok(outputs.has('dist/' + target + '/themes/generic/theme.css'));
     assert.ok(outputs.has('dist/' + target + '/core/resolve.js'));
     assert.deepEqual(outputs.get('dist/' + target + '/spookify.js'), outputs.get('dist/chrome/spookify.js'));
