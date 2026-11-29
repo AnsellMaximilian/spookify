@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { Script } from 'node:vm';
 
-const source = await readFile(new URL('../src/sites/devpost/lore.js', import.meta.url), 'utf8');
+const source = await readFile(new URL('../src/sites/devpost/bestiary-data.js', import.meta.url), 'utf8');
 const context = { globalThis: {} };
 new Script(source + '\nglobalThis.exported = { DEMON_LORE };').runInNewContext(context);
 const { DEMON_LORE } = context.globalThis.exported;

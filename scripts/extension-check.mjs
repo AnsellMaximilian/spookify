@@ -42,6 +42,11 @@ try {
   const devpost = JSON.parse(await readFile(devpostJson, 'utf8'));
   devpost.matches = [...devpost.matches, 'http://127.0.0.1/fixtures/devpost/*'];
   await writeFile(devpostJson, JSON.stringify(devpost));
+  // The hackathon package, widened the same way (its real match is https://*.devpost.com/*).
+  const hackathonJson = join(root, 'src/sites/devpost-hackathon/site.json');
+  const hackathon = JSON.parse(await readFile(hackathonJson, 'utf8'));
+  hackathon.matches = [...hackathon.matches, 'http://127.0.0.1/fixtures/devpost-hackathon/*'];
+  await writeFile(hackathonJson, JSON.stringify(hackathon));
   const policyPath = join(root, 'config/permissions.json');
   const policy = JSON.parse(await readFile(policyPath, 'utf8'));
   policy.hosts = { 'http://127.0.0.1/*': { reason: 'Temporary check only.', docs: ['https://developer.chrome.com/docs/extensions/develop/concepts/match-patterns'] } };
@@ -50,7 +55,14 @@ try {
 
   // The page fights back: an !important rule, an inline !important style, and a restrictive CSP.
   const fixtureHtml = await readFile(join(projectRoot, 'src/sites/devpost/fixtures/home-feed-with-hackathons.html'), 'utf8');
+  const hackathonHtml = await readFile(join(projectRoot, 'src/sites/devpost-hackathon/fixtures/overview-tab.html'), 'utf8');
   server = createServer((request, response) => {
+    if (request.url.startsWith('/fixtures/devpost-hackathon/')) {
+      // No CSP header either, like the live hackathon pages: data: images and data: fonts work.
+      response.writeHead(200, { 'Content-Type': 'text/html' });
+      response.end(hackathonHtml);
+      return;
+    }
     if (request.url.startsWith('/fixtures/devpost/')) {
       // Like the live page: no CSP header, so inline styles and data: images work.
       response.writeHead(200, { 'Content-Type': 'text/html' });
@@ -140,8 +152,65 @@ try {
   assert.ok((await kinds()).every((kind) => kind === ''), 'clearing devpost must remove the demon sheet');
   assert.equal(await fixture.locator('spookify-layer').count(), 0, 'clearing devpost must remove its stage');
   assert.deepEqual(fixtureErrors, [], 'devpost apply and clear must not raise page errors');
+  // The shipped hackathon package on its overview fixture: apply through the adapter, scramble font from a data: URL,
+  // Symbols after an in-page tab change, replace, reduced motion, clear.
+  const hack = await context.newPage();
+  const hackErrors = [];
+  hack.on('pageerror', (error) => hackErrors.push(error.message));
+  await hack.goto(url.replace(/\/$/, '') + '/fixtures/devpost-hackathon/overview-tab.html');
+  const hackUrl = hack.url();
+  const hackPath = new URL(hackUrl).pathname;
+  const hackRun = (action, id) => popup.evaluate(async ({ pageUrl, action, id }) => {
+    globalThis.realQuery ??= chrome.tabs.query.bind(chrome.tabs);
+    const [tab] = await globalThis.realQuery({ url: pageUrl });
+    chrome.tabs.query = async () => [{ id: tab.id, url: tab.url }];
+    const catalog = await fetch('../catalog.json').then((response) => response.json());
+    if (action === 'apply') await SpookifyPlatform.apply(catalog.find((entry) => entry.id === id));
+    else await SpookifyPlatform.clear();
+  }, { pageUrl: hackUrl, action, id });
+  const hackState = () => hack.evaluate(async () => ({
+    layer: document.querySelectorAll('spookify-layer').length,
+    sheets: document.adoptedStyleSheets.length,
+    family: getComputedStyle(document.querySelector('#challenge-description p')).fontFamily,
+    font: (await document.fonts.load('16px "Spookify Scramble"')).length,
+    marked: [...document.querySelectorAll('#container p')].filter((p) => !['none', 'normal'].includes(getComputedStyle(p, '::before').content)).length,
+    key: sessionStorage.getItem('spookify:devpost-hackathon:visit:v1') !== null,
+  }));
+  const nudge = () => hack.evaluate(() => document.querySelector('#container').append(document.createComment('tab change')));
+  await hackRun('apply', 'devpost-hackathon');
+  let hs = await hackState();
+  assert.equal(hs.layer, 1, 'hackathon must mount its stage');
+  assert.match(hs.family, /Spookify Scramble/, 'the scramble sheet must reach the page from the isolated world');
+  assert.ok(hs.font > 0, 'the data: scramble font must load on a page without CSP');
+  assert.equal(hs.marked, 0, 'a fixture path is not a Content_Tab, so no Symbols yet');
+  await hack.evaluate(() => history.replaceState(null, '', '/'));
+  await nudge();
+  await hack.waitForFunction(() => [...document.querySelectorAll('#container p')].some((p) => !['none', 'normal'].includes(getComputedStyle(p, '::before').content)), null, { timeout: 2000 });
+  await hack.evaluate((path) => history.replaceState(null, '', path), hackPath);
+  await nudge();
+  await hack.waitForFunction(() => ![...document.querySelectorAll('#container p')].some((p) => !['none', 'normal'].includes(getComputedStyle(p, '::before').content)), null, { timeout: 2000 });
+  await hack.locator('spookify-layer .bestiary-button').click();
+  assert.equal(await hack.locator('spookify-layer [role="dialog"]').count(), 1, 'the hackathon bestiary dialog must open');
+  await hack.keyboard.press('Escape');
+  await hackRun('apply', 'devpost-hackathon');
+  assert.equal((await hackState()).layer, 1, 'applying twice must keep one stage');
+  await hackRun('apply', 'devto');
+  hs = await hackState();
+  assert.equal(hs.sheets, 0, 'replacing the package must drop the hackathon sheets');
+  assert.doesNotMatch(hs.family, /Spookify Scramble/, 'replacing must remove the scramble font rule');
+  await hackRun('clear');
+  hs = await hackState();
+  assert.deepEqual([hs.layer, hs.sheets, hs.marked], [0, 0, 0], 'clearing must remove the stage and all sheets');
+  assert.doesNotMatch(hs.family, /Spookify Scramble/);
+  assert.equal(hs.key, true, 'the Visit key survives a popup clear (recorded gap)');
+  await hack.emulateMedia({ reducedMotion: 'reduce' });
+  await hackRun('apply', 'devpost-hackathon');
+  await hack.locator('spookify-layer .bestiary-button').click();
+  assert.match(await hack.locator('spookify-layer .bestiary-backdrop').getAttribute('class'), /is-reduced/, 'reduced motion must reach the isolated-world package');
+  await hackRun('clear');
+  assert.deepEqual(hackErrors, [], 'hackathon apply, replace and clear must not raise page errors');
   assert.equal(await page.evaluate(() => globalThis.__spookify), undefined, 'the engine must stay in the isolated world');
-  console.log('Extension check passed in Playwright Chromium (insertCSS/removeCSS, USER origin, CSP page, switching, isolation, devpost fixture: demon sheet assigned from the isolated world, bestiary, clear).');
+  console.log('Extension check passed in Playwright Chromium (insertCSS/removeCSS, USER origin, CSP page, switching, isolation, devpost fixture: demon sheet assigned from the isolated world, bestiary, clear; devpost-hackathon fixture: scramble data: font, Symbols on tab change, replace, reduced motion, clear).');
 } finally {
   await context?.close();
   server?.close();

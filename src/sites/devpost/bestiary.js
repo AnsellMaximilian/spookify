@@ -198,6 +198,11 @@ const BESTIARY_MODAL_CSS = `
   .bestiary-notes { margin: 0; }
   .bestiary-notes dt { margin-top: 0.55em; font: 400 0.78em/1.2 ${BESTIARY_TITLE_FONT}; letter-spacing: 0.15em; text-transform: uppercase; color: #6e2a26; }
   .bestiary-notes dd { margin: 0.1em 0 0; }
+  .bestiary-section { margin: 0.5em 0 0; }
+  .bestiary-section > summary { cursor: pointer; font: 400 0.78em/1.4 ${BESTIARY_TITLE_FONT}; letter-spacing: 0.15em; text-transform: uppercase; color: #6e2a26; }
+  .bestiary-section > summary:focus-visible { outline: 3px solid #000000; outline-offset: 2px; }
+  .bestiary-section p { margin: 0.4em 0; }
+  .bestiary-tags { margin: 0.3em 0; padding-left: 1.2em; columns: 2; }
   .bestiary-nav { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 12px; padding: 6px clamp(14px, 2.4vmin, 26px) clamp(10px, 2vmin, 18px); position: relative; z-index: 2; }
   .bestiary-control {
     min-width: 44px; min-height: 44px; padding: 6px 18px; cursor: pointer; font: 400 16px/1.2 ${BESTIARY_BODY_FONT};
@@ -279,6 +284,52 @@ function startBestiaryFonts(context, onReady) {
   }
   return added;
 }
+// Collapsible sections under the lore: stage notes, the rite riddle, the Symbols and the Tag_Table. They are
+// general reference only: nothing here depends on a Visit, a hackathon or the page. Every text uses textContent.
+function bestiarySection(title) {
+  const section = bestiaryEl('details', 'bestiary-section');
+  section.append(bestiaryEl('summary', '', title));
+  return section;
+}
+function buildBestiaryExtras(kindId) {
+  const sections = [];
+  const stages = bestiarySection('The three stages');
+  const stageList = bestiaryEl('dl', 'bestiary-notes');
+  for (const note of STAGE_NOTES) {
+    stageList.append(bestiaryEl('dt', '', 'Stage ' + note.stage + ': ' + note.label), bestiaryEl('dd', '', note.text));
+  }
+  stages.append(stageList);
+  sections.push(stages);
+
+  const riddle = METHOD_RULE_RIDDLES.find((item) => item.id === kindId);
+  if (riddle) {
+    const rite = bestiarySection('How it is banished');
+    rite.append(bestiaryEl('p', '', riddle.text));
+    sections.push(rite);
+  }
+
+  const symbols = bestiarySection('The seals');
+  const symbolList = bestiaryEl('dl', 'bestiary-notes');
+  for (const meta of SYMBOL_META) {
+    symbolList.append(bestiaryEl('dt', '', meta.name + ' (' + meta.ring + ')'), bestiaryEl('dd', '', meta.meaning));
+  }
+  symbols.append(symbolList);
+  sections.push(symbols);
+
+  const table = bestiarySection('Tag table');
+  table.append(bestiaryEl('p', '', TAG_TABLE_DISPLAY.intro));
+  const list = bestiaryEl('ul', 'bestiary-tags');
+  const sealName = (index) => (SYMBOL_META[index] ? SYMBOL_META[index].name : String(index));
+  for (const row of TAG_TABLE_DISPLAY.rows) {
+    list.append(bestiaryEl('li', '', row.tag + ': ' + row.sequence.map(sealName).join(', ')));
+  }
+  table.append(list);
+  table.append(bestiaryEl('p', '', TAG_TABLE_DISPLAY.unlisted));
+  table.append(bestiaryEl('p', '', TAG_TABLE_DISPLAY.none + ' Default: ' + TAG_TABLE_DISPLAY.defaultSequence.map(sealName).join(', ') + '.'));
+  sections.push(table);
+  return sections;
+}
+
 function createBestiaryModal(context, button, onToggle) {
   const { signal, stage } = context;
   if (!stage || !DEMON_LORE.length) return null;
@@ -307,6 +358,7 @@ function createBestiaryModal(context, button, onToggle) {
     for (const note of lore.notes) {
       nodes.notes.append(bestiaryEl('dt', '', note.label), bestiaryEl('dd', '', note.text));
     }
+    nodes.extras.replaceChildren(...buildBestiaryExtras(lore.id));
   }
   function render(announce) {
     renderImage();
@@ -341,9 +393,13 @@ function createBestiaryModal(context, button, onToggle) {
   function step(delta) {
     index = (index + delta + DEMON_LORE.length) % DEMON_LORE.length;
     render(true);
+    // Turning the page rebuilds the sections; focus that was inside one must not fall out of the dialog.
+    const lost = backdrop && !backdrop.contains(activeInStage());
+    if (lost) { const close = backdrop.querySelector('.bestiary-close'); if (close) close.focus(); }
   }
+  // Buttons and the section summaries (native Tab reaches both, so the trap must know both).
   function focusables() {
-    return Array.from(backdrop.querySelectorAll('button')).filter((el) => !el.disabled);
+    return Array.from(backdrop.querySelectorAll('button, summary')).filter((el) => !el.disabled);
   }
   function activeInStage() {
     const root = stage.getRootNode();
@@ -404,7 +460,8 @@ function createBestiaryModal(context, button, onToggle) {
     const epithet = bestiaryEl('p', 'bestiary-epithet');
     const description = bestiaryEl('p');
     const notes = bestiaryEl('dl', 'bestiary-notes');
-    right.append(name, epithet, description, notes);
+    const extras = bestiaryEl('div', 'bestiary-extras');
+    right.append(name, epithet, description, notes, extras);
     const nav = bestiaryEl('div', 'bestiary-nav');
     const prev = bestiaryEl('button', 'bestiary-control', 'Previous');
     const next = bestiaryEl('button', 'bestiary-control', 'Next');
@@ -417,7 +474,7 @@ function createBestiaryModal(context, button, onToggle) {
     live.setAttribute('role', 'status');
     book.append(title, closeButton, left, right, nav, live);
     backdrop.append(book);
-    nodes = { img, caption, name, epithet, description, notes, live, page: right };
+    nodes = { img, caption, name, epithet, description, notes, extras, live, page: right };
     render(false);
     closeButton.addEventListener('click', close, { signal });
     prev.addEventListener('click', () => step(-1), { signal });

@@ -1,0 +1,418 @@
+{
+ "unitsPerEm": 1180,
+ "spaceAdvance": 328,
+ "glyphs": {
+  "32": {
+   "glyph": "space",
+   "advance": 328
+  },
+  "33": {
+   "glyph": "uni16D3",
+   "advance": 402
+  },
+  "34": {
+   "glyph": "uni16AB",
+   "advance": 556
+  },
+  "35": {
+   "glyph": "uni16D5",
+   "advance": 517
+  },
+  "36": {
+   "glyph": "uni16B9",
+   "advance": 439
+  },
+  "37": {
+   "glyph": "uni16BE",
+   "advance": 508
+  },
+  "38": {
+   "glyph": "uni16CB",
+   "advance": 653
+  },
+  "39": {
+   "glyph": "uni16A6",
+   "advance": 525
+  },
+  "40": {
+   "glyph": "uni16DB",
+   "advance": 429
+  },
+  "41": {
+   "glyph": "uni16F5",
+   "advance": 372
+  },
+  "42": {
+   "glyph": "uni16DE",
+   "advance": 731
+  },
+  "43": {
+   "glyph": "uni16E4",
+   "advance": 686
+  },
+  "44": {
+   "glyph": "uni16A8",
+   "advance": 396
+  },
+  "45": {
+   "glyph": "uni16E5",
+   "advance": 731
+  },
+  "46": {
+   "glyph": "uni16D7",
+   "advance": 754
+  },
+  "47": {
+   "glyph": "uni16D0",
+   "advance": 403
+  },
+  "48": {
+   "glyph": "uni16C1",
+   "advance": 285
+  },
+  "49": {
+   "glyph": "uni16E1",
+   "advance": 513
+  },
+  "50": {
+   "glyph": "uni16DA",
+   "advance": 397
+  },
+  "51": {
+   "glyph": "uni16CA",
+   "advance": 381
+  },
+  "52": {
+   "glyph": "uni16F1",
+   "advance": 516
+  },
+  "53": {
+   "glyph": "uni16BD",
+   "advance": 327
+  },
+  "54": {
+   "glyph": "uni16D2",
+   "advance": 509
+  },
+  "55": {
+   "glyph": "uni16F7",
+   "advance": 504
+  },
+  "56": {
+   "glyph": "uni16BF",
+   "advance": 396
+  },
+  "57": {
+   "glyph": "uni16EB",
+   "advance": 366
+  },
+  "58": {
+   "glyph": "uni16EA",
+   "advance": 765
+  },
+  "59": {
+   "glyph": "uni16C7",
+   "advance": 508
+  },
+  "60": {
+   "glyph": "uni16E7",
+   "advance": 285
+  },
+  "61": {
+   "glyph": "uni16B5",
+   "advance": 569
+  },
+  "62": {
+   "glyph": "uni16E2",
+   "advance": 633
+  },
+  "63": {
+   "glyph": "uni16D8",
+   "advance": 662
+  },
+  "64": {
+   "glyph": "uni16DD",
+   "advance": 588
+  },
+  "65": {
+   "glyph": "uni16B6",
+   "advance": 589
+  },
+  "66": {
+   "glyph": "uni16E8",
+   "advance": 519
+  },
+  "67": {
+   "glyph": "uni16A3",
+   "advance": 599
+  },
+  "68": {
+   "glyph": "uni16A1",
+   "advance": 706
+  },
+  "69": {
+   "glyph": "uni16B2",
+   "advance": 334
+  },
+  "70": {
+   "glyph": "uni16B8",
+   "advance": 644
+  },
+  "71": {
+   "glyph": "uni16E0",
+   "advance": 633
+  },
+  "72": {
+   "glyph": "uni16A9",
+   "advance": 589
+  },
+  "73": {
+   "glyph": "uni16C0",
+   "advance": 508
+  },
+  "74": {
+   "glyph": "uni16E9",
+   "advance": 439
+  },
+  "75": {
+   "glyph": "uni16C2",
+   "advance": 327
+  },
+  "76": {
+   "glyph": "uni16F0",
+   "advance": 602
+  },
+  "77": {
+   "glyph": "uni16DC",
+   "advance": 531
+  },
+  "78": {
+   "glyph": "uni16AA",
+   "advance": 589
+  },
+  "79": {
+   "glyph": "uni16CD",
+   "advance": 327
+  },
+  "80": {
+   "glyph": "uni16A7",
+   "advance": 525
+  },
+  "81": {
+   "glyph": "uni16AD",
+   "advance": 396
+  },
+  "82": {
+   "glyph": "uni16F6",
+   "advance": 474
+  },
+  "83": {
+   "glyph": "uni16B0",
+   "advance": 519
+  },
+  "84": {
+   "glyph": "uni16B1",
+   "advance": 501
+  },
+  "85": {
+   "glyph": "uni16D4",
+   "advance": 550
+  },
+  "86": {
+   "glyph": "uni16C8",
+   "advance": 459
+  },
+  "87": {
+   "glyph": "uni16B3",
+   "advance": 445
+  },
+  "88": {
+   "glyph": "uni16BC",
+   "advance": 513
+  },
+  "89": {
+   "glyph": "uni16CF",
+   "advance": 513
+  },
+  "90": {
+   "glyph": "uni16F2",
+   "advance": 552
+  },
+  "91": {
+   "glyph": "uni16F3",
+   "advance": 456
+  },
+  "92": {
+   "glyph": "uni16C9",
+   "advance": 607
+  },
+  "93": {
+   "glyph": "uni16A4",
+   "advance": 684
+  },
+  "94": {
+   "glyph": "uni16F4",
+   "advance": 553
+  },
+  "95": {
+   "glyph": "uni16D6",
+   "advance": 736
+  },
+  "96": {
+   "glyph": "uni16D3",
+   "advance": 402
+  },
+  "97": {
+   "glyph": "uni16A0",
+   "advance": 681
+  },
+  "98": {
+   "glyph": "uni16D1",
+   "advance": 424
+  },
+  "99": {
+   "glyph": "uni16E6",
+   "advance": 662
+  },
+  "100": {
+   "glyph": "uni16EC",
+   "advance": 277
+  },
+  "101": {
+   "glyph": "uni16A5",
+   "advance": 684
+  },
+  "102": {
+   "glyph": "uni16BB",
+   "advance": 731
+  },
+  "103": {
+   "glyph": "uni16ED",
+   "advance": 463
+  },
+  "104": {
+   "glyph": "uni16B4",
+   "advance": 569
+  },
+  "105": {
+   "glyph": "uni16C4",
+   "advance": 487
+  },
+  "106": {
+   "glyph": "uni16F8",
+   "advance": 566
+  },
+  "107": {
+   "glyph": "uni16AC",
+   "advance": 505
+  },
+  "108": {
+   "glyph": "uni16C6",
+   "advance": 402
+  },
+  "109": {
+   "glyph": "uni16EE",
+   "advance": 513
+  },
+  "110": {
+   "glyph": "uni16E3",
+   "advance": 607
+  },
+  "111": {
+   "glyph": "uni16CC",
+   "advance": 285
+  },
+  "112": {
+   "glyph": "uni16C5",
+   "advance": 519
+  },
+  "113": {
+   "glyph": "uni16BA",
+   "advance": 731
+  },
+  "114": {
+   "glyph": "uni16AE",
+   "advance": 402
+  },
+  "115": {
+   "glyph": "uni16CE",
+   "advance": 519
+  },
+  "116": {
+   "glyph": "uni16D9",
+   "advance": 352
+  },
+  "117": {
+   "glyph": "uni16AF",
+   "advance": 517
+  },
+  "118": {
+   "glyph": "uni16DF",
+   "advance": 582
+  },
+  "119": {
+   "glyph": "uni16B7",
+   "advance": 586
+  },
+  "120": {
+   "glyph": "uni16EF",
+   "advance": 662
+  },
+  "121": {
+   "glyph": "uni16C3",
+   "advance": 512
+  },
+  "122": {
+   "glyph": "uni16A2",
+   "advance": 684
+  },
+  "123": {
+   "glyph": "uni16AB",
+   "advance": 556
+  },
+  "124": {
+   "glyph": "uni16D5",
+   "advance": 517
+  },
+  "125": {
+   "glyph": "uni16B9",
+   "advance": 439
+  },
+  "126": {
+   "glyph": "uni16BE",
+   "advance": 508
+  },
+  "160": {
+   "glyph": "space",
+   "advance": 328
+  },
+  "8211": {
+   "glyph": "uni16CB",
+   "advance": 653
+  },
+  "8212": {
+   "glyph": "uni16A6",
+   "advance": 525
+  },
+  "8216": {
+   "glyph": "uni16DB",
+   "advance": 429
+  },
+  "8217": {
+   "glyph": "uni16F5",
+   "advance": 372
+  },
+  "8220": {
+   "glyph": "uni16DE",
+   "advance": 731
+  },
+  "8221": {
+   "glyph": "uni16E4",
+   "advance": 686
+  },
+  "8230": {
+   "glyph": "uni16A8",
+   "advance": 396
+  }
+ }
+}

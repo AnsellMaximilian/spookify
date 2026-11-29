@@ -15,7 +15,7 @@
   "scripts": [
     "demon-images.js",
     "bestiary-fonts.js",
-    "lore.js",
+    "bestiary-data.js",
     "coffin-assignment.js",
     "bestiary.js"
   ],

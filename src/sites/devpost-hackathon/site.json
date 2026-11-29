@@ -1,0 +1,357 @@
+{
+  "name": "Devpost hackathon",
+  "description": "Spookified Devpost hackathon pages (Overview, Resources, Rules): the demon from the home page coffin lies in the banner.",
+  "matches": [
+    "https://*.devpost.com/*"
+  ],
+  "excludeMatches": [
+    "https://devpost.com/*",
+    "https://www.devpost.com/*",
+    "https://secure.devpost.com/*",
+    "https://info.devpost.com/*",
+    "https://help.devpost.com/*",
+    "https://assets.devpost.com/*"
+  ],
+  "styles": [
+    "material-assets.css",
+    "theme.css"
+  ],
+  "styleOrigin": "author",
+  "scripts": [
+    "bestiary-data.js",
+    "scramble-font.js",
+    "stage-images.js",
+    "tag-table.js",
+    "method-rules.js",
+    "ritual.js",
+    "visit-state.js",
+    "symbols.js",
+    "dispatch.js",
+    "banner.js",
+    "bestiary.js",
+    "death-screen.js",
+    "start.js"
+  ],
+  "survey": {
+    "url": "https://kiroween.devpost.com/",
+    "date": "2026-11-29",
+    "state": "logged out Overview tab, light, 1280 and 375 px (also codegeist2026 and robocall; Resources and Rules checked on kiroween and robocall)"
+  },
+  "anchors": [
+    {
+      "name": "hackathon banner",
+      "selector": "#challenge-header",
+      "tier": "contract",
+      "min": 1,
+      "note": "Hand-written id on Overview, Resources and Rules of all three surveyed hackathons. It also holds the tab bar, so never cover it whole."
+    },
+    {
+      "name": "hackathon banner logo row",
+      "selector": "#challenge-header #logo-container",
+      "tier": "contract",
+      "min": 1,
+      "note": "Hand-written id inside the banner, above the tab bar. The demon image is positioned from this row."
+    },
+    {
+      "name": "hackathon banner heading",
+      "selector": "#challenge-header h1.header-image",
+      "tier": "structural",
+      "min": 1,
+      "note": "The h1 that holds the hackathon logo link. Class name is readable and hand-written."
+    },
+    {
+      "name": "hackathon banner image",
+      "selector": "#challenge-header h1.header-image img",
+      "tier": "semantic",
+      "min": 1,
+      "note": "Foreground logo or banner art hosted by the page. Covered visually, never removed."
+    },
+    {
+      "name": "hackathon tab bar",
+      "selector": "#challenge-navigation",
+      "tier": "contract",
+      "min": 1,
+      "note": "Hand-written id, child of the banner. Stays outside the scrambled region."
+    },
+    {
+      "name": "hackathon active tab",
+      "selector": "#challenge-navigation li.active",
+      "tier": "structural",
+      "min": 1,
+      "note": "Active tab marker (the page's own class)."
+    },
+    {
+      "name": "hackathon tab links",
+      "selector": "#challenge-navigation li a",
+      "tier": "semantic",
+      "min": 1,
+      "note": "Tab links inside the navigation list. Recoloured for contrast only."
+    },
+    {
+      "name": "hackathon content container",
+      "selector": "#container",
+      "tier": "contract",
+      "min": 1,
+      "note": "Hand-written id on the content wrapper of Overview, Resources and Rules."
+    },
+    {
+      "name": "hackathon main column",
+      "selector": "#main",
+      "tier": "contract",
+      "min": 0,
+      "note": "Content region of Resources and Rules only, so min is 0 for the Overview."
+    },
+    {
+      "name": "hackathon introduction",
+      "selector": "#introduction",
+      "tier": "contract",
+      "min": 0,
+      "note": "Overview only. A child of body (a sibling before #container on the live pages), holds the hero text and the information sidebar."
+    },
+    {
+      "name": "hackathon description",
+      "selector": "#challenge-description",
+      "tier": "contract",
+      "min": 0,
+      "note": "Overview only."
+    },
+    {
+      "name": "hackathon information sidebar",
+      "selector": "#challenge-information",
+      "tier": "contract",
+      "min": 0,
+      "note": "Overview only. Absent on a hackathon with no tags and no sidebar block."
+    },
+    {
+      "name": "hackathon first tag",
+      "selector": "#challenge-information .theme-label",
+      "tier": "structural",
+      "min": 0,
+      "note": "The first match in document order is the First_Tag. Overview only, 0 on a hackathon with no tags. Always scoped to the sidebar because the class also occurs on the home page."
+    },
+    {
+      "name": "hackathon paragraphs",
+      "selector": "#container p",
+      "tier": "semantic",
+      "min": 0,
+      "note": "Candidate Ritual_Paragraphs. 0 on the Resources tab of a hackathon with an empty tab (robocall)."
+    },
+    {
+      "name": "hackathon date tag",
+      "selector": ":is(#container, #introduction) p#date-info-tag",
+      "tier": "contract",
+      "min": 0,
+      "note": "Hand-written id on the deadline label. A p that must not carry a Symbol. Overview only."
+    },
+    {
+      "name": "hackathon overview route",
+      "selector": "body.controller-challenges.action-show",
+      "tier": "contract",
+      "min": 0,
+      "note": "Rails route classes on body. Identifies the Overview. 0 on the other tabs."
+    },
+    {
+      "name": "hackathon resources route",
+      "selector": "body.controller-pages.action-resources",
+      "tier": "contract",
+      "min": 0,
+      "note": "Rails route classes on body. Identifies the Resources tab. 0 on the other tabs."
+    },
+    {
+      "name": "hackathon rules route",
+      "selector": "body.controller-pages.action-rules",
+      "tier": "contract",
+      "min": 0,
+      "note": "Rails route classes on body. Identifies the Rules tab. 0 on the other tabs."
+    },
+    {
+      "name": "hackathon top bar",
+      "selector": "#global-nav",
+      "tier": "contract",
+      "min": 1,
+      "note": "Hand-written id on the header that holds the top bar and its dropdowns. Outside the scrambled region."
+    },
+    {
+      "name": "hackathon top bar dropdowns",
+      "selector": "#global-nav .dropdown.main-menu-dropdown",
+      "tier": "structural",
+      "min": 3,
+      "note": "Three opaque white panels (join, host, resources), hidden until opened. Recoloured for the dark theme."
+    },
+    {
+      "name": "hackathon footer",
+      "selector": "#devpost-footer",
+      "tier": "contract",
+      "min": 1,
+      "note": "Hand-written id on the footer. Outside the scrambled region."
+    },
+    {
+      "name": "hackathon help button container",
+      "selector": "#beacon-container",
+      "tier": "fragile",
+      "min": 0,
+      "note": "Help Scout Beacon host, third-party id created by vendor script after load, so min is 0. The vendor can rename it. Used only to learn when the launcher exists."
+    },
+    {
+      "name": "hackathon help button frame",
+      "selector": ".BeaconFabButtonFrame",
+      "tier": "fragile",
+      "min": 0,
+      "note": "Help Scout Beacon launcher, a third-party class with no id or attribute on the fixed 60 x 60 element. Created after load, so min is 0, and the Bestiary button needs a fallback position."
+    },
+    {
+      "name": "hackathon page root",
+      "selector": "html:has(#challenge-header)",
+      "tier": "structural",
+      "min": 1,
+      "note": "The html element of a page with the banner. Carries the dark canvas colour and scrollbar colours."
+    },
+    {
+      "name": "hackathon content elements",
+      "selector": ":is(#container, #introduction) :is(div, section, article, aside, header, ul, ol, li, table, tr, td, th, p, dl, dt, dd, form, fieldset, h1, h2, h3, h4, h5, h6, strong, b, label, span, small, em, i)",
+      "tier": "semantic",
+      "min": 1,
+      "note": "Element names inside the content wrapper and the hero. Made transparent or recoloured so the surface carries them."
+    },
+    {
+      "name": "hackathon content links",
+      "selector": ":is(#container, #introduction) a",
+      "tier": "semantic",
+      "min": 0,
+      "note": "Links in the content wrapper. 0 on the Resources tab of a hackathon with an empty tab."
+    },
+    {
+      "name": "hackathon content buttons",
+      "selector": ":is(#container, #introduction) a.button",
+      "tier": "structural",
+      "min": 0,
+      "note": "The page's own button class (white on blue, 4.50:1). Overview only on the surveyed hackathons."
+    },
+    {
+      "name": "hackathon form fields",
+      "selector": "#container :is(input, select, textarea), #global-nav :is(input, select, textarea)",
+      "tier": "semantic",
+      "min": 0,
+      "note": "Form fields. None exist on the logged out Overview, so min is 0; they appear in the top bar search and on some tabs."
+    },
+    {
+      "name": "hackathon content buttons (button element)",
+      "selector": "#container button",
+      "tier": "semantic",
+      "min": 0,
+      "note": "Button elements in the content wrapper. Not seen logged out, so min is 0."
+    },
+    {
+      "name": "hackathon top bar items",
+      "selector": "#global-nav :is(div, nav, section, ul, li, a, i, span)",
+      "tier": "semantic",
+      "min": 1,
+      "note": "Element names inside the top bar, made transparent so the bar material carries them."
+    },
+    {
+      "name": "hackathon top bar links",
+      "selector": "#global-nav a",
+      "tier": "semantic",
+      "min": 1,
+      "note": "Top bar and dropdown links, recoloured for contrast."
+    },
+    {
+      "name": "hackathon top bar dropdown items",
+      "selector": "#global-nav .dropdown.main-menu-dropdown :is(p, h5, h6, i, span, li, a)",
+      "tier": "structural",
+      "min": 3,
+      "note": "Items inside the three dropdown panels. min counts the elements inside, at least one per panel."
+    },
+    {
+      "name": "hackathon tab bar items",
+      "selector": "#challenge-navigation :is(div, section, ul, li, span)",
+      "tier": "semantic",
+      "min": 1,
+      "note": "Element names inside the tab bar, made transparent so the plate carries them."
+    },
+    {
+      "name": "hackathon reading panels",
+      "selector": "#main, #introduction, #challenge-description",
+      "tier": "contract",
+      "min": 1,
+      "note": "Hand-written ids of the reading panels. Each is optional on a given tab, but at least one exists on every tab, so min is 1."
+    },
+    {
+      "name": "hackathon footer items",
+      "selector": "#devpost-footer :is(div, section, ul, li, h4, p, span, i, a)",
+      "tier": "semantic",
+      "min": 1,
+      "note": "Element names inside the footer, recoloured for contrast."
+    },
+    {
+      "name": "hackathon hero text",
+      "selector": "#introduction :is(h1, h3, h6)",
+      "tier": "semantic",
+      "min": 0,
+      "note": "Title, tagline and eligibility heading in the hero. Overview only."
+    },
+    {
+      "name": "hackathon sidebar host label",
+      "selector": "#challenge-information .host-label",
+      "tier": "structural",
+      "min": 0,
+      "note": "The page's white organiser pill. Overview only, absent without an organiser."
+    },
+    {
+      "name": "hackathon sidebar calendar button",
+      "selector": "#challenge-information .add-to-cal-button",
+      "tier": "structural",
+      "min": 0,
+      "note": "Add-to-calendar button and its hidden .calendars menu. Overview only."
+    },
+    {
+      "name": "hackathon sidebar table",
+      "selector": "#challenge-information table",
+      "tier": "semantic",
+      "min": 0,
+      "note": "The location and prize table, white on the page. Overview only."
+    },
+    {
+      "name": "hackathon section headings",
+      "selector": "#main h3.section-title-left",
+      "tier": "structural",
+      "min": 0,
+      "note": "Riveted steel label for a reading-panel section heading, on the page's own class. Absent on tabs with no sections (the surveyed Overview)."
+    },
+    {
+      "name": "hackathon section heading rule",
+      "selector": "#main .section-title-line",
+      "tier": "structural",
+      "min": 0,
+      "note": "The white rule next to h3.section-title-left, on the page's own class. Same scope as the heading above."
+    },
+    {
+      "name": "hackathon sub-subheading",
+      "selector": "#main h4.h2-title",
+      "tier": "structural",
+      "min": 0,
+      "note": "Gold etched-rule treatment for a lighter-weight reading-panel heading, on the page's own class. Resources and Rules only on the surveyed hackathons."
+    },
+    {
+      "name": "hackathon sticky registration bar",
+      "selector": "#register-bar",
+      "tier": "contract",
+      "min": 0,
+      "note": "Hand-written id, child of body, hidden until the page scrolls past the hero. Steel plate with corner screws, matching the sidebar treatment."
+    },
+    {
+      "name": "hackathon sticky bar items",
+      "selector": "#register-bar :is(div, span, h3, p, section)",
+      "tier": "semantic",
+      "min": 0,
+      "note": "Element names inside the sticky bar, made transparent so the plate carries them."
+    },
+    {
+      "name": "hackathon sticky bar join button",
+      "selector": "#register-bar a.button",
+      "tier": "structural",
+      "min": 0,
+      "note": "The page's own button class inside the sticky bar."
+    }
+  ]
+}

@@ -12,6 +12,7 @@
     "generate:devto-images": "node scripts/generate-jumpscare-images.mjs",
     "generate:devpost-images": "node scripts/generate-devpost-images.mjs",
     "generate:devpost-materials": "node scripts/generate-devpost-materials.mjs",
+    "generate:devpost-bestiary-data": "node scripts/generate-devpost-bestiary-data.mjs",
     "generate:devpost-banner": "node scripts/generate-devpost-banner.mjs",
     "generate:devpost-fonts": "node scripts/generate-devpost-fonts.mjs",
     "new:site": "node scripts/new-site.mjs",

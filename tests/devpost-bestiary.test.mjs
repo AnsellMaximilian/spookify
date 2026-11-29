@@ -7,7 +7,7 @@ import { Script } from 'node:vm';
 // timing, constructed stylesheets) cannot run here. A minimal DOM stub covers the logic:
 // focus trap, key handling, aria state, live region text, placement and abort cleanup.
 const dir = new URL('../src/sites/devpost/', import.meta.url);
-const parts = await Promise.all(['demon-images.js', 'bestiary-fonts.js', 'lore.js', 'coffin-assignment.js', 'bestiary.js'].map((name) => readFile(new URL(name, dir), 'utf8')));
+const parts = await Promise.all(['demon-images.js', 'bestiary-fonts.js', 'bestiary-data.js', 'coffin-assignment.js', 'bestiary.js'].map((name) => readFile(new URL(name, dir), 'utf8')));
 const source = parts.join('\n') + '\nglobalThis.exported = { startSite, computeBestiaryPlacement, DEMON_LORE, BESTIARY_FALLBACK_OFFSET, BESTIARY_GAP };';
 
 class FakeClassList {
@@ -43,9 +43,10 @@ class FakeElement {
   }
   contains(other) { for (let node = other; node; node = node.parentNode) if (node === this) return true; return false; }
   get isConnected() { for (let node = this; node; node = node.parentNode) if (node === this.root.stage) return true; return false; }
-  querySelectorAll(tag) {
+  querySelectorAll(selector) {
+    const tags = selector.split(',').map((item) => item.trim());
     const found = [];
-    const visit = (el) => { for (const kid of el.children) { if (kid.tagName === tag) found.push(kid); visit(kid); } };
+    const visit = (el) => { for (const kid of el.children) { if (tags.includes(kid.tagName)) found.push(kid); visit(kid); } };
     visit(this);
     return found;
   }

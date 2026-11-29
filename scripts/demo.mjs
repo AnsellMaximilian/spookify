@@ -19,7 +19,7 @@ const files = new Map([
 const themeFile = /^\/(themes\/[a-z][a-z0-9-]*\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.css)$/;
 // Site fixtures (src/sites/<id>/fixtures/*.html) are served so browser tests can run a package against
 // its reduced page skeleton. They carry inline styles and data: images, so they get a looser CSP than the
-// demo page. Scripts stay limited to this origin.
+// demo page (data: images and data: fonts, because the live Devpost pages send no CSP). Scripts stay limited to this origin.
 const siteFixture = /^\/fixtures\/([a-z][a-z0-9-]*)\/([a-z0-9-]+\.html)$/;
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, 'http://127.0.0.1');
@@ -38,7 +38,7 @@ const server = createServer(async (request, response) => {
       'Content-Type': file[1],
       'Cache-Control': 'no-store',
       'Content-Security-Policy': fixture
-        ? "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'"
+        ? "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; base-uri 'none'"
         : "default-src 'self'; script-src 'self'; style-src 'self'; base-uri 'none'",
     }).end(bytes);
   } catch {

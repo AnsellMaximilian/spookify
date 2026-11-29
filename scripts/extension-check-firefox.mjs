@@ -44,6 +44,8 @@ const DRIVER = `// temporary: test driver for scripts/extension-check-firefox.mj
       const catalog = await fetch('catalog.json').then((response) => response.json());
       if (command.action === 'apply') await SpookifyPlatform.apply(catalog.find((entry) => entry.id === command.id || (command.id === 'generic' && entry.kind === 'generic')));
       else if (command.action === 'fallback') await browser.scripting.executeScript({ target: { tabId: tab.id }, files: ['platform/ff-fallback-probe.js'] });
+      else if (command.action === 'fallback-hackathon') await browser.scripting.executeScript({ target: { tabId: tab.id }, files: ['platform/ff-hackathon-fallback-probe.js'] });
+      else if (command.action === 'fallback-hackathon-remove') await browser.scripting.executeScript({ target: { tabId: tab.id }, func: () => { globalThis.ffHackathonFallbackProbe.remove(); } });
       else if (command.action === 'fallback-remove') await browser.scripting.executeScript({ target: { tabId: tab.id }, func: () => { globalThis.ffFallbackProbe.remove(); } });
       else await SpookifyPlatform.clear();
       result = { ok: true };
@@ -76,6 +78,7 @@ try {
   // devpost route class so theme.css applies; fixture-only roles give the probes a name from content), and the
   // command channel for the background driver.
   const feed = await readFile(join(projectRoot, 'src/sites/devpost/fixtures/home-feed-with-hackathons.html'), 'utf8');
+  const hackathonPage = await readFile(join(projectRoot, 'src/sites/devpost-hackathon/fixtures/overview-tab.html'), 'utf8');
   const commands = [];
   let waitingDriver = null;
   let waitingResult = null;
@@ -96,7 +99,7 @@ try {
       return;
     }
     response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    response.end(request.url.startsWith('/probe') ? PROBE : feed);
+    response.end(request.url.startsWith('/probe') ? PROBE : request.url.startsWith('/fixtures/devpost-hackathon/') ? hackathonPage : feed);
   }).listen(0, '127.0.0.1');
   await new Promise((resolve) => server.once('listening', resolve));
   const origin = 'http://127.0.0.1:' + server.address().port;
@@ -122,6 +125,11 @@ try {
     + assignmentSource
     + '\nconst css = buildAssignmentCss(DEMON_IMAGES, pickRegionKinds(Math.random, DEMON_IMAGES.length, ASSIGNMENT_REGIONS.length));\n'
     + 'globalThis.ffFallbackProbe = adoptInPageRealm(css);\n})();\n');
+  // The shipped symbols.js, run as a content script with its page-realm fallback forced (Firefox before 153).
+  const symbolsSource = await readFile(join(projectRoot, 'src/sites/devpost-hackathon/symbols.js'), 'utf8');
+  await writeFile(join(root, 'src/platform/ff-hackathon-fallback-probe.js'), '// temporary: hackathon fallback probe for scripts/extension-check-firefox.mjs\n(() => {\n'
+    + symbolsSource
+    + '\nglobalThis.ffHackathonFallbackProbe = adoptInPageRealm(buildSymbolCss([{ path: "#container #challenge-description p", symbolKind: 0, confirmed: false }]));\n})();\n');
   const policyPath = join(root, 'config/permissions.json');
   const policy = JSON.parse(await readFile(policyPath, 'utf8'));
   policy.hosts = { 'http://127.0.0.1/*': { reason: 'Temporary check only.', docs: ['https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/manifest.json/host_permissions'] } };
@@ -131,6 +139,11 @@ try {
   const devpost = JSON.parse(await readFile(devpostJson, 'utf8'));
   devpost.matches = [...devpost.matches, 'http://127.0.0.1/fixtures/devpost/*', 'http://127.0.0.1/probe'];
   await writeFile(devpostJson, JSON.stringify(devpost));
+  // The hackathon package widened to the loopback fixture URL (its real match is https://*.devpost.com/*).
+  const hackathonJson = join(root, 'src/sites/devpost-hackathon/site.json');
+  const hackathon = JSON.parse(await readFile(hackathonJson, 'utf8'));
+  hackathon.matches = [...hackathon.matches, 'http://127.0.0.1/fixtures/devpost-hackathon/*'];
+  await writeFile(hackathonJson, JSON.stringify(hackathon));
   await writeOutputs(root, await buildOutputs(root));
 
   await mkdir(profile, { recursive: true });
@@ -238,6 +251,51 @@ try {
   await run(feedUrl, 'fallback-remove');
   assert.equal(await evaluate(feedTab, `return document.adoptedStyleSheets.length;`), 0, 'fallback remove must restore the page');
 
+  // 1c. The hackathon package through the real Firefox adapter: scramble data: font, Symbols after an in-page tab
+  // change, tab bar, replace, clear, and the forced page-realm fallback of symbols.js.
+  const hackUrl = origin + '/fixtures/devpost-hackathon/overview-tab.html';
+  const hackTab = await newTab(hackUrl);
+  const hackProbe = `const marked = [...document.querySelectorAll('#container p')].filter((p) => !['none', 'normal'].includes(getComputedStyle(p, '::before').content)).length;
+    return { layer: document.querySelectorAll('spookify-layer').length, sheets: document.adoptedStyleSheets.length, family: getComputedStyle(document.querySelector('#challenge-description p')).fontFamily, marked, key: sessionStorage.getItem('spookify:devpost-hackathon:visit:v1') !== null, fonts: [...document.fonts].filter((face) => face.family.includes('Spookify Scramble')).map((face) => face.status) };`;
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 700));
+  await run(hackUrl, 'apply', 'devpost-hackathon');
+  let hack = await evaluate(hackTab, hackProbe);
+  console.log('Firefox ' + browserVersion + ' devpost-hackathon apply:', JSON.stringify(hack));
+  assert.equal(hack.layer, 1, 'hackathon must mount its stage');
+  assert.match(hack.family, /Spookify Scramble/, 'the scramble sheet must reach the page from the content script');
+  assert.ok(hack.fonts.length > 0, 'the scramble @font-face must be registered with the page');
+  assert.equal(hack.marked, 0, 'a fixture path is not a Content_Tab, so no Symbols yet');
+  await evaluate(hackTab, `history.replaceState(null, '', '/'); document.querySelector('#container').append(document.createComment('tab change')); return true;`);
+  await settle();
+  hack = await evaluate(hackTab, hackProbe);
+  assert.ok(hack.marked > 0, 'Symbols must appear within a second of an in-page tab change: ' + JSON.stringify(hack));
+  await evaluate(hackTab, `history.replaceState(null, '', '/fixtures/devpost-hackathon/overview-tab.html'); document.querySelector('#container').append(document.createComment('tab change')); return true;`);
+  await settle();
+  assert.equal((await evaluate(hackTab, hackProbe)).marked, 0, 'Symbols must go when the tab is not a Content_Tab');
+  await evaluate(hackTab, `document.querySelector('spookify-layer').shadowRoot.querySelector('.bestiary-button').click(); return true;`);
+  assert.equal(await evaluate(hackTab, `return document.querySelector('spookify-layer').shadowRoot.querySelectorAll('[role="dialog"]').length;`), 1, 'the hackathon bestiary dialog must open');
+  await send('input.performActions', { context: hackTab, actions: [{ type: 'key', id: 'kb', actions: [{ type: 'keyDown', value: '\uE00C' }, { type: 'keyUp', value: '\uE00C' }] }] });
+  assert.equal(await evaluate(hackTab, `return document.querySelector('spookify-layer').shadowRoot.querySelectorAll('[role="dialog"]').length;`), 0, 'Escape must close the hackathon bestiary');
+  await run(hackUrl, 'apply', 'devpost-hackathon');
+  assert.equal((await evaluate(hackTab, hackProbe)).layer, 1, 'applying twice must keep one stage');
+  await run(hackUrl, 'apply', 'generic');
+  hack = await evaluate(hackTab, hackProbe);
+  assert.deepEqual([hack.layer, hack.sheets], [0, 0], 'switching to generic must remove the hackathon stage and sheets');
+  assert.doesNotMatch(hack.family, /Spookify Scramble/, 'replacing must remove the scramble font rule');
+  await run(hackUrl, 'apply', 'devpost-hackathon');
+  await run(hackUrl, 'clear');
+  hack = await evaluate(hackTab, hackProbe);
+  assert.deepEqual([hack.layer, hack.sheets, hack.marked], [0, 0, 0], 'clearing must restore the page');
+  assert.doesNotMatch(hack.family, /Spookify Scramble/);
+  assert.equal(hack.key, true, 'the Visit key survives a popup clear (recorded gap)');
+  await run(hackUrl, 'fallback-hackathon');
+  const hackFallback = await evaluate(hackTab, `return { sheets: document.adoptedStyleSheets.length, content: getComputedStyle(document.querySelector('#challenge-description p'), '::before').content.slice(0, 12) };`);
+  console.log('Firefox ' + browserVersion + ' devpost-hackathon page-realm fallback:', JSON.stringify(hackFallback));
+  assert.equal(hackFallback.sheets, 1);
+  assert.notEqual(hackFallback.content, 'none', 'fallback Symbol sheet must reach page paragraphs');
+  await run(hackUrl, 'fallback-hackathon-remove');
+  assert.equal(await evaluate(hackTab, `return document.adoptedStyleSheets.length;`), 0, 'fallback remove must restore the page');
+
   // 2. Accessibility tree: generated content with and without an alt text, then the shipped devpost rules.
   await run(probeUrl, 'apply', 'devpost');
   const painted = await evaluate(probeTab, `return [getComputedStyle(document.querySelector('#homepage-header'), '::after').content, getComputedStyle(document.querySelector('.tile-anchor'), '::before').content];`);
@@ -259,7 +317,7 @@ try {
   await run(probeUrl, 'clear');
   commands.push({ done: true });
   if (waitingDriver) { const reply = waitingDriver; waitingDriver = null; reply(commands.shift()); }
-  console.log('Firefox extension check passed in Firefox ' + browserVersion + ' (temporary add-on, real adapter, devpost demons via adoptedStyleSheets from the content script, bestiary, clear, switching, generated-content accessibility).');
+  console.log('Firefox extension check passed in Firefox ' + browserVersion + ' (temporary add-on, real adapter, devpost demons via adoptedStyleSheets from the content script, bestiary, clear, switching, devpost-hackathon scramble font, Symbols on tab change, replace, clear and forced fallback, generated-content accessibility).');
 } finally {
   try { socket?.close(); } catch { /* closing */ }
   firefox?.kill();
