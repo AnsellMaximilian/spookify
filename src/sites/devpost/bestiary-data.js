@@ -1,6 +1,6 @@
 // GENERATED, do not edit, run `node scripts/generate-devpost-bestiary-data.mjs`.
 // Shared Devpost Bestiary data: source assets/devpost/bestiary-source.mjs plus METHOD_RULES and TAG_TABLE
-// from src/sites/devpost-hackathon/. Concatenated into the package scope: plain declarations, no
+// from assets/devpost/legacy-ritual-rules.mjs. Concatenated into the package scope: plain declarations, no
 // import/export, no extension APIs. Riddles name tabs only; no hackathon's Ritual_Sequence appears here.
 
 const DEMON_LORE = Object.freeze([

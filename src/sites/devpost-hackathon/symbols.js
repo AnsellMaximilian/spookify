@@ -1,6 +1,6 @@
-// Ritual Symbols and placement (task 7.1). Scripts are concatenated into one scope: plain
-// declarations only, no import/export, no extension APIs. Needs requiredTabForStep (method-rules.js)
-// and detectContentTab (visit-state.js), so list those files before this one in site.json.
+// Ritual Symbols and placement. Scripts are concatenated into one scope: plain declarations only, no
+// import/export, no extension APIs. Needs detectContentTab (visit-state.js), so list that file before this one
+// in site.json. Symbols live on the Overview tab only.
 //
 // Mechanism (same as the home page coffins): Symbols are `::before` generated content on real <p>
 // elements, selected by a structural path from #container and delivered in a page-level constructed
@@ -10,9 +10,8 @@
 const SYMBOL_KIND_COUNT = 3;
 const SYMBOL_MAX_SYMBOLS = 60; // Requirement 6.7
 const SYMBOL_MAX_SAMPLED = 200; // Requirement 6.7, DOM elements examined per scan
-const SYMBOL_NOISE_PER_TAB = 6; // decoys per tab, taken from what is left of the 60
+const SYMBOL_PLACED = 9; // paragraphs that carry a Symbol: three of each seal when the page has that many
 const SYMBOL_SIZE_PX = 28; // Requirement 6.3, at least 24
-const SYMBOL_TABS = Object.freeze(['overview', 'resources', 'rules']);
 const SYMBOL_CONTAINER = '#container';
 const SYMBOL_RESCAN_MS = 250; // Requirement 17.3, re-placement within 1 s
 const SYMBOL_MAX_PATH_DEPTH = 32;
@@ -31,11 +30,14 @@ const SYMBOL_PALETTE = Object.freeze([
   Object.freeze({ red: '#4a0709', ring: 'double' }), // C: black-red, crescent, double ring
 ]);
 
-// Pure. Returns the SVG text of one Symbol. kind 0..2, confirmed boolean.
-function symbolSvg(kind, confirmed) {
+// Pure. Returns the SVG text of one Symbol. kind 0..2. state: false or 'plain' (as placed), true or 'confirmed'
+// (a check mark), 'wrong' (a red cross). The state is a shape, so it does not rest on colour alone.
+function symbolSvg(kind, state) {
+  const wrong = state === 'wrong';
+  const confirmed = state === true || state === 'confirmed';
   const k = Number.isInteger(kind) && kind >= 0 && kind < SYMBOL_KIND_COUNT ? kind : 0;
   const red = SYMBOL_PALETTE[k].red;
-  const ringWidth = confirmed ? 4 : 2.5;
+  const ringWidth = confirmed || wrong ? 4 : 2.5;
   let ring = '<circle cx="16" cy="16" r="14" fill="#efe4d0" stroke="#1a0507" stroke-width="' + ringWidth + '"/>';
   if (k === 1) {
     ring = '<circle cx="16" cy="16" r="14" fill="#efe4d0" stroke="#1a0507" stroke-width="' + ringWidth
@@ -56,12 +58,16 @@ function symbolSvg(kind, confirmed) {
     ? '<path d="M9 17.5 14 22.5 24 10.5" fill="none" stroke="#1a0507" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'
       + '<path d="M9 17.5 14 22.5 24 10.5" fill="none" stroke="#efe4d0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'
     : '';
-  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">' + ring + center + check + '</svg>';
+  const cross = wrong
+    ? '<path d="M7 7 25 25M25 7 7 25" fill="none" stroke="#1a0507" stroke-width="6" stroke-linecap="round"/>'
+      + '<path d="M7 7 25 25M25 7 7 25" fill="none" stroke="#e0242c" stroke-width="3.2" stroke-linecap="round"/>'
+    : '';
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">' + ring + center + check + cross + '</svg>';
 }
 
 // Pure. A data: URL for CSS url("..."). encodeURIComponent leaves no double quote or backslash.
-function symbolDataUrl(kind, confirmed) {
-  return 'data:image/svg+xml,' + encodeURIComponent(symbolSvg(kind, confirmed));
+function symbolDataUrl(kind, state) {
+  return 'data:image/svg+xml,' + encodeURIComponent(symbolSvg(kind, state));
 }
 
 // Pure. Small seeded generator (mulberry32). Returns a function giving values in [0, 1).
@@ -91,103 +97,85 @@ function symbolCount(value) {
   const n = Number(value);
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
 }
-
-// Pure. How many candidates to sample per tab: at most SYMBOL_MAX_SAMPLED in total, with one
-// reserved for every tab that has any, so a long tab cannot starve a required tab (Requirement 11.6).
-function symbolSampleCounts(counts) {
-  const sampled = {};
-  let remaining = SYMBOL_MAX_SAMPLED;
-  for (const tab of SYMBOL_TABS) {
-    const reserve = counts[tab] > 0 ? 1 : 0;
-    sampled[tab] = reserve;
-    remaining -= reserve;
+// Pure. paragraphs: the number of eligible paragraphs (or the list). rng: a seed number or a function returning
+// [0, 1). Returns { placements, sampled } where placements is a list of { index, symbolKind } sorted by index.
+// index is a position in the eligible paragraph list. At most SYMBOL_MAX_SAMPLED paragraphs are examined and
+// SYMBOL_PLACED carry a Symbol, chosen without repeats, and the seals are dealt out 0, 1, 2, 0, 1, 2 ... over
+// them in a shuffled order, so every seal appears whenever there are three paragraphs (the cycle can always be
+// clicked) and no paragraph is used twice. Fewer than three paragraphs place nothing: the page is unsolvable.
+// The same seed and count always give the same placement, so a reload shows the same paragraphs.
+function selectRitualParagraphs(paragraphs, rng) {
+  const sampled = Math.min(symbolCount(paragraphs), SYMBOL_MAX_SAMPLED);
+  if (sampled < SYMBOL_KIND_COUNT) return { placements: [], sampled };
+  const next = typeof rng === 'function' ? rng : makeSymbolRng(rng);
+  const pick = (limit) => Math.min(limit - 1, Math.max(0, Math.floor(next() * limit)));
+  const placed = Math.min(sampled, SYMBOL_PLACED, SYMBOL_MAX_SYMBOLS);
+  const pool = [];
+  for (let i = 0; i < sampled; i += 1) pool.push(i);
+  const chosen = [];
+  for (let n = 0; n < placed; n += 1) chosen.push(pool.splice(pick(pool.length), 1)[0]);
+  chosen.sort((x, y) => x - y);
+  const kinds = [];
+  for (let n = 0; n < placed; n += 1) kinds.push(n % SYMBOL_KIND_COUNT);
+  for (let n = kinds.length - 1; n > 0; n -= 1) {
+    const at = pick(n + 1);
+    [kinds[n], kinds[at]] = [kinds[at], kinds[n]];
   }
-  for (const tab of SYMBOL_TABS) {
-    const extra = Math.max(0, Math.min(counts[tab] - sampled[tab], remaining));
-    sampled[tab] += extra;
-    remaining -= extra;
-  }
-  return sampled;
+  return { placements: chosen.map((index, n) => ({ index, symbolKind: kinds[n] })), sampled };
 }
-
-// Pure. paragraphsByTab: { overview, resources, rules }, each an array of candidate refs (or a count).
-// sequence: three Symbol_Kinds. demonKind: a Demon_Kind. rng: a seed number (each tab gets its own
-// stream, so a tab's placement does not depend on other tabs' content) or a function returning [0, 1).
-// Returns { placements, sampled } where placements is a list of
-// { tab, index, symbolKind, step } sorted by tab then index. index is a position in that tab's candidate
-// list; step is 0..2 for the paragraph that satisfies that step, null for a decoy.
-// Guarantees: at most 200 sampled, at most 60 placements, no paragraph used twice, and one correct
-// paragraph per step on the step's required tab when that tab has a candidate (Requirement 11.6).
-function selectRitualParagraphs(paragraphsByTab, sequence, demonKind, rng) {
-  const empty = { placements: [], sampled: 0 };
-  if (!paragraphsByTab || !Array.isArray(sequence) || sequence.length !== 3) return empty;
-  for (let step = 0; step < 3; step += 1) {
-    if (!Number.isInteger(sequence[step]) || sequence[step] < 0 || sequence[step] >= SYMBOL_KIND_COUNT) return empty;
-    if (requiredTabForStep(demonKind, step) === null) return empty;
-  }
-  const counts = {};
-  for (const tab of SYMBOL_TABS) counts[tab] = symbolCount(paragraphsByTab[tab]);
-  const sampledByTab = symbolSampleCounts(counts);
-  const streams = {};
-  const sharedRng = typeof rng === 'function' ? rng : null;
-  for (const tab of SYMBOL_TABS) {
-    streams[tab] = sharedRng || makeSymbolRng(((Number(rng) >>> 0) ^ symbolLabelHash(tab)) >>> 0);
-  }
-  const pool = {};
-  for (const tab of SYMBOL_TABS) {
-    pool[tab] = [];
-    for (let i = 0; i < sampledByTab[tab]; i += 1) pool[tab].push(i);
-  }
-  const take = (tab) => {
-    const list = pool[tab];
-    if (!list.length) return -1;
-    const at = Math.min(list.length - 1, Math.max(0, Math.floor(streams[tab]() * list.length)));
-    return list.splice(at, 1)[0];
-  };
-  const placements = [];
-  for (let step = 0; step < 3; step += 1) {
-    const tab = requiredTabForStep(demonKind, step);
-    const index = take(tab);
-    if (index >= 0 && placements.length < SYMBOL_MAX_SYMBOLS) {
-      placements.push({ tab, index, symbolKind: sequence[step], step });
-    }
-  }
-  for (const tab of SYMBOL_TABS) {
-    for (let n = 0; n < SYMBOL_NOISE_PER_TAB && placements.length < SYMBOL_MAX_SYMBOLS; n += 1) {
-      const index = take(tab);
-      if (index < 0) break;
-      const kind = Math.min(SYMBOL_KIND_COUNT - 1, Math.floor(streams[tab]() * SYMBOL_KIND_COUNT));
-      placements.push({ tab, index, symbolKind: kind, step: null });
-    }
-  }
-  placements.sort((a, b) => (SYMBOL_TABS.indexOf(a.tab) - SYMBOL_TABS.indexOf(b.tab)) || (a.index - b.index));
-  return { placements, sampled: SYMBOL_TABS.reduce((sum, tab) => sum + sampledByTab[tab], 0) };
-}
-
 // Pure. items: [{ path, symbolKind, confirmed }] where path is a selector for a <p>. Returns CSS text.
-// Grouped by kind and state so each data: URL appears once.
+// Grouped by kind and state so each data: URL appears once. A confirmed paragraph (clicked correctly, still in the
+// current run) also gets a gold wash and edge, so the player can see it is used. Box shadow and background only:
+// no box changes size.
 function buildSymbolCss(items) {
   if (!Array.isArray(items) || !items.length) return '';
   const groups = new Map();
   const all = [];
   for (const item of items) {
     if (!item || typeof item.path !== 'string' || !item.path) continue;
-    const key = (item.symbolKind | 0) + (item.confirmed ? 'c' : 'u');
-    if (!groups.has(key)) groups.set(key, { kind: item.symbolKind | 0, confirmed: Boolean(item.confirmed), paths: [] });
+    const state = item.wrong ? 'wrong' : item.confirmed ? 'confirmed' : 'plain';
+    const key = (item.symbolKind | 0) + state;
+    if (!groups.has(key)) groups.set(key, { kind: item.symbolKind | 0, state, paths: [] });
     groups.get(key).paths.push(item.path);
     all.push(item.path);
   }
   if (!all.length) return '';
   const before = (paths) => paths.map((path) => path + '::before').join(',\n');
+  const marked = items.filter((item) => item && typeof item.path === 'string' && item.path && item.confirmed).map((item) => item.path);
+  const spent = items.filter((item) => item && typeof item.path === 'string' && item.path && item.wrong && !item.confirmed).map((item) => item.path);
   let css = all.join(',\n') + ' { cursor: pointer; }\n';
+  if (spent.length) {
+    css += spent.join(',\n') + ' { cursor: default; background-color: rgba(200, 16, 26, 0.2); border-radius: 3px; '
+      + 'text-decoration: line-through; text-decoration-color: #e0242c; text-decoration-thickness: 2px; '
+      + 'box-shadow: inset 6px 0 0 #c8101a, 0 0 0 2px rgba(224, 36, 44, 0.6), 0 0 18px rgba(200, 16, 26, 0.4); }\n';
+    const freshWrong = items.filter((item) => item && typeof item.path === 'string' && item.path && item.wrong && item.fresh).map((item) => item.path);
+    if (freshWrong.length) {
+      css += '@media (prefers-reduced-motion: no-preference) {\n' + freshWrong.join(',\n')
+        + ' { animation: spookify-seal-wrong 700ms ease-out; }\n}\n';
+    }
+    css += '@keyframes spookify-seal-wrong { from { background-color: rgba(224, 36, 44, 0.6); '
+      + 'box-shadow: inset 6px 0 0 #ff6b70, 0 0 0 2px #ff6b70, 0 0 28px rgba(255, 90, 96, 0.7); } }\n';
+  }
+  if (marked.length) {
+    css += marked.join(',\n') + ' { cursor: default; background-color: rgba(220, 198, 130, 0.24); border-radius: 3px; '
+      + 'box-shadow: inset 6px 0 0 #dcc682, 0 0 0 2px rgba(220, 198, 130, 0.6), 0 0 18px rgba(220, 198, 130, 0.4); }\n';
+    const fresh = items.filter((item) => item && typeof item.path === 'string' && item.path && item.confirmed && item.fresh).map((item) => item.path);
+    if (fresh.length) {
+      css += '@media (prefers-reduced-motion: no-preference) {\n' + fresh.join(',\n')
+        + ' { animation: spookify-seal-confirmed 700ms ease-out; }\n}\n';
+    }
+    css += '@keyframes spookify-seal-confirmed { from { background-color: rgba(220, 198, 130, 0.55); '
+      + 'box-shadow: inset 4px 0 0 #fff2c4, 0 0 0 1px #fff2c4, 0 0 28px rgba(255, 236, 170, 0.7); } }\n';
+  }
   css += before(all) + ' { content: ""; content: "" / ""; display: inline-block; box-sizing: border-box; '
     + 'width: ' + SYMBOL_SIZE_PX + 'px; height: ' + SYMBOL_SIZE_PX + 'px; min-width: ' + SYMBOL_SIZE_PX + 'px; '
     + 'margin: 0 0.5em 0.1em 0; vertical-align: middle; background-repeat: no-repeat; '
     + 'background-position: center; background-size: contain; }\n';
   for (const group of groups.values()) {
-    css += before(group.paths) + ' { background-image: url("' + symbolDataUrl(group.kind, group.confirmed) + '"); }\n';
+    css += before(group.paths) + ' { background-image: url("' + symbolDataUrl(group.kind, group.state) + '"); }\n';
   }
-  css += '@media print {\n' + before(all) + ' { display: none; }\n}\n';
+  css += '@media print {\n' + before(all) + ' { display: none; }\n'
+    + (marked.length || spent.length ? marked.concat(spent).join(',\n') + ' { background: none; box-shadow: none; }\n' : '') + '}\n';
   return css;
 }
 
@@ -275,9 +263,9 @@ function scanEligibleParagraphs(container) {
   return found;
 }
 
-// Starts placement for the current Content_Tab. getVisit() returns the current VisitState (or null).
-// Returns { refresh, placements, stop }. Symbols exist only while the outcome is 'active'. Steps below
-// visit.step show their confirmed state. Writes nothing to the page.
+// Starts placement for the Overview. getVisit() returns the current VisitState (or null).
+// Returns { refresh, placements, stop }. Symbols exist only while the outcome is 'active' and the page is the
+// Overview. Paragraphs in visit.marks show their confirmed state. Writes nothing to the page.
 // onPlaced (optional) runs after every scan, so a keyboard list can follow the current placements.
 function startSymbols(context, getVisit, onPlaced) {
   let adopted = null;
@@ -310,25 +298,24 @@ function startSymbols(context, getVisit, onPlaced) {
     const tab = detectContentTab(location.pathname);
     const container = document.querySelector(SYMBOL_CONTAINER);
     bindObserver(container);
-    if (!visit || visit.outcome !== 'active' || !tab || !container) {
+    if (!visit || visit.outcome !== 'active' || tab !== 'overview' || !container) {
       current = [];
       removeSheet();
       return;
     }
     const paragraphs = scanEligibleParagraphs(container);
-    const byTab = { overview: [], resources: [], rules: [] };
-    byTab[tab] = paragraphs;
-    const selection = selectRitualParagraphs(byTab, visit.sequence, visit.demonKind, visit.seed);
+    const selection = selectRitualParagraphs(paragraphs.length, visit.seed);
     const items = [];
     current = [];
     for (const placement of selection.placements) {
-      if (placement.tab !== tab) continue;
       const element = paragraphs[placement.index];
       const path = element ? symbolPath(element, container) : '';
       if (!path) continue;
-      const confirmed = placement.step !== null && placement.step < visit.step;
-      items.push({ path, symbolKind: placement.symbolKind, confirmed });
-      current.push({ element, path, tab, symbolKind: placement.symbolKind, step: placement.step });
+      const confirmed = visit.marks.includes(placement.index);
+      const wrong = !confirmed && (visit.spent || []).includes(placement.index);
+      const newest = confirmed ? visit.marks[visit.marks.length - 1] : (visit.spent || [])[(visit.spent || []).length - 1];
+      items.push({ path, symbolKind: placement.symbolKind, confirmed, wrong, fresh: (confirmed || (wrong && visit.step === 0)) && newest === placement.index });
+      current.push({ element, path, index: placement.index, symbolKind: placement.symbolKind, confirmed, wrong });
     }
     const css = buildSymbolCss(items);
     if (css === lastCss) return;

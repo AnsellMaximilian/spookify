@@ -1,7 +1,7 @@
-// Generates bestiary-data.js (identical bytes) into src/sites/devpost/ and src/sites/devpost-hackathon/.
-// Sources: assets/devpost/bestiary-source.mjs (lore, stage notes, symbols, wording) and the game's own
-// frozen structures, METHOD_RULES (method-rules.js) and TAG_TABLE / DEFAULT_SEQUENCE (tag-table.js),
-// so the Bestiary riddles and Tag_Table cannot drift from the game.
+// Generates bestiary-data.js into src/sites/devpost/ (full: lore, stage notes, symbols, riddles, tag table)
+// and src/sites/devpost-hackathon/ (slim: lore, stage notes, symbols; its ritual is one cycle per demon).
+// Sources: assets/devpost/bestiary-source.mjs (lore, stage notes, symbols, wording) and, for the full file,
+// the frozen snapshot assets/devpost/legacy-ritual-rules.mjs (METHOD_RULES, TAG_TABLE, DEFAULT_SEQUENCE).
 // Usage: node scripts/generate-devpost-bestiary-data.mjs [--check]
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -9,19 +9,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Script } from 'node:vm';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE = path.join(ROOT, 'assets', 'devpost', 'bestiary-source.mjs');
-const GAME_DIR = path.join(ROOT, 'src', 'sites', 'devpost-hackathon');
+const RULES = path.join(ROOT, 'assets', 'devpost', 'legacy-ritual-rules.mjs');
 export const OUTPUTS = [
-  path.join(ROOT, 'src', 'sites', 'devpost-hackathon', 'bestiary-data.js'),
-  path.join(ROOT, 'src', 'sites', 'devpost', 'bestiary-data.js'),
+  { file: path.join(ROOT, 'src', 'sites', 'devpost-hackathon', 'bestiary-data.js'), full: false },
+  { file: path.join(ROOT, 'src', 'sites', 'devpost', 'bestiary-data.js'), full: true },
 ];
 const REGENERATE_HINT = 'run node scripts/generate-devpost-bestiary-data.mjs';
-
-async function loadGameStructures() {
-  const parts = await Promise.all(['method-rules.js', 'tag-table.js'].map((name) => readFile(path.join(GAME_DIR, name), 'utf8')));
-  const context = { globalThis: {} };
-  new Script(parts.join('\n') + '\nglobalThis.exported = { METHOD_RULES, TAG_TABLE, DEFAULT_SEQUENCE };').runInNewContext(context);
-  return context.globalThis.exported;
-}
 
 // Frozen literal source for plain data (objects, arrays, strings, numbers).
 function literal(value, indent = '') {
@@ -36,9 +29,9 @@ function literal(value, indent = '') {
   return JSON.stringify(value);
 }
 
-export async function generate() {
+export async function generate(full = true) {
   const source = await import(`${pathToFileURL(SOURCE).href}`);
-  const game = await loadGameStructures();
+  const game = await import(`${pathToFileURL(RULES).href}`);
   const { DEMON_LORE, STAGE_NOTES, SYMBOL_META, TAB_PHRASES, STEP_WORDS, TAG_RULES } = source;
 
   const riddles = DEMON_LORE.map((lore) => {
@@ -61,10 +54,24 @@ export async function generate() {
     none: TAG_RULES.none,
   };
 
+  if (!full) {
+    return [
+      '// GENERATED, do not edit, run `node scripts/generate-devpost-bestiary-data.mjs`.',
+      '// Devpost hackathon Bestiary data: source assets/devpost/bestiary-source.mjs. Concatenated into the package',
+      '// scope: plain declarations, no import/export, no extension APIs. The cycle of seals comes from cycles.js.',
+      '',
+      `const DEMON_LORE = ${literal(DEMON_LORE)};`,
+      '',
+      `const STAGE_NOTES = ${literal(STAGE_NOTES)};`,
+      '',
+      `const SYMBOL_META = ${literal(SYMBOL_META)};`,
+      '',
+    ].join('\n');
+  }
   const header = [
     '// GENERATED, do not edit, run `node scripts/generate-devpost-bestiary-data.mjs`.',
     '// Shared Devpost Bestiary data: source assets/devpost/bestiary-source.mjs plus METHOD_RULES and TAG_TABLE',
-    '// from src/sites/devpost-hackathon/. Concatenated into the package scope: plain declarations, no',
+    '// from assets/devpost/legacy-ritual-rules.mjs. Concatenated into the package scope: plain declarations, no',
     '// import/export, no extension APIs. Riddles name tabs only; no hackathon\'s Ritual_Sequence appears here.',
     '',
   ];
@@ -84,9 +91,9 @@ export async function generate() {
 }
 
 async function main() {
-  const text = await generate();
   if (process.argv.includes('--check')) {
-    for (const output of OUTPUTS) {
+    for (const { file: output, full } of OUTPUTS) {
+      const text = await generate(full);
       let committed = null;
       try { committed = (await readFile(output, 'utf8')).replace(/\r\n/g, '\n'); } catch { /* treated as a difference */ }
       if (committed !== text) throw new Error(`${path.relative(ROOT, output).replace(/\\/g, '/')} is out of date: ${REGENERATE_HINT}`);
@@ -94,8 +101,8 @@ async function main() {
     console.log('bestiary-data.js is up to date in both packages.');
     return;
   }
-  for (const output of OUTPUTS) await writeFile(output, text, 'utf8');
-  console.log(`Wrote bestiary-data.js to ${OUTPUTS.length} packages (${text.length} bytes each)`);
+  for (const { file, full } of OUTPUTS) await writeFile(file, await generate(full), 'utf8');
+  console.log(`Wrote bestiary-data.js to ${OUTPUTS.length} packages`);
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main().catch((error) => { console.error(error.message); process.exitCode = 1; });

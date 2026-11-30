@@ -8,7 +8,14 @@ async function perform(action) {
   buttons.forEach((button) => { button.disabled = true; });
   statusLine.textContent = '';
   try {
-    await action();
+    const result = await action();
+    if (theme?.persist && result && result.persistent === false) {
+      // Applied, but the site was not allowed, so the theme will not follow the user to other pages.
+      statusLine.textContent = 'Applied to this page only. Allow access to ' + theme.name + ' pages to keep the theme on every page.';
+      clearButton.disabled = false;
+      applyButton.disabled = false;
+      return;
+    }
     window.close();
   } catch (error) {
     console.warn('Spookify:', error);

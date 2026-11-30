@@ -5,7 +5,7 @@
 // history.replaceState (same origin) before starting, which also lets them simulate in-page tab changes.
 import { test, expect } from '@playwright/test';
 const ID = 'devpost-hackathon';
-const VISIT_KEY = 'spookify:devpost-hackathon:visit:v1';
+const VISIT_KEY = 'spookify:devpost-hackathon:visit:v2';
 const OVERVIEW = '/fixtures/devpost-hackathon/overview-tab.html';
 async function apply(page, fixture = OVERVIEW, path = '/') {
   await page.goto(fixture);
@@ -85,6 +85,52 @@ test.describe('hackathon package', () => {
     await expect(page.locator('spookify-layer')).toHaveCount(1);
     expect(await marked(page)).toEqual([]);
     expect(errors).toEqual([]);
+  });
+  test('a correct click lights the paragraph, a second click on it does nothing, and a reload keeps the light', async ({ page }) => {
+    await apply(page);
+    const visit = () => page.evaluate((key) => JSON.parse(sessionStorage.getItem(key)), VISIT_KEY);
+    const lit = () => page.evaluate(() => [...document.querySelectorAll('#container p')].map((p, index) => (getComputedStyle(p).boxShadow !== 'none' && getComputedStyle(p).cursor === 'default' ? index : -1)).filter((index) => index >= 0));
+    const start = await visit();
+    expect(await lit()).toEqual([]);
+    // The keyboard list names each Symbol paragraph: pick one that carries the seal the cycle asks for first.
+    const letter = 'ABC'[start.sequence[0]];
+    const label = await page.locator('spookify-layer li button', { hasText: 'symbol ' + letter }).first().textContent();
+    const position = Number(/Paragraph (\d+)/.exec(label)[1]) - 1;
+    const target = page.locator('#container p').nth(position);
+    await target.scrollIntoViewIfNeeded();
+    await target.click({ position: { x: 20, y: 6 } });
+    await expect.poll(async () => (await visit()).step).toBe(1);
+    expect(await lit()).toEqual([position]);
+    await target.click({ position: { x: 20, y: 6 } });
+    await page.waitForTimeout(200);
+    const again = await visit();
+    expect([again.step, again.mistakes]).toEqual([1, 0]);
+    // A full page load: the Visit key is still there, and the paragraph is lit again once the package runs.
+    await page.goto(OVERVIEW);
+    await page.evaluate(() => history.replaceState(null, '', '/'));
+    await page.addScriptTag({ url: '/spookify.js' });
+    await page.addStyleTag({ url: '/themes/devpost-hackathon/material-assets.css' });
+    await page.addStyleTag({ url: '/themes/devpost-hackathon/theme.css' });
+    await page.evaluate((id) => globalThis.__spookify.start(id), ID);
+    await expect.poll(lit).toEqual([position]);
+  });
+  test('a wrong click crosses the paragraph out in red and a second click on it is not another Mistake', async ({ page }) => {
+    await apply(page);
+    const visit = () => page.evaluate((key) => JSON.parse(sessionStorage.getItem(key)), VISIT_KEY);
+    const crossed = () => page.evaluate(() => [...document.querySelectorAll('#container p')].map((p, index) => (getComputedStyle(p).textDecorationLine === 'line-through' ? index : -1)).filter((index) => index >= 0));
+    const start = await visit();
+    const wrongLetter = 'ABC'[(start.sequence[0] + 1) % 3];
+    const label = await page.locator('spookify-layer li button', { hasText: 'symbol ' + wrongLetter }).first().textContent();
+    const position = Number(/Paragraph (\d+)/.exec(label)[1]) - 1;
+    const target = page.locator('#container p').nth(position);
+    await target.scrollIntoViewIfNeeded();
+    await target.click({ position: { x: 20, y: 6 } });
+    await expect.poll(async () => (await visit()).mistakes).toBe(1);
+    expect(await crossed()).toEqual([position]);
+    await target.click({ position: { x: 20, y: 6 } });
+    await page.waitForTimeout(200);
+    expect((await visit()).mistakes, 'a crossed-out paragraph counts for nothing').toBe(1);
+    expect((await visit()).spent).toEqual([position]);
   });
   test('the Visit resumes after a restart of the package on the same tab', async ({ page }) => {
     await apply(page);

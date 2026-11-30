@@ -1,6 +1,6 @@
 // Devpost hackathon wiring (task 8.3). Scripts are concatenated into one scope: plain top-level
 // declarations only, no import/export, no extension APIs. List this file last in site.json: it needs
-// everything above it (scramble-font, tag-table, method-rules, ritual, visit-state, symbols, dispatch,
+// everything above it (scramble-font, cycles, ritual, visit-state, symbols, dispatch,
 // banner, bestiary, death-screen).
 //
 // Rules this file keeps (Requirements 12.10, 16.10, 20.7, 21): nothing is written onto the page (no
@@ -10,7 +10,6 @@
 // Everything above the "Page side" line is pure and loadable under node:vm without a DOM.
 
 const HACKATHON_REQUIRED_ANCHORS = Object.freeze(['#challenge-header', '#container']);
-const HACKATHON_TAG_SELECTOR = '#challenge-information .theme-label';
 // The wiring creates a fixed handful of Stage elements; the one list that grows is the keyboard list in
 // dispatch.js, capped at DISPATCH_MAX_ENTRIES (60). Keep that cap in sight here.
 const HACKATHON_MAX_KEYBOARD_ENTRIES = DISPATCH_MAX_ENTRIES;
@@ -36,32 +35,10 @@ function hackathonAnchorsPresent(doc) {
   return HACKATHON_REQUIRED_ANCHORS.every((selector) => doc.querySelector(selector) !== null);
 }
 
-// Reads the First_Tag text from the anchored tag list: the first match in document order, scoped to
-// #challenge-information. Returns the trimmed text, or null when the tab has no tag block.
-function readFirstTag(doc) {
-  if (!doc || typeof doc.querySelector !== 'function') return null;
-  const element = doc.querySelector(HACKATHON_TAG_SELECTOR);
-  const text = element && typeof element.textContent === 'string' ? element.textContent.trim() : '';
-  return text ? text : null;
+// Pure. A brand new Visit for "Start again": new Demon_Kind and seed, hence a new cycle.
+function freshVisitAfter(getRandomValues) {
+  return createVisit(getRandomValues);
 }
-
-// Pure. Records the First_Tag in a Visit that has none yet (Requirement 10.7, 10.8): a Visit begun on
-// Resources or Rules has no tag until the Overview is seen. Progress under the placeholder sequence
-// does not carry over, so the step returns to 0. A Visit that already has a tag is returned unchanged,
-// as is one that is over. Returns the same object when nothing changes.
-function reconcileFirstTag(visit, tagText) {
-  if (!visit || visit.firstTag !== null || visit.outcome !== 'active') return visit;
-  const tag = normaliseTag(tagText);
-  if (!tag) return visit;
-  return { ...visit, firstTag: tag, sequence: [...resolveRitualSequence(tag)], step: 0 };
-}
-
-// Pure. A brand new Visit for "Start again": new Demon_Kind and seed, the same First_Tag.
-function freshVisitAfter(previous, pageTag, getRandomValues) {
-  const tag = pageTag || (previous && previous.firstTag) || null;
-  return createVisit(getRandomValues, tag ? normaliseTag(tag) : null, resolveRitualSequence(tag));
-}
-
 // Pure. What changed between two Visit states, for the polite live region. Returns
 // { kind, text } with kind 'none' | 'step' | 'mistake' | 'exorcised' | 'dead'. Stage changes are announced
 // by the banner's own live region (banner.js), so the text here does not repeat the stage.
@@ -92,7 +69,8 @@ function buildKeyboardEntries(placements) {
   return placements
     .filter((item) => item && item.element)
     .slice(0, HACKATHON_MAX_KEYBOARD_ENTRIES)
-    .map((item) => ({ paragraph: item.element, symbolKind: item.symbolKind, tab: item.tab }));
+    .filter((item) => !item.confirmed && !item.wrong) // a paragraph that was already clicked is not offered again
+    .map((item) => ({ paragraph: item.element, symbolKind: item.symbolKind, index: item.index }));
 }
 
 // Pure. True when two entry lists point at the same paragraphs with the same symbols, so a rescan that
@@ -100,7 +78,7 @@ function buildKeyboardEntries(placements) {
 function sameKeyboardEntries(a, b) {
   if (a.length !== b.length) return false;
   for (let i = 0; i < a.length; i += 1) {
-    if (a[i].paragraph !== b[i].paragraph || a[i].symbolKind !== b[i].symbolKind || a[i].tab !== b[i].tab) return false;
+    if (a[i].paragraph !== b[i].paragraph || a[i].symbolKind !== b[i].symbolKind || a[i].index !== b[i].index) return false;
   }
   return true;
 }
@@ -128,15 +106,9 @@ function startSite(context) {
   };
   const signal = local.signal;
 
-  // Resume or create the Visit. A recorded First_Tag wins; otherwise the page's tag is read.
-  const pageTag = readFirstTag(document);
-  const loaded = loadOrCreateVisit(undefined, undefined, pageTag ? normaliseTag(pageTag) : null, resolveRitualSequence(pageTag));
+  // Resume the stored Visit or start a new one.
+  const loaded = loadOrCreateVisit(undefined, undefined);
   let visit = loaded.state;
-  const reconciled = reconcileFirstTag(visit, pageTag);
-  if (reconciled !== visit) {
-    saveVisit(undefined, reconciled);
-    visit = reconciled;
-  }
   const persistent = loaded.persistent;
 
   let scramble = null;
@@ -163,7 +135,8 @@ function startSite(context) {
     resolve(paragraph) {
       if (!symbols) return null;
       const found = symbols.placements().find((item) => item.element === paragraph);
-      return found ? { symbolKind: found.symbolKind, tab: found.tab } : null;
+      // A paragraph that was already clicked, right or wrong, counts for nothing: clicking it again is not a mistake.
+      return found && !found.confirmed && !found.wrong ? { symbolKind: found.symbolKind, index: found.index } : null;
     },
     onEvaluate(ritual) {
       onRitualClick(ritual);
@@ -209,7 +182,7 @@ function startSite(context) {
 
   function startAgain() {
     const prev = visit;
-    const next = freshVisitAfter(prev, readFirstTag(document), undefined);
+    const next = freshVisitAfter(undefined);
     saveVisit(undefined, next);
     visit = next;
     if (!symbols && next.outcome === 'active') {

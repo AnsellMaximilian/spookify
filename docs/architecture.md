@@ -36,10 +36,13 @@ Only declared `.css` and `.js` files, `site.json`, `NOTES.md` and `fixtures/` ar
 | `styles` | list | list | Ordered CSS files, injected with `scripting.insertCSS` |
 | `styleOrigin` | `author` (default) or `user` | same | `user` makes the package's `!important` rules beat the page's. See research section 2 |
 | `scripts` | optional | optional | Ordered JS files that together define `startSite(context)` |
+| `persist` | optional boolean | forbidden | `true` keeps the theme on every page of the site (see Persistence below). Needs `styleOrigin` `author`, and every `matches` entry listed in the manifest's `optional_host_permissions` |
 | `survey` | required: `url` (https), `date` (YYYY-MM-DD), `state` | optional | The page the package was designed against, and in what state (logged out, dark mode, and so on) |
 | `anchors` | required, at least one | optional | Every selector the package depends on |
 
 A site package needs at least one style or script.
+### Persistence
+A toolbar click themes one page, and a full page load drops the injected theme. A package with `persist: true` is also registered as content scripts for its own `matches` (`scripting.registerContentScripts`): its CSS at `document_start`, and `spookify.js` plus a generated `boot/<id>.js` at `document_idle`. The popup asks for the site's optional host permission in the same click that applies the theme. If the user refuses, the page is themed once and the popup says so. Applying another package, or Clear page, unregisters it. Registered CSS cannot be removed with `removeCSS`, so Clear page reloads a page that came back this way. Only one persistent package is registered at a time.
 
 ### Anchors
 

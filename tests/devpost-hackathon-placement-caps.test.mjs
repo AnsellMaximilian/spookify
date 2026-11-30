@@ -3,62 +3,50 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { Script } from 'node:vm';
 import fc from 'fast-check';
-
-// Feature: devpost-hackathon-detail-theme, Property 3: Symbol placement respects the sampling and count caps
-// Validates: Requirements 6.7
-
-// Load the scripts into one context, as the build concatenates them into one scope.
-const context = {};
-for (const file of ['method-rules.js', 'visit-state.js', 'symbols.js']) {
-  new Script(await readFile(new URL('../src/sites/devpost-hackathon/' + file, import.meta.url), 'utf8')).runInNewContext(context);
-}
-const { selectRitualParagraphs } = context;
-
-const tabs = ['overview', 'resources', 'rules'];
-const kinds = ['horned-widow', 'pale-hollow', 'wrapped-brute'];
-
-// Candidate count per tab: zero, small, around the caps, and far beyond them.
-const count = fc.oneof(
-  fc.constant(0),
-  fc.integer({ min: 0, max: 80 }),
-  fc.integer({ min: 0, max: 1000 }),
-);
-// Candidates may be given as a plain count or as an array of that length.
-const candidates = count.chain((n) => fc.constantFrom(n, new Array(n).fill(null)));
-
-const input = fc.record({
-  byTab: fc.record({ overview: candidates, resources: candidates, rules: candidates }),
-  sequence: fc.tuple(fc.constantFrom(0, 1, 2), fc.constantFrom(0, 1, 2), fc.constantFrom(0, 1, 2)),
-  demonKind: fc.constantFrom(...kinds),
-  seed: fc.integer({ min: 0, max: 0xffffffff }),
-});
-
+// Feature: devpost-hackathon-detail-theme, Property 3: Symbol placement respects the sampling and count caps,
+// and always gives the player each of the three seals when there are three paragraphs to put them on.
+const source = await readFile(new URL('../src/sites/devpost-hackathon/symbols.js', import.meta.url), 'utf8');
+const { selectRitualParagraphs } = new Script(source + '\n;({ selectRitualParagraphs });').runInNewContext({});
+const count = fc.oneof(fc.constant(0), fc.integer({ min: 0, max: 80 }), fc.integer({ min: 0, max: 1000 }));
+// Paragraphs may be given as a plain count or as an array of that length.
+const paragraphs = count.chain((n) => fc.constantFrom(n, new Array(n).fill(null)));
 const size = (value) => (Array.isArray(value) ? value.length : value);
-
-test('Property 3: placement samples at most 200 elements and places at most 60 Symbols', () => {
-  fc.assert(fc.property(input, ({ byTab, sequence, demonKind, seed }) => {
-    const { placements, sampled } = selectRitualParagraphs(byTab, sequence, demonKind, seed);
+test('Property 3: placement samples at most 200 paragraphs and places at most 9 Symbols on distinct ones', () => {
+  fc.assert(fc.property(paragraphs, fc.integer({ min: 0, max: 0xffffffff }), (list, seed) => {
+    const { placements, sampled } = selectRitualParagraphs(list, seed);
     assert.ok(Number.isInteger(sampled) && sampled >= 0 && sampled <= 200, 'sampled <= 200');
-    assert.ok(placements.length <= 60, 'placements <= 60');
-    const seen = new Set();
-    for (const p of placements) {
-      assert.ok(tabs.includes(p.tab));
-      assert.ok(p.index >= 0 && p.index < size(byTab[p.tab]), 'index refers to a real candidate');
-      const key = p.tab + ':' + p.index;
-      assert.ok(!seen.has(key), 'no paragraph used twice');
-      seen.add(key);
-    }
+    assert.ok(sampled <= size(list));
+    assert.ok(placements.length <= 9 && placements.length <= 60, 'at most 9 placements');
     assert.ok(placements.length <= sampled, 'cannot place more than was sampled');
+    const seen = new Set();
+    let previous = -1;
+    for (const p of placements) {
+      assert.ok(p.index >= 0 && p.index < sampled, 'index refers to a sampled paragraph');
+      assert.ok(!seen.has(p.index), 'no paragraph used twice');
+      assert.ok(p.index > previous, 'sorted by position');
+      assert.ok([0, 1, 2].includes(p.symbolKind));
+      seen.add(p.index);
+      previous = p.index;
+    }
   }), { numRuns: 300 });
 });
-
-test('all tabs empty places nothing', () => {
-  const r = selectRitualParagraphs({ overview: 0, resources: 0, rules: 0 }, [0, 1, 2], 'horned-widow', 1);
-  assert.deepEqual({ placements: r.placements.length, sampled: r.sampled }, { placements: 0, sampled: 0 });
+test('three or more paragraphs always carry every seal; fewer than three carry none', () => {
+  fc.assert(fc.property(fc.integer({ min: 0, max: 400 }), fc.integer({ min: 0, max: 0xffffffff }), (n, seed) => {
+    const { placements } = selectRitualParagraphs(n, seed);
+    if (n < 3) {
+      assert.equal(placements.length, 0);
+      return;
+    }
+    assert.equal(placements.length, Math.min(n, 9));
+    assert.deepEqual([...new Set(placements.map((p) => p.symbolKind))].sort(), [0, 1, 2]);
+    if (n >= 9) for (const kind of [0, 1, 2]) assert.equal(placements.filter((p) => p.symbolKind === kind).length, 3);
+  }), { numRuns: 300 });
 });
-
-test('very large tabs hit the caps exactly', () => {
-  const r = selectRitualParagraphs({ overview: 5000, resources: 5000, rules: 5000 }, [0, 1, 2], 'pale-hollow', 7);
+test('very large pages hit the caps exactly', () => {
+  const r = selectRitualParagraphs(5000, 7);
   assert.equal(r.sampled, 200);
-  assert.ok(r.placements.length <= 60);
+  assert.equal(r.placements.length, 9);
+});
+test('an empty page places nothing', () => {
+  assert.deepEqual(JSON.parse(JSON.stringify(selectRitualParagraphs(0, 1))), { placements: [], sampled: 0 });
 });

@@ -8,22 +8,24 @@ import fc from 'fast-check';
 // Validates: Requirements 16.4, 16.6
 
 const source = await readFile(new URL('../src/sites/devpost-hackathon/visit-state.js', import.meta.url), 'utf8');
-const { serializeVisit, parseVisit, VISIT_DEMON_KINDS, VISIT_OUTCOMES } = new Script(
-  source + '\n;({ serializeVisit, parseVisit, VISIT_DEMON_KINDS, VISIT_OUTCOMES });',
-).runInNewContext({});
-
+const cyclesSource = await readFile(new URL('../src/sites/devpost-hackathon/cycles.js', import.meta.url), 'utf8');
+const loadModule = new Script(cyclesSource + '\n' + source + '\n;({ serializeVisit, parseVisit, VISIT_DEMON_KINDS, VISIT_OUTCOMES, DEMON_CYCLES });').runInNewContext({});
+const { serializeVisit, parseVisit, VISIT_DEMON_KINDS, VISIT_OUTCOMES, DEMON_CYCLES } = loadModule;
+// A valid Visit: the sequence is the demon's cycle and there is one mark per step done (none once exorcised).
 const visitState = fc.record({
-  version: fc.constant(1),
   demonKind: fc.constantFrom(...VISIT_DEMON_KINDS),
   seed: fc.integer({ min: 0, max: 0xffffffff }),
-  firstTag: fc.option(fc.string(), { nil: null }),
-  sequence: fc.tuple(fc.integer({ min: 0, max: 2 }), fc.integer({ min: 0, max: 2 }), fc.integer({ min: 0, max: 2 })),
   step: fc.integer({ min: 0, max: 3 }),
   mistakes: fc.integer({ min: 0, max: 3 }),
   stage: fc.integer({ min: 1, max: 3 }),
   outcome: fc.constantFrom(...VISIT_OUTCOMES),
+}).chain((v) => {
+  const count = v.step < 3 ? v.step : 0;
+  return fc.tuple(
+    fc.uniqueArray(fc.integer({ min: 0, max: 500 }), { minLength: count, maxLength: count }),
+    fc.uniqueArray(fc.integer({ min: 501, max: 1000 }), { minLength: 0, maxLength: 3 }),
+  ).map(([marks, spent]) => ({ version: 2, ...v, sequence: [...DEMON_CYCLES[v.demonKind]], marks, spent }));
 });
-
 // Values that are never valid for an integer range field.
 const badInt = (min, max) => fc.oneof(
   fc.integer({ min: max + 1, max: max + 1000 }),
@@ -33,7 +35,7 @@ const badInt = (min, max) => fc.oneof(
 );
 
 const corruptions = [
-  fc.record({ state: visitState, value: fc.oneof(fc.integer().filter((n) => n !== 1), fc.constantFrom(null, '1', undefined)) })
+  fc.record({ state: visitState, value: fc.oneof(fc.integer().filter((n) => n !== 2), fc.constantFrom(null, '1', undefined)) })
     .map(({ state, value }) => ({ ...state, version: value })),
   fc.record({ state: visitState, value: fc.oneof(fc.string().filter((s) => !VISIT_DEMON_KINDS.includes(s)), fc.constantFrom(null, 1, {})) })
     .map(({ state, value }) => ({ ...state, demonKind: value })),
@@ -51,6 +53,20 @@ const corruptions = [
     }),
   fc.record({ state: visitState, length: fc.constantFrom(0, 1, 2, 4) })
     .map(({ state, length }) => ({ ...state, sequence: Array.from({ length }, () => 0) })),
+  // A valid permutation that is not this demon's cycle: the Bestiary would show another order.
+  visitState.map((state) => ({ ...state, sequence: [state.sequence[1], state.sequence[0], state.sequence[2]] })),
+  // Marks that do not match the step, repeat a position, or leave the range.
+  visitState.map((state) => ({ ...state, marks: [...state.marks, 5] })).filter((state) => state.step < 3 || true),
+  fc.record({ state: visitState, value: badInt(0, 1000) }).map(({ state, value }) => ({ ...state, step: 1, marks: [value] })),
+  visitState.map((state) => ({ ...state, step: 2, marks: [7, 7] })),
+  visitState.map((state) => ({ ...state, marks: 'none' })),
+  visitState.map((state) => { const { marks, ...rest } = state; return rest; }),
+  // Spent paragraphs must be a short list of distinct positions that are not also marks.
+  visitState.map((state) => ({ ...state, spent: [1, 2, 3, 4] })),
+  visitState.map((state) => ({ ...state, spent: [5, 5] })),
+  visitState.map((state) => ({ ...state, spent: 'none' })),
+  visitState.map((state) => ({ ...state, spent: [-1] })),
+  fc.integer({ min: 1, max: 2 }).chain((step) => visitState.map((state) => ({ ...state, step, marks: [7, 8].slice(0, step), spent: [7] }))),
 ];
 
 test('Property 11: parseVisit returns null for out-of-range or unknown-version fields', () => {

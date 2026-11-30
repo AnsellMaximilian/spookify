@@ -6,12 +6,12 @@
 // clearVisit must NEVER be wired to the abort signal: pagehide and popup clear both abort, and a
 // Visit must survive tab changes. Only explicit player actions (Death_Screen) call it. The engine
 // passes no abort reason, so a popup clear leaves the key behind (known gap, NOTES.md, task 11.3).
-const VISIT_VERSION = 1;
-const VISIT_STORAGE_KEY = 'spookify:devpost-hackathon:visit:v1';
+const VISIT_VERSION = 2; // 2: the sequence is the demon's cycle, no First_Tag, clicked paragraphs are recorded as marks
+const VISIT_STORAGE_KEY = 'spookify:devpost-hackathon:visit:v2';
+const VISIT_MAX_MARK = 1000; // upper bound for a recorded paragraph position
 const VISIT_DEMON_KINDS = Object.freeze(['horned-widow', 'pale-hollow', 'wrapped-brute']);
 const VISIT_OUTCOMES = Object.freeze(['active', 'exorcised', 'dead']);
 const VISIT_CONTENT_TABS = Object.freeze(['overview', 'resources', 'rules']);
-const VISIT_DEFAULT_SEQUENCE = Object.freeze([0, 1, 2]);
 
 // In-memory fallback for the current page load when sessionStorage is unavailable (Requirement 16.9).
 let visitMemory = null;
@@ -26,9 +26,10 @@ function serializeVisit(state) {
     version: VISIT_VERSION,
     demonKind: state.demonKind,
     seed: state.seed,
-    firstTag: state.firstTag === undefined ? null : state.firstTag,
     sequence: [state.sequence[0], state.sequence[1], state.sequence[2]],
     step: state.step,
+    marks: [...state.marks],
+    spent: [...(state.spent || [])],
     mistakes: state.mistakes,
     stage: state.stage,
     outcome: state.outcome,
@@ -49,10 +50,16 @@ function parseVisit(raw) {
   if (data.version !== VISIT_VERSION) return null;
   if (typeof data.demonKind !== 'string' || !VISIT_DEMON_KINDS.includes(data.demonKind)) return null;
   if (!isVisitInt(data.seed, 0, 0xffffffff)) return null;
-  if (data.firstTag !== null && typeof data.firstTag !== 'string') return null;
   if (!Array.isArray(data.sequence) || data.sequence.length !== 3) return null;
   if (!data.sequence.every((kind) => isVisitInt(kind, 0, 2))) return null;
+  if (data.sequence.join() !== cycleForDemon(data.demonKind).join()) return null; // the Bestiary shows this cycle
   if (!isVisitInt(data.step, 0, 3)) return null;
+  if (!Array.isArray(data.marks) || data.marks.length !== (data.step < 3 ? data.step : 0) || !data.marks.every((mark) => isVisitInt(mark, 0, VISIT_MAX_MARK))) return null;
+  if (new Set(data.marks).size !== data.marks.length) return null;
+  // Spent paragraphs (clicked wrongly, crossed out): optional in text written before they existed.
+  const spent = data.spent === undefined ? [] : data.spent;
+  if (!Array.isArray(spent) || spent.length > 3 || !spent.every((mark) => isVisitInt(mark, 0, VISIT_MAX_MARK))) return null;
+  if (new Set(spent).size !== spent.length || spent.some((mark) => data.marks.includes(mark))) return null;
   if (!isVisitInt(data.mistakes, 0, 3)) return null;
   if (!isVisitInt(data.stage, 1, 3)) return null;
   if (typeof data.outcome !== 'string' || !VISIT_OUTCOMES.includes(data.outcome)) return null;
@@ -60,9 +67,10 @@ function parseVisit(raw) {
     version: VISIT_VERSION,
     demonKind: data.demonKind,
     seed: data.seed,
-    firstTag: data.firstTag,
     sequence: [data.sequence[0], data.sequence[1], data.sequence[2]],
     step: data.step,
+    marks: [...data.marks],
+    spent: [...spent],
     mistakes: data.mistakes,
     stage: data.stage,
     outcome: data.outcome,
@@ -102,27 +110,24 @@ function pickDemonKind(getRandomValues) {
   return VISIT_DEMON_KINDS[0];
 }
 
-// Starts a new Visit: kind chosen uniformly, seed drawn from crypto.getRandomValues.
-// firstTag and sequence are recorded by the caller once read (Requirement 10.8).
-function createVisit(getRandomValues, firstTag, sequence) {
+// Starts a new Visit: kind chosen uniformly, seed drawn from crypto.getRandomValues, the sequence is the
+// kind's cycle (cycles.js, listed before this file in site.json).
+function createVisit(getRandomValues) {
   const demonKind = pickDemonKind(getRandomValues);
   const seed = visitRandomWords(1, getRandomValues)[0];
-  const seq = Array.isArray(sequence) && sequence.length === 3 && sequence.every((kind) => isVisitInt(kind, 0, 2))
-    ? sequence
-    : VISIT_DEFAULT_SEQUENCE;
   return {
     version: VISIT_VERSION,
     demonKind,
     seed,
-    firstTag: typeof firstTag === 'string' ? firstTag : null,
-    sequence: [seq[0], seq[1], seq[2]],
+    sequence: cycleForDemon(demonKind),
     step: 0,
+    marks: [],
+    spent: [],
     mistakes: 0,
     stage: 1,
     outcome: 'active',
   };
 }
-
 // Returns the page's sessionStorage, or null when absent or blocked (access can throw).
 function visitStorage() {
   try {
@@ -136,7 +141,7 @@ function visitStorage() {
 // Resumes a valid stored Visit or starts a new one and stores it. storage defaults to sessionStorage.
 // Returns { state, resumed, persistent }. persistent is false when progress cannot carry across tabs;
 // the caller then tells the player through the Bestiary or live region (Requirement 16.9).
-function loadOrCreateVisit(storage, getRandomValues, firstTag, sequence) {
+function loadOrCreateVisit(storage, getRandomValues) {
   const store = storage === undefined ? visitStorage() : storage;
   if (store) {
     let raw = null;
@@ -147,13 +152,13 @@ function loadOrCreateVisit(storage, getRandomValues, firstTag, sequence) {
     }
     const stored = raw === null ? null : parseVisit(raw);
     if (stored) return { state: stored, resumed: true, persistent: true };
-    const state = createVisit(getRandomValues, firstTag, sequence);
+    const state = createVisit(getRandomValues);
     const persistent = saveVisit(store, state);
     return { state, resumed: false, persistent };
   }
   const memory = visitMemory === null ? null : parseVisit(visitMemory);
   if (memory) return { state: memory, resumed: true, persistent: false };
-  const state = createVisit(getRandomValues, firstTag, sequence);
+  const state = createVisit(getRandomValues);
   visitMemory = serializeVisit(state);
   return { state, resumed: false, persistent: false };
 }

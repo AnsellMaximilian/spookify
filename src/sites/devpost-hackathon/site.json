@@ -1,6 +1,6 @@
 {
   "name": "Devpost hackathon",
-  "description": "Spookified Devpost hackathon pages (Overview, Resources, Rules): the demon from the home page coffin lies in the banner.",
+  "description": "Spookified Devpost hackathon pages (Overview, Resources, Rules): the demon from the home page coffin lies in the banner, and a cycle of seals on the Overview banishes it.",
   "matches": [
     "https://*.devpost.com/*"
   ],
@@ -17,12 +17,12 @@
     "theme.css"
   ],
   "styleOrigin": "author",
+  "persist": true,
   "scripts": [
     "bestiary-data.js",
     "scramble-font.js",
     "stage-images.js",
-    "tag-table.js",
-    "method-rules.js",
+    "cycles.js",
     "ritual.js",
     "visit-state.js",
     "symbols.js",
@@ -121,13 +121,6 @@
       "tier": "contract",
       "min": 0,
       "note": "Overview only. Absent on a hackathon with no tags and no sidebar block."
-    },
-    {
-      "name": "hackathon first tag",
-      "selector": "#challenge-information .theme-label",
-      "tier": "structural",
-      "min": 0,
-      "note": "The first match in document order is the First_Tag. Overview only, 0 on a hackathon with no tags. Always scoped to the sidebar because the class also occurs on the home page."
     },
     {
       "name": "hackathon paragraphs",

@@ -9,22 +9,24 @@ import fc from 'fast-check';
 
 // The package script uses top-level declarations; the completion value exposes the pure functions.
 const source = await readFile(new URL('../src/sites/devpost-hackathon/visit-state.js', import.meta.url), 'utf8');
-const { serializeVisit, parseVisit, VISIT_DEMON_KINDS, VISIT_OUTCOMES } = new Script(
-  source + '\n;({ serializeVisit, parseVisit, VISIT_DEMON_KINDS, VISIT_OUTCOMES });',
-).runInNewContext({});
-
+const cyclesSource = await readFile(new URL('../src/sites/devpost-hackathon/cycles.js', import.meta.url), 'utf8');
+const loadModule = new Script(cyclesSource + '\n' + source + '\n;({ serializeVisit, parseVisit, VISIT_DEMON_KINDS, VISIT_OUTCOMES, DEMON_CYCLES });').runInNewContext({});
+const { serializeVisit, parseVisit, VISIT_DEMON_KINDS, VISIT_OUTCOMES, DEMON_CYCLES } = loadModule;
+// A valid Visit: the sequence is the demon's cycle and there is one mark per step done (none once exorcised).
 const visitState = fc.record({
-  version: fc.constant(1),
   demonKind: fc.constantFrom(...VISIT_DEMON_KINDS),
   seed: fc.integer({ min: 0, max: 0xffffffff }),
-  firstTag: fc.option(fc.string(), { nil: null }),
-  sequence: fc.tuple(fc.integer({ min: 0, max: 2 }), fc.integer({ min: 0, max: 2 }), fc.integer({ min: 0, max: 2 })),
   step: fc.integer({ min: 0, max: 3 }),
   mistakes: fc.integer({ min: 0, max: 3 }),
   stage: fc.integer({ min: 1, max: 3 }),
   outcome: fc.constantFrom(...VISIT_OUTCOMES),
+}).chain((v) => {
+  const count = v.step < 3 ? v.step : 0;
+  return fc.tuple(
+    fc.uniqueArray(fc.integer({ min: 0, max: 500 }), { minLength: count, maxLength: count }),
+    fc.uniqueArray(fc.integer({ min: 501, max: 1000 }), { minLength: 0, maxLength: 3 }),
+  ).map(([marks, spent]) => ({ version: 2, ...v, sequence: [...DEMON_CYCLES[v.demonKind]], marks, spent }));
 });
-
 // Compare through JSON so arrays from the vm realm match host-realm arrays.
 const plain = (value) => JSON.parse(JSON.stringify(value));
 

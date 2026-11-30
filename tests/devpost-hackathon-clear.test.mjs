@@ -22,7 +22,8 @@ assert.equal(siteJson.scripts.at(-1), 'start.js');
 const program = new Script(`${sources.join('\n')}
 globalThis.exported = { startSite, serializeVisit, VISIT_STORAGE_KEY };`);
 
-const KEY = 'spookify:devpost-hackathon:visit:v1';
+const KEY = 'spookify:devpost-hackathon:visit:v2';
+const CYCLES = new Script((await readFile(new URL('cycles.js', dir), 'utf8')) + '\n;DEMON_CYCLES').runInNewContext({});
 const DEMON_KINDS = ['horned-widow', 'pale-hollow', 'wrapped-brute'];
 
 // ---- Stage side: a minimal stub in the style of the Bestiary tests ----
@@ -259,13 +260,13 @@ function makeEnv(scenario) {
 
 // ---- Scenarios ----
 
-function buildVisit(kind, { demonKind, seed, sequence, step, firstTag }) {
-  const base = { version: 1, demonKind, seed, firstTag, sequence, step, mistakes: 0, stage: 1, outcome: 'active' };
+function buildVisit(kind, { demonKind, seed, step }) {
+  const base = { version: 2, demonKind, seed, sequence: [...CYCLES[demonKind]], step, marks: Array.from({ length: step }, (_, i) => i), mistakes: 0, stage: 1, outcome: 'active' };
   switch (kind) {
     case 'active0': return base;
     case 'active1': return { ...base, mistakes: 1, stage: 2 };
     case 'active2': return { ...base, mistakes: 2, stage: 3 };
-    case 'exorcised': return { ...base, step: 3, outcome: 'exorcised' };
+    case 'exorcised': return { ...base, step: 3, marks: [], outcome: 'exorcised' };
     default: return { ...base, mistakes: 3, stage: 3, outcome: 'dead' };
   }
 }
@@ -274,9 +275,7 @@ const paragraphs = fc.array(fc.constantFrom('Prize details', 'Judging criteria a
 const visitParts = fc.record({
   demonKind: fc.constantFrom(...DEMON_KINDS),
   seed: fc.integer({ min: 0, max: 0xffffffff }),
-  sequence: fc.shuffledSubarray([0, 1, 2], { minLength: 3, maxLength: 3 }),
   step: fc.integer({ min: 0, max: 2 }),
-  firstTag: fc.constantFrom(null, 'machine learning/ai', 'web'),
 });
 const scenarioArb = fc.record({
   state: fc.constantFrom('active0', 'active1', 'active2', 'exorcised', 'dead'),
@@ -372,7 +371,7 @@ test('Property 13: clearing leaves nothing of the package behind, for every stat
   fc.assert(fc.property(scenarioArb, (scenario) => { runScenario(scenario); }), { numRuns: 150 });
 });
 
-const fixedParts = { demonKind: 'horned-widow', seed: 12345, sequence: [0, 1, 2], step: 1, firstTag: null };
+const fixedParts = { demonKind: 'horned-widow', seed: 12345, step: 1 };
 const fixed = (state, extra = {}) => ({
   state, parts: fixedParts, path: '/', paragraphs: ['Prize details', 'Judging criteria apply', 'Submit your project', 'Rules text'],
   pageTag: 'Web', reducedMotion: false, clicks: [], useClear: false, visit: buildVisit(state, fixedParts), ...extra,

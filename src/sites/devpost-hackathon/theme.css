@@ -525,6 +525,11 @@ body:has(#challenge-header) #main::before {
   body:has(#challenge-header) #main::before {
     display: block;
   }
+  /* The bezel reaches 26 px past #main on every side, over the tab bar above and the footer below. Padding on the
+     wrapper that holds #main (not margin, which would collapse through it) leaves room for it, with 8 px to spare. */
+  body:has(#challenge-header) #container:has(#main) {
+    padding-block: 34px;
+  }
 }
 
 @media (max-width: 1269px) {

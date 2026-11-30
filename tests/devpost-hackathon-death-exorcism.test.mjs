@@ -12,7 +12,7 @@ const dir = new URL('src/sites/devpost-hackathon/', root);
 const siteJson = JSON.parse(await readFile(new URL('site.json', dir), 'utf8'));
 const parts = await Promise.all(siteJson.scripts.map((name) => readFile(new URL(name, dir), 'utf8')));
 const source = parts.join('\n')
-  + '\nglobalThis.exported = { startSite, serializeVisit, parseVisit, VISIT_STORAGE_KEY, judgeClick, requiredTabForStep,'
+  + '\nglobalThis.exported = { startSite, serializeVisit, parseVisit, VISIT_STORAGE_KEY, judgeClick,'
   + ' HACKATHON_EXORCISED_TEXT, HACKATHON_RESTART_TEXT, DEATH_START_AGAIN_LABEL, DEATH_CLEAR_LABEL };';
 
 class FakeClassList {
@@ -86,7 +86,7 @@ class FakeElement {
   dispatch(type, event = {}) { for (const fn of [...(this.listeners[type] || [])]) fn({ type, target: this, ...event }); }
 }
 
-const STORED_VISIT = { version: 1, demonKind: 'horned-widow', seed: 5, firstTag: null, sequence: [0, 1, 2], step: 0, mistakes: 0, stage: 1, outcome: 'active' };
+const STORED_VISIT = { version: 2, demonKind: 'horned-widow', seed: 5, sequence: [0, 1, 2], step: 0, marks: [], mistakes: 0, stage: 1, outcome: 'active' };
 const PATHS = { overview: '/', resources: '/resources', rules: '/rules' };
 
 // visit: stored Visit fields to preload. path(api): the page path, chosen after the scripts load.
@@ -145,6 +145,7 @@ function setup({ visit = {}, path = null, words = [1, 222] } = {}) {
   const api = sandbox.exported;
   if (path) location.pathname = PATHS[path(api)];
   const stored = { ...STORED_VISIT, ...visit };
+  if (!('marks' in visit)) stored.marks = Array.from({ length: stored.step < 3 ? stored.step : 0 }, (_, i) => i);
   storage.set(api.VISIT_STORAGE_KEY, api.serializeVisit(stored));
   const storedText = storage.get(api.VISIT_STORAGE_KEY);
 
@@ -167,18 +168,18 @@ function setup({ visit = {}, path = null, words = [1, 222] } = {}) {
   const storedVisit = () => (storage.has(api.VISIT_STORAGE_KEY) ? api.parseVisit(storage.get(api.VISIT_STORAGE_KEY)) : null);
   // Ritual_Paragraph buttons, with the Symbol and tab each one stands for, read from the keyboard list.
   const ritualButtons = () => list().querySelectorAll('button').map((button) => {
-    const m = /symbol ([ABC]), (\w+) tab/.exec(button.textContent);
-    return { button, click: { symbolKind: 'ABC'.indexOf(m[1]), tab: m[2].toLowerCase() } };
+    const m = /symbol ([ABC])$/.exec(button.textContent);
+    return { button, click: { symbolKind: 'ABC'.indexOf(m[1]) } };
   });
   const clickRitual = (wanted) => {
     const v = handle.visit();
-    const choice = ritualButtons().find((item) => api.judgeClick(v.demonKind, v.step, item.click, v.sequence) === wanted);
+    const choice = ritualButtons().find((item) => api.judgeClick(v.step, item.click, v.sequence) === wanted);
     assert.ok(choice, wanted ? 'a correct paragraph exists' : 'a wrong paragraph exists');
     list().dispatch('click', { target: choice.button });
   };
   return {
     api, handle, stage, root: rootRef, storage, storedText, storedVisit, controller, windowListeners, documentListeners,
-    doc, byClass, key, deathControls, announcements, loadImages, clickRitual, all, frames,
+    doc, byClass, key, deathControls, announcements, loadImages, clickRitual, all, frames, paragraphs,
   };
 }
 
@@ -265,7 +266,7 @@ test('"Clear theme" removes the Stage contents, the scramble sheet, the listener
 });
 
 test('Exorcism: fonts return, Symbols go, banner banished, one announcement, Bestiary marks the demon banished', () => {
-  const s = setup({ visit: { step: 2, stage: 2, mistakes: 1 }, path: (api) => api.requiredTabForStep('horned-widow', 2) });
+  const s = setup({ visit: { step: 2, stage: 2, mistakes: 1 } });
   assert.equal(scrambleSheets(s).length, 1);
   assert.equal(sheets(s).length, 2, 'scramble sheet and Symbols sheet');
   s.loadImages();
@@ -318,4 +319,50 @@ test('engine abort while the Death_Screen shows removes it but keeps the Visit k
   assert.equal(s.stage.children.length, 0);
   assert.equal(s.storage.get(s.api.VISIT_STORAGE_KEY), s.storedText);
   assert.equal(s.root.activeElement, null);
+});
+test('a correct click marks its paragraph: lit, stored, and a second click on it does nothing', () => {
+  const s = setup();
+  const visitBefore = s.handle.visit();
+  assert.deepEqual(JSON.parse(JSON.stringify(visitBefore.marks)), []);
+  assert.equal(s.doc.adoptedStyleSheets.some((sheet) => sheet.css.includes('inset 6px')), false, 'nothing is lit before a click');
+  const listed = () => s.stage.children.find((el) => el.getAttribute('aria-label') === 'Ritual paragraphs').querySelectorAll('button').length;
+  const total = listed();
+  s.clickRitual(true);
+  const visit = s.handle.visit();
+  assert.equal(visit.step, 1);
+  assert.equal(visit.marks.length, 1);
+  assert.deepEqual(JSON.parse(JSON.stringify(s.storedVisit().marks)), JSON.parse(JSON.stringify(visit.marks)), 'the mark is stored with the Visit');
+  assert.ok(s.doc.adoptedStyleSheets.some((sheet) => sheet.css.includes('inset 6px')), 'the clicked paragraph is lit');
+  assert.equal(listed(), total - 1, 'a marked paragraph is not offered to the keyboard again');
+  // A real click on the marked paragraph: no mistake, no progress.
+  const marked = s.paragraphs[visit.marks[0]];
+  for (const fn of s.documentListeners.click || []) fn({ type: 'click', isTrusted: true, button: 0, target: marked });
+  const after = s.handle.visit();
+  assert.deepEqual([after.step, after.mistakes, after.stage], [1, 0, 1], 'clicking a used paragraph again is not a mistake');
+});
+test('a wrong click crosses its paragraph out in red: marks clear, the mistake is counted, and it can not be clicked again', () => {
+  const s = setup();
+  s.clickRitual(true);
+  assert.ok(s.doc.adoptedStyleSheets.some((sheet) => sheet.css.includes('inset 6px 0 0 #dcc682')));
+  s.clickRitual(false);
+  const visit = s.handle.visit();
+  assert.deepEqual([visit.step, visit.mistakes, visit.marks.length, visit.spent.length], [0, 1, 0, 1]);
+  const css = s.doc.adoptedStyleSheets.map((sheet) => sheet.css).join('\n');
+  assert.equal(css.includes('inset 6px 0 0 #dcc682'), false, 'the gold light is out');
+  assert.match(css, /text-decoration: line-through; text-decoration-color: #e0242c/, 'the wrong paragraph is crossed out in red');
+  assert.deepEqual(JSON.parse(JSON.stringify(s.storedVisit().spent)), JSON.parse(JSON.stringify(visit.spent)), 'stored with the Visit');
+  // A real click on it again: nothing happens, in particular no second Mistake.
+  for (const fn of s.documentListeners.click || []) fn({ type: 'click', isTrusted: true, button: 0, target: s.paragraphs[visit.spent[0]] });
+  assert.equal(s.handle.visit().mistakes, 1);
+  const listed = s.stage.children.find((el) => el.getAttribute('aria-label') === 'Ritual paragraphs').querySelectorAll('button').length;
+  assert.ok(listed > 0 && listed < 9, 'the spent paragraph is not offered to the keyboard again');
+});
+test('a stored Visit with marks lights those paragraphs after a full page load', () => {
+  const first = setup();
+  first.clickRitual(true);
+  const marks = JSON.parse(JSON.stringify(first.handle.visit().marks));
+  // A new page load: same seed, same paragraphs, the stored Visit carries the mark.
+  const second = setup({ visit: { step: 1, marks } });
+  assert.ok(second.doc.adoptedStyleSheets.some((sheet) => sheet.css.includes('inset 6px')), 'the marked paragraph is lit again');
+  assert.deepEqual(JSON.parse(JSON.stringify(second.handle.visit().marks)), marks);
 });

@@ -11,11 +11,12 @@ import { Script } from 'node:vm';
 const root = new URL('../', import.meta.url);
 const dir = new URL('src/sites/devpost-hackathon/', root);
 const read = (name) => readFile(new URL(name, dir), 'utf8');
-const [dataSrc, imagesSrc, bestiarySrc, methodSrc, tagSrc] = await Promise.all(
-  ['bestiary-data.js', 'stage-images.js', 'bestiary.js', 'method-rules.js', 'tag-table.js'].map(read),
+const [dataSrc, imagesSrc, bestiarySrc, cyclesSrc, symbolsSrc] = await Promise.all(
+  ['bestiary-data.js', 'stage-images.js', 'bestiary.js', 'cycles.js', 'symbols.js'].map(read),
 );
-const source = [dataSrc, imagesSrc, bestiarySrc].join('\n')
-  + '\nglobalThis.exported = { startBestiary, computeBestiaryPlacement, bestiaryVisitMark, buildBestiaryPages, DEMON_LORE, TAG_TABLE_DISPLAY, BESTIARY_FALLBACK_OFFSET, BESTIARY_GAP };';
+// The package scripts share one scope, in the order site.json lists them.
+const source = [dataSrc, imagesSrc, cyclesSrc, symbolsSrc, bestiarySrc].join('\n')
+  + '\nglobalThis.exported = { startBestiary, computeBestiaryPlacement, bestiaryVisitMark, buildBestiaryPages, bestiaryCycleMarkup, bestiaryCycleCaption, DEMON_LORE, SYMBOL_META, DEMON_CYCLES, BESTIARY_FALLBACK_OFFSET, BESTIARY_GAP };';
 const plain = (value) => JSON.parse(JSON.stringify(value));
 
 class FakeClassList {
@@ -198,7 +199,7 @@ test('arrow keys page through the book with wraparound and announce the page pol
   const { button, byClass, key, api } = setup();
   button.click();
   const live = byClass('bestiary-live')[0];
-  const total = api.buildBestiaryPages(api.DEMON_LORE, [], api.TAG_TABLE_DISPLAY).length;
+  const total = api.buildBestiaryPages(api.DEMON_LORE, []).length;
   assert.equal(live.getAttribute('aria-live'), 'polite');
   assert.equal(live.textContent, '');
   const arrow = key('ArrowRight');
@@ -292,22 +293,30 @@ test('a throwing getVisit hides the mark instead of breaking the book', () => {
   assert.equal(s.byClass('bestiary-backdrop').length, 1);
 });
 
-test('page text is written with textContent only: one static innerHTML (the decorative icon), none on the book', () => {
+test('page text is written with textContent only: static innerHTML for the icon and the cycle drawings, nothing else', () => {
   const { button, root, key } = setup();
   button.click();
   for (let i = 0; i < 20; i += 1) key('ArrowRight');
-  assert.equal(root.htmlWrites.length, 1);
   assert.equal(root.htmlWrites[0].tag, 'button');
   assert.match(root.htmlWrites[0].value, /^<svg [^>]*aria-hidden="true"[^>]*>[^$]*<\/svg>$/);
+  assert.equal(root.htmlWrites.filter((write) => write.tag === 'button').length, 1);
+  const drawings = root.htmlWrites.slice(1);
+  assert.ok(drawings.length > 0, 'the rite pages were reached');
+  for (const write of drawings) {
+    assert.equal(write.tag, 'div');
+    assert.match(write.value, /^<svg [^>]*role="img"[^>]*>[\s\S]*<\/svg>$/);
+    assert.equal(/\$\{|<script|on\w+=/.test(write.value), false);
+  }
   assert.equal(/\$\{/.test(root.htmlWrites[0].value), false);
   assert.equal(/insertAdjacentHTML|outerHTML|document\.write|eval\(|new Function/.test(bestiarySrc), false);
-  assert.equal((bestiarySrc.match(/innerHTML/g) || []).length, 1);
+  // The button mark, and the cycle drawing, which is built from three seal indices only.
+  assert.equal((bestiarySrc.match(/innerHTML/g) || []).length, 2);
 });
 
 test('every page of the book renders into the stage with text only', () => {
   const { button, byClass, key, all, api } = setup();
   button.click();
-  const total = api.buildBestiaryPages(api.DEMON_LORE, [], api.TAG_TABLE_DISPLAY).length;
+  const total = api.buildBestiaryPages(api.DEMON_LORE, []).length;
   for (let i = 0; i < total; i += 1) {
     assert.ok(all().some((el) => el.textContent), 'page has text');
     assert.ok(byClass('bestiary-page').length === 2);
@@ -355,73 +364,70 @@ test('generator --check passes: bestiary-data.js is current in both packages', a
 
 test('generate() output equals both committed copies byte for byte (line endings normalised)', async () => {
   const { generate, OUTPUTS } = await import(new URL('scripts/generate-devpost-bestiary-data.mjs', root).href);
-  const text = await generate();
   assert.equal(OUTPUTS.length, 2);
-  for (const output of OUTPUTS) {
-    assert.equal((await readFile(output, 'utf8')).replace(/\r\n/g, '\n'), text, output);
+  for (const { file, full } of OUTPUTS) {
+    assert.equal((await readFile(file, 'utf8')).replace(/\r\n/g, '\n'), await generate(full), file);
   }
+  assert.notEqual(await generate(true), await generate(false), 'the home package keeps the full data, the hackathon package the slim one');
 });
 
-// ---- Requirements 18.8, 19.3: riddles and Tag_Table derive from the game's own frozen structures ----
-
+// ---- The cycle of seals: one fixed cycle per demon, drawn on its rite page ----
 function loadGame() {
   const sandbox = {};
-  new Script(`${methodSrc}\n${tagSrc}\n${dataSrc}\nglobalThis.exported = { METHOD_RULES, TAG_TABLE, DEFAULT_SEQUENCE, METHOD_RULE_RIDDLES, TAG_TABLE_DISPLAY, SYMBOL_META, DEMON_LORE, STAGE_NOTES };`).runInNewContext(sandbox);
+  new Script(`${cyclesSrc}\n${dataSrc}\nglobalThis.exported = { DEMON_CYCLES, SYMBOL_META, DEMON_LORE, STAGE_NOTES };`).runInNewContext(sandbox);
   return sandbox.exported;
 }
-
 test('the game structures and the generated data are frozen', () => {
   const game = loadGame();
-  for (const [name, value] of Object.entries(game)) {
-    assert.ok(Object.isFrozen(value), `${name} is frozen`);
-  }
-  for (const rule of Object.values(game.METHOD_RULES)) assert.ok(Object.isFrozen(rule));
-  for (const sequence of Object.values(game.TAG_TABLE)) assert.ok(Object.isFrozen(sequence));
-  for (const row of game.TAG_TABLE_DISPLAY.rows) assert.ok(Object.isFrozen(row) && Object.isFrozen(row.sequence));
+  for (const [name, value] of Object.entries(game)) assert.ok(Object.isFrozen(value), `${name} is frozen`);
+  for (const cycle of Object.values(game.DEMON_CYCLES)) assert.ok(Object.isFrozen(cycle));
 });
-
-test('each riddle names the tabs of METHOD_RULES in step order, using the shared tab phrases', async () => {
+test('every demon in the book has a cycle, and the hackathon data carries no riddles or tag table', () => {
   const game = loadGame();
-  const { TAB_PHRASES, STEP_WORDS } = await import(new URL('assets/devpost/bestiary-source.mjs', root).href);
-  // Sandbox arrays have another realm's prototype: copy to plain arrays before deepEqual.
-  assert.deepEqual(plain(game.METHOD_RULE_RIDDLES.map((r) => r.id)).sort(), plain(Object.keys(game.METHOD_RULES)).sort());
-  assert.deepEqual(plain(game.DEMON_LORE.map((d) => d.id)), plain(game.METHOD_RULE_RIDDLES.map((r) => r.id)));
-  for (const riddle of game.METHOD_RULE_RIDDLES) {
-    const tabs = game.METHOD_RULES[riddle.id];
-    assert.equal(riddle.lines.length, 3);
-    tabs.forEach((tab, step) => {
-      assert.equal(riddle.lines[step], `${STEP_WORDS[step]}, look in ${TAB_PHRASES[tab].phrase}.`);
-    });
-    assert.ok(riddle.text.startsWith(riddle.lines.join(' ')));
-  }
-});
-
-test('a changed METHOD_RULES would change the riddle: tab phrases are distinct per tab', async () => {
-  const { TAB_PHRASES } = await import(new URL('assets/devpost/bestiary-source.mjs', root).href);
-  const phrases = Object.values(TAB_PHRASES).map((p) => p.phrase);
-  assert.equal(new Set(phrases).size, phrases.length);
-  assert.deepEqual(Object.keys(TAB_PHRASES).sort(), ['overview', 'resources', 'rules']);
-});
-
-test('the Tag_Table display equals TAG_TABLE row for row, and the default order equals DEFAULT_SEQUENCE', () => {
-  const game = loadGame();
-  assert.deepEqual(plain(game.TAG_TABLE_DISPLAY.rows), Object.entries(game.TAG_TABLE).map(([tag, sequence]) => ({ tag, sequence: [...sequence] })));
-  assert.deepEqual(plain(game.TAG_TABLE_DISPLAY.defaultSequence), [...game.DEFAULT_SEQUENCE]);
-  assert.ok(game.TAG_TABLE_DISPLAY.pageSize >= 1);
-});
-
-test('riddles state tab order only: no digits, seal names or hackathon sequence', () => {
-  const game = loadGame();
-  const sealNames = game.SYMBOL_META.map((s) => s.name.toLowerCase());
-  for (const riddle of game.METHOD_RULE_RIDDLES) {
-    const text = [...riddle.lines, riddle.text].join(' ').toLowerCase();
-    assert.equal(/\d/.test(text), false, 'no digits');
-    for (const name of sealNames) assert.equal(text.includes(name), false, name);
-    assert.match(riddle.text, /the seal the hackathon's first tag calls for\.$/);
-  }
-  for (const text of [game.TAG_TABLE_DISPLAY.intro, game.TAG_TABLE_DISPLAY.unlisted, game.TAG_TABLE_DISPLAY.none]) {
-    assert.equal(typeof text, 'string');
-    assert.equal(/https?:|devpost\.com\/hackathons/.test(text), false);
-  }
+  assert.deepEqual(plain(game.DEMON_LORE.map((d) => d.id)).sort(), Object.keys(game.DEMON_CYCLES).sort());
+  assert.equal(/METHOD_RULE_RIDDLES|TAG_TABLE/.test(dataSrc), false);
   assert.equal(/devpost\.com|\/hackathons\//.test(dataSrc), false, 'no hackathon URL or slug in the data');
+});
+test('the book has a demon page and a rite page per demon, then the seals, and no tag pages', () => {
+  const { api } = setup();
+  const pages = plain(api.buildBestiaryPages(api.DEMON_LORE, []));
+  assert.deepEqual(pages.map((page) => page.kind), ['demon', 'rite', 'demon', 'rite', 'demon', 'rite', 'symbols']);
+});
+test('the cycle drawing has the three seals in order, an arrow between each pair, START on the first, and a text alternative', () => {
+  const { api } = setup();
+  for (const [kind, cycle] of Object.entries(plain(api.DEMON_CYCLES))) {
+    const caption = api.bestiaryCycleCaption(cycle, api.SYMBOL_META);
+    const markup = api.bestiaryCycleMarkup(cycle, caption);
+    assert.match(markup, /^<svg [^>]*role="img"[^>]*aria-label="[^"]+"/);
+    assert.equal((markup.match(/<svg /g) || []).length, 1 + cycle.length, 'the ring plus one nested svg per seal: ' + kind);
+    assert.equal((markup.match(/ fill="none" stroke="#2b2218"/g) || []).length, cycle.length, 'one arrow arc per pair, including last to first');
+    assert.equal((markup.match(/START/g) || []).length, 1);
+    assert.equal(/\$\{|undefined|NaN/.test(markup), false);
+    // The first nested seal sits at the top of the ring, centred.
+    const first = markup.match(/<svg x="([\d.]+)" y="([\d.]+)" width="(\d+)"/);
+    assert.equal(Number(first[1]) + Number(first[3]) / 2, 120);
+    assert.ok(Number(first[2]) < 60);
+    assert.equal(caption.split(', then ').length, 4, 'three seals, then back to the first');
+    assert.ok(caption.endsWith('.'));
+    const names = plain(api.SYMBOL_META).map((symbol) => symbol.name);
+    assert.ok(caption.startsWith(names[cycle[0]]) && caption.includes('back to ' + names[cycle[0]]));
+  }
+});
+test('the cycle drawing refuses to carry markup in its label', () => {
+  const { api } = setup();
+  const markup = api.bestiaryCycleMarkup([0, 1, 2], '"><script>alert(1)</script>');
+  assert.equal(/<script/.test(markup), false);
+});
+test('a rite page shows its demon\'s own cycle, and the mark for the demon of this Visit', () => {
+  const { button, byClass, key, root, api } = setup({ visit: { demonKind: 'pale-hollow', outcome: 'active', bannerSeen: true } });
+  button.click();
+  key('ArrowRight'); // Horned Widow's rite
+  key('ArrowRight');
+  key('ArrowRight'); // Pale Hollow's rite
+  assert.match(byClass('bestiary-title')[0].textContent, /Demon Bestiary/);
+  const written = root.htmlWrites.filter((write) => write.tag === 'div').map((write) => write.value);
+  assert.equal(written.length, 2, 'one drawing per rite page visited (the demon page in between has none)');
+  const cycle = plain(api.DEMON_CYCLES)['pale-hollow'];
+  assert.equal(written[1], api.bestiaryCycleMarkup(cycle, api.bestiaryCycleCaption(cycle, api.SYMBOL_META)));
+  assert.ok(byClass('bestiary-mark').some((el) => el.textContent === 'The demon of this Visit'));
 });

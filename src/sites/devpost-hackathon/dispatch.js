@@ -7,7 +7,6 @@
 // buttons, one per Ritual_Paragraph, so no tab stop or attribute is added to a page element.
 const DISPATCH_INTERACTIVE_SELECTOR = 'a,button,input,select,textarea,option,label,summary,details,audio[controls],video[controls],iframe,[contenteditable],[role="button"],[role="link"],[role="checkbox"],[role="switch"],[role="tab"],[role="menuitem"],[role="option"],[tabindex]';
 const DISPATCH_MAX_ENTRIES = 60;
-const DISPATCH_TAB_NAMES = Object.freeze({ overview: 'Overview', resources: 'Resources', rules: 'Rules' });
 const DISPATCH_SYMBOL_NAMES = Object.freeze(['A', 'B', 'C']);
 
 // Pure. shape: { paragraph, symbol, interactive } booleans describing the event target.
@@ -35,7 +34,7 @@ function isDispatchActivationKey(event) {
   return event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar';
 }
 
-// Reads the page, never writes. resolve(paragraph) returns { symbolKind, tab } for a Ritual_Paragraph
+// Reads the page, never writes. resolve(paragraph) returns { symbolKind, index } for a Ritual_Paragraph
 // that carries a Symbol, else null. Returns { kind, paragraph, ritual }.
 function describeDispatchTarget(target, resolve) {
   const element = target && target.nodeType === 3 ? target.parentElement : target;
@@ -51,17 +50,16 @@ function describeDispatchTarget(target, resolve) {
 
 function dispatchLabel(entry, index) {
   const symbol = DISPATCH_SYMBOL_NAMES[entry.symbolKind] || '?';
-  const tab = DISPATCH_TAB_NAMES[entry.tab] || 'page';
-  return 'Paragraph ' + (index + 1) + ', symbol ' + symbol + ', ' + tab + ' tab';
+  return 'Paragraph ' + (index + 1) + ', symbol ' + symbol;
 }
 
 const DISPATCH_HIDDEN_STYLE = 'position:fixed;left:0;top:0;width:1px;height:1px;margin:0;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;';
 const DISPATCH_SHOWN_STYLE = 'position:fixed;left:8px;top:8px;max-width:calc(100vw - 16px);max-height:50vh;overflow:auto;margin:0;padding:8px;z-index:2147483000;background:#1a1416;color:#f2e8e2;border:2px solid #d8c9b8;font:14px/1.4 sans-serif;list-style:none;';
 
 // Binds the page listeners and mounts the Stage keyboard path and live region.
-// options: { document, stage, signal, resolve(paragraph) -> {symbolKind, tab}|null,
+// options: { document, stage, signal, resolve(paragraph) -> {symbolKind, index}|null,
 //            onEvaluate(ritual, paragraph) }
-// Returns { refresh(entries), announce(text) }. entries: [{ paragraph, symbolKind, tab }].
+// Returns { refresh(entries), announce(text) }. entries: [{ paragraph, symbolKind, index }].
 function startDispatch(options) {
   const { document: doc, stage, signal, resolve, onEvaluate } = options;
   let entries = [];
@@ -101,7 +99,7 @@ function startDispatch(options) {
     const button = event.target && typeof event.target.closest === 'function' ? event.target.closest('button') : null;
     if (!button || !list.contains(button)) return;
     const entry = entries[Number(button.value)];
-    if (entry) evaluate({ symbolKind: entry.symbolKind, tab: entry.tab }, entry.paragraph);
+    if (entry) evaluate({ symbolKind: entry.symbolKind, index: entry.index }, entry.paragraph);
   }
 
   function showList() { list.style.cssText = DISPATCH_SHOWN_STYLE; }

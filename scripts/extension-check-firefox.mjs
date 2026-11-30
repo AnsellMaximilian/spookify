@@ -31,6 +31,9 @@ const DRIVER = `// temporary: test driver for scripts/extension-check-firefox.mj
 (async () => {
   const base = __BASE__;
   const realQuery = browser.tabs.query.bind(browser.tabs);
+  // permissions.request needs a real user action and a prompt, which automation cannot give. The origins are already
+  // granted by the temporary host permission, so the grant is simulated; the registration calls that follow are real.
+  browser.permissions.request = async () => true;
   for (;;) {
     let command;
     try { command = await fetch(base + '/__command').then((response) => response.json()); } catch { await new Promise((r) => setTimeout(r, 200)); continue; }
@@ -114,6 +117,7 @@ try {
   const manifestPath = join(root, 'src/manifest.json');
   const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
   manifest.host_permissions = ['http://127.0.0.1/*'];
+  manifest.optional_host_permissions = ['https://*.devpost.com/*', 'http://127.0.0.1/fixtures/devpost-hackathon/*'];
   manifest.background = { scripts: ['platform/extension.js', 'platform/ff-driver.js'] };
   await writeFile(manifestPath, JSON.stringify(manifest));
   await writeFile(join(root, 'src/platform/ff-driver.js'), DRIVER.replace('__BASE__', JSON.stringify(origin)));
@@ -133,6 +137,7 @@ try {
   const policyPath = join(root, 'config/permissions.json');
   const policy = JSON.parse(await readFile(policyPath, 'utf8'));
   policy.hosts = { 'http://127.0.0.1/*': { reason: 'Temporary check only.', docs: ['https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/manifest.json/host_permissions'] } };
+  policy.optionalHosts['http://127.0.0.1/fixtures/devpost-hackathon/*'] = { reason: 'Temporary check only.', docs: ['https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/manifest.json/optional_host_permissions'] };
   await writeFile(policyPath, JSON.stringify(policy));
   // The devpost package widened to the loopback fixture URL (its real match is the devpost.com home page).
   const devpostJson = join(root, 'src/sites/devpost/site.json');
@@ -256,7 +261,7 @@ try {
   const hackUrl = origin + '/fixtures/devpost-hackathon/overview-tab.html';
   const hackTab = await newTab(hackUrl);
   const hackProbe = `const marked = [...document.querySelectorAll('#container p')].filter((p) => !['none', 'normal'].includes(getComputedStyle(p, '::before').content)).length;
-    return { layer: document.querySelectorAll('spookify-layer').length, sheets: document.adoptedStyleSheets.length, family: getComputedStyle(document.querySelector('#challenge-description p')).fontFamily, marked, key: sessionStorage.getItem('spookify:devpost-hackathon:visit:v1') !== null, fonts: [...document.fonts].filter((face) => face.family.includes('Spookify Scramble')).map((face) => face.status) };`;
+    return { layer: document.querySelectorAll('spookify-layer').length, sheets: document.adoptedStyleSheets.length, family: getComputedStyle(document.querySelector('#challenge-description p')).fontFamily, marked, key: sessionStorage.getItem('spookify:devpost-hackathon:visit:v2') !== null, fonts: [...document.fonts].filter((face) => face.family.includes('Spookify Scramble')).map((face) => face.status) };`;
   const settle = () => new Promise((resolve) => setTimeout(resolve, 700));
   await run(hackUrl, 'apply', 'devpost-hackathon');
   let hack = await evaluate(hackTab, hackProbe);
@@ -288,6 +293,21 @@ try {
   assert.deepEqual([hack.layer, hack.sheets, hack.marked], [0, 0, 0], 'clearing must restore the page');
   assert.doesNotMatch(hack.family, /Spookify Scramble/);
   assert.equal(hack.key, true, 'the Visit key survives a popup clear (recorded gap)');
+  // Persistence: a full page load brings the theme back (registered content scripts); "Clear page" unregisters them
+  // and reloads the page; later loads stay plain.
+  const reload = async () => { await send('browsingContext.navigate', { context: hackTab, url: hackUrl, wait: 'complete' }); await settle(); await settle(); };
+  await run(hackUrl, 'apply', 'devpost-hackathon');
+  await reload();
+  hack = await evaluate(hackTab, hackProbe);
+  console.log('Firefox ' + browserVersion + ' devpost-hackathon after a full page load:', JSON.stringify(hack));
+  assert.equal(hack.layer, 1, 'a full page load must bring the hackathon theme back');
+  assert.match(hack.family, /Spookify Scramble/);
+  assert.equal(await evaluate(hackTab, `return getComputedStyle(document.body).getPropertyValue('--dp-ink-0').trim();`), '#070b09', 'the registered CSS must be applied');
+  await run(hackUrl, 'clear');
+  await settle(); await settle();
+  assert.equal(await evaluate(hackTab, `return getComputedStyle(document.body).getPropertyValue('--dp-ink-0').trim() + '|' + document.querySelectorAll('spookify-layer').length;`), '|0', 'Clear page must reload the page without the registered CSS');
+  await reload();
+  assert.equal((await evaluate(hackTab, hackProbe)).layer, 0, 'after Clear page a later page load must stay plain');
   await run(hackUrl, 'fallback-hackathon');
   const hackFallback = await evaluate(hackTab, `return { sheets: document.adoptedStyleSheets.length, content: getComputedStyle(document.querySelector('#challenge-description p'), '::before').content.slice(0, 12) };`);
   console.log('Firefox ' + browserVersion + ' devpost-hackathon page-realm fallback:', JSON.stringify(hackFallback));
@@ -317,7 +337,7 @@ try {
   await run(probeUrl, 'clear');
   commands.push({ done: true });
   if (waitingDriver) { const reply = waitingDriver; waitingDriver = null; reply(commands.shift()); }
-  console.log('Firefox extension check passed in Firefox ' + browserVersion + ' (temporary add-on, real adapter, devpost demons via adoptedStyleSheets from the content script, bestiary, clear, switching, devpost-hackathon scramble font, Symbols on tab change, replace, clear and forced fallback, generated-content accessibility).');
+  console.log('Firefox extension check passed in Firefox ' + browserVersion + ' (temporary add-on, real adapter, devpost demons via adoptedStyleSheets from the content script, bestiary, clear, switching, devpost-hackathon scramble font, Symbols on tab change, replace, persistence across a full page load, clear and forced fallback, generated-content accessibility).');
 } finally {
   try { socket?.close(); } catch { /* closing */ }
   firefox?.kill();

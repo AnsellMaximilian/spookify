@@ -33,7 +33,10 @@ try {
   // Temporary extras: host access instead of activeTab, and a worker so the check can learn the extension id.
   const manifestPath = join(root, 'src/manifest.json');
   const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
-  manifest.host_permissions = ['http://127.0.0.1/*'];
+  // The hackathon package persists across page loads, which asks for optional host access in the shipped extension.
+  // A prompt cannot be answered here, so the check grants the same patterns up front (and the fixture pattern its widened match needs).
+  manifest.host_permissions = ['http://127.0.0.1/*', 'https://*.devpost.com/*'];
+  manifest.optional_host_permissions = ['https://*.devpost.com/*', 'http://127.0.0.1/fixtures/devpost-hackathon/*'];
   manifest.background = { service_worker: 'platform/worker.js' };
   await writeFile(manifestPath, JSON.stringify(manifest));
   await writeFile(join(root, 'src/platform/worker.js'), '// temporary: exposes the extension id to the check\n');
@@ -49,7 +52,9 @@ try {
   await writeFile(hackathonJson, JSON.stringify(hackathon));
   const policyPath = join(root, 'config/permissions.json');
   const policy = JSON.parse(await readFile(policyPath, 'utf8'));
-  policy.hosts = { 'http://127.0.0.1/*': { reason: 'Temporary check only.', docs: ['https://developer.chrome.com/docs/extensions/develop/concepts/match-patterns'] } };
+  const temporary = { reason: 'Temporary check only.', docs: ['https://developer.chrome.com/docs/extensions/develop/concepts/match-patterns'] };
+  policy.hosts = { 'http://127.0.0.1/*': temporary, 'https://*.devpost.com/*': temporary };
+  policy.optionalHosts['http://127.0.0.1/fixtures/devpost-hackathon/*'] = temporary;
   await writeFile(policyPath, JSON.stringify(policy));
   await writeOutputs(root, await buildOutputs(root));
 
@@ -174,7 +179,7 @@ try {
     family: getComputedStyle(document.querySelector('#challenge-description p')).fontFamily,
     font: (await document.fonts.load('16px "Spookify Scramble"')).length,
     marked: [...document.querySelectorAll('#container p')].filter((p) => !['none', 'normal'].includes(getComputedStyle(p, '::before').content)).length,
-    key: sessionStorage.getItem('spookify:devpost-hackathon:visit:v1') !== null,
+    key: sessionStorage.getItem('spookify:devpost-hackathon:visit:v2') !== null,
   }));
   const nudge = () => hack.evaluate(() => document.querySelector('#container').append(document.createComment('tab change')));
   await hackRun('apply', 'devpost-hackathon');
@@ -203,6 +208,26 @@ try {
   assert.deepEqual([hs.layer, hs.sheets, hs.marked], [0, 0, 0], 'clearing must remove the stage and all sheets');
   assert.doesNotMatch(hs.family, /Spookify Scramble/);
   assert.equal(hs.key, true, 'the Visit key survives a popup clear (recorded gap)');
+  // Persistence: a full page load brings the theme back by itself (registered content scripts), and "Clear page"
+  // unregisters them and reloads the page so the registered CSS goes too.
+  const themed = () => hack.evaluate(() => ({
+    layer: document.querySelectorAll('spookify-layer').length,
+    token: getComputedStyle(document.body).getPropertyValue('--dp-ink-0').trim(),
+  }));
+  await hackRun('apply', 'devpost-hackathon');
+  await hack.goto(hackUrl);
+  await hack.waitForSelector('spookify-layer', { state: 'attached', timeout: 5000 });
+  assert.deepEqual(await themed(), { layer: 1, token: '#070b09' }, 'a full page load must bring the theme back');
+  await Promise.all([hack.waitForEvent('load'), hackRun('clear')]);
+  assert.deepEqual(await themed(), { layer: 0, token: '' }, 'Clear page must reload the page without the registered CSS');
+  await hack.goto(hackUrl);
+  await hack.waitForTimeout(800);
+  assert.deepEqual(await themed(), { layer: 0, token: '' }, 'after Clear page a later page load must stay plain');
+  await hackRun('apply', 'devpost-hackathon');
+  await hackRun('apply', 'devto');
+  await hack.goto(hackUrl);
+  await hack.waitForTimeout(800);
+  assert.equal((await themed()).layer, 0, 'applying another package must unregister the persisted one');
   await hack.emulateMedia({ reducedMotion: 'reduce' });
   await hackRun('apply', 'devpost-hackathon');
   await hack.locator('spookify-layer .bestiary-button').click();
@@ -210,7 +235,7 @@ try {
   await hackRun('clear');
   assert.deepEqual(hackErrors, [], 'hackathon apply, replace and clear must not raise page errors');
   assert.equal(await page.evaluate(() => globalThis.__spookify), undefined, 'the engine must stay in the isolated world');
-  console.log('Extension check passed in Playwright Chromium (insertCSS/removeCSS, USER origin, CSP page, switching, isolation, devpost fixture: demon sheet assigned from the isolated world, bestiary, clear; devpost-hackathon fixture: scramble data: font, Symbols on tab change, replace, reduced motion, clear).');
+  console.log('Extension check passed in Playwright Chromium (insertCSS/removeCSS, USER origin, CSP page, switching, isolation, devpost fixture: demon sheet assigned from the isolated world, bestiary, clear; devpost-hackathon fixture: persistence across a full page load and Clear page, scramble data: font, Symbols on tab change, replace, reduced motion, clear).');
 } finally {
   await context?.close();
   server?.close();

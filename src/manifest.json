@@ -8,6 +8,9 @@
     "activeTab",
     "scripting"
   ],
+  "optional_host_permissions": [
+    "https://*.devpost.com/*"
+  ],
   "action": {
     "default_title": "Spookify",
     "default_popup": "popup/index.html"

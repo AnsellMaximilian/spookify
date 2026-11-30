@@ -3,8 +3,8 @@
 // no extension APIs. This file defines NO startSite: start.js (task 8.3) calls
 // startBestiary(context, { getVisit }) and keeps the returned handle.
 //
-// Reads only frozen data from bestiary-data.js (DEMON_LORE, SYMBOL_META, METHOD_RULE_RIDDLES,
-// TAG_TABLE_DISPLAY) and stage-images.js (BESTIARY_PHOTOS, the square photographs of the home page). Every text is written with textContent. The button and
+// Reads only frozen data from bestiary-data.js (DEMON_LORE, SYMBOL_META), cycles.js (DEMON_CYCLES), symbols.js
+// (symbolSvg, for the seals in the cycle drawing) and stage-images.js (BESTIARY_PHOTOS, the square photographs of the home page). Every text is written with textContent. The button and
 // book live in context.stage only. Nothing is written onto page elements: the Help_Button is only measured.
 // Every listener and observer is bound to context.signal.
 //
@@ -93,10 +93,10 @@ const BESTIARY_MODAL_CSS = `
   .bestiary-photo { aspect-ratio: 1 / 1; overflow: hidden; background: #0d0d0d; display: grid; place-items: center; }
   .bestiary-photo img { display: block; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.12) brightness(0.96); }
   .bestiary-caption { margin: 8px 0 0; text-align: center; color: #1c1a16; font: italic 400 20px/1.1 ${BESTIARY_BODY_FONT}; }
-  .bestiary-riddle p { font-style: italic; }
-  .bestiary-table { width: 100%; border-collapse: collapse; font-size: 0.92em; }
-  .bestiary-table th, .bestiary-table td { text-align: left; padding: 3px 6px 3px 0; border-bottom: 1px solid rgba(43, 34, 24, 0.35); vertical-align: top; }
-  .bestiary-table th { font-weight: 700; color: #17140f; }
+  .bestiary-cycle { margin: 0; display: flex; flex-direction: column; align-items: center; }
+  .bestiary-cycle svg { display: block; width: min(100%, 300px); height: auto; }
+  .bestiary-cycle figcaption { margin-top: 6px; text-align: center; font-style: italic; }
+  .bestiary-steps { margin: 0 0 0.6em; padding-left: 1.3em; }
   .bestiary-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px clamp(14px, 2.4vmin, 26px) clamp(10px, 2vmin, 18px); position: relative; z-index: 2; }
   .bestiary-count { font-size: 15px; color: #1c1a16; }
   .bestiary-control {
@@ -130,40 +130,16 @@ function computeBestiaryPlacement(helpRect, viewport) {
   return { right: offsetRight, bottom: offsetBottom, measured: true };
 }
 
-// Pure. Symbol indices to their names, joined for display: [0, 2, 1] -> "Fresh Seal, Black Seal, Dried Seal".
-function formatBestiarySequence(sequence, symbols) {
-  if (!Array.isArray(sequence) && !(sequence && typeof sequence.length === 'number')) return '';
-  const names = [];
-  for (let i = 0; i < sequence.length; i += 1) {
-    const found = symbols.find((symbol) => symbol.index === sequence[i]);
-    names.push(found ? found.name : String(sequence[i]));
-  }
-  return names.join(', ');
-}
-
-// Pure. Splits rows into chunks of pageSize (at least 1).
-function chunkBestiaryRows(rows, pageSize) {
-  const size = Math.max(1, Math.floor(pageSize) || 1);
-  const chunks = [];
-  for (let i = 0; i < rows.length; i += size) chunks.push(rows.slice(i, i + size));
-  return chunks;
-}
-
-// Pure. The ordered list of spreads: per demon a portrait spread and a rite spread (the rite on the left page,
-// the right page left empty), then the
-// Symbols, then the Tag_Table split across as many spreads as it needs (two chunks per spread), then the tag rules.
-function buildBestiaryPages(lore, symbols, tagTable) {
+// Pure. The ordered list of spreads: per demon a portrait spread and a rite spread (the rite instructions on the left
+// page, the cycle drawing on the right), then the
+// Symbols. The rite spread holds the demon's cycle of seals.
+function buildBestiaryPages(lore, symbols) {
   const pages = [];
   for (const demon of lore) {
     pages.push({ kind: 'demon', id: demon.id, title: demon.name });
     pages.push({ kind: 'rite', id: demon.id, title: demon.name + ': rite of banishing' });
   }
   pages.push({ kind: 'symbols', title: 'The three seals' });
-  const chunks = chunkBestiaryRows(tagTable.rows, tagTable.pageSize);
-  for (let i = 0; i < chunks.length; i += 2) {
-    pages.push({ kind: 'tags', title: 'Tag table', left: chunks[i], right: chunks[i + 1] || null });
-  }
-  pages.push({ kind: 'tag-rules', title: 'Unlisted tags and no tag' });
   return pages;
 }
 
@@ -330,21 +306,71 @@ function fillBestiaryDemon(left, right, page, visit) {
   right.append(notes);
 }
 
-function fillBestiaryRite(left, right, page) {
-  const demon = DEMON_LORE.find((item) => item.id === page.id);
-  if (!demon) return;
-  left.append(bestiaryEl('h3', '', 'Rite of banishing'));
-  const riddle = METHOD_RULE_RIDDLES.find((item) => item.id === demon.id);
-  const wrap = bestiaryEl('div', 'bestiary-riddle');
-  if (riddle) {
-    for (const line of riddle.lines) wrap.append(bestiaryEl('p', '', line));
-    const rest = riddle.text.slice(riddle.lines.join(' ').length).trim();
-    if (rest) wrap.append(bestiaryEl('p', '', rest));
+// Pure. The cycle of seals as SVG text: three seals on a ring, an arrow along the ring from each seal to the next
+// and from the last back to the first, and the word START over the first seal. Static markup built from the three
+// Symbol_Kind indices only, no page or user text. sequence: three Symbol_Kinds in click order. label: the text
+// alternative.
+const BESTIARY_CYCLE = Object.freeze({ cx: 120, cy: 132, radius: 74, seal: 50, gap: 0.38, head: 10 });
+function bestiaryCycleMarkup(sequence, label) {
+  const { cx, cy, radius, seal, gap, head } = BESTIARY_CYCLE;
+  const count = sequence.length;
+  const angle = (i) => -Math.PI / 2 + (2 * Math.PI * i) / count;
+  const point = (theta, r) => [cx + r * Math.cos(theta), cy + r * Math.sin(theta)];
+  const fixed = (n) => n.toFixed(1);
+  let arrows = '';
+  let seals = '';
+  for (let i = 0; i < count; i += 1) {
+    const from = angle(i) + gap;
+    const to = angle(i + 1) - gap;
+    const base = to - head / radius;
+    const [x0, y0] = point(from, radius);
+    const [x1, y1] = point(base, radius);
+    const [tx, ty] = point(to, radius);
+    const nx = Math.cos(base);
+    const ny = Math.sin(base);
+    arrows += '<path d="M' + fixed(x0) + ' ' + fixed(y0) + 'A' + radius + ' ' + radius + ' 0 0 1 ' + fixed(x1) + ' ' + fixed(y1) + '" fill="none" stroke="#2b2218" stroke-width="3" stroke-linecap="round"/>'
+      + '<path d="M' + fixed(tx) + ' ' + fixed(ty) + 'L' + fixed(x1 + 6 * nx) + ' ' + fixed(y1 + 6 * ny) + 'L' + fixed(x1 - 6 * nx) + ' ' + fixed(y1 - 6 * ny) + 'Z" fill="#2b2218"/>';
+    const [px, py] = point(angle(i), radius);
+    const art = symbolSvg(sequence[i], false).replace(/^<svg [^>]*>/, '<svg x="' + fixed(px - seal / 2) + '" y="' + fixed(py - seal / 2) + '" width="' + seal + '" height="' + seal + '" viewBox="0 0 32 32">');
+    seals += art;
   }
-  left.append(wrap);
-  // The right page stays empty on purpose.
+  const [sx, sy] = point(angle(0), radius);
+  const start = '<circle cx="' + fixed(sx) + '" cy="' + fixed(sy) + '" r="' + (seal / 2 + 4) + '" fill="none" stroke="#6e2a26" stroke-width="2" stroke-dasharray="4 3"/>'
+    + '<text x="' + fixed(sx) + '" y="' + fixed(sy - seal / 2 - 10) + '" text-anchor="middle" font-size="14" font-weight="700" letter-spacing="2" fill="#6e2a26" font-family="Georgia, serif">START</text>';
+  return '<svg viewBox="0 0 240 240" role="img" aria-label="' + String(label).replace(/[&<>"]/g, '') + '" xmlns="http://www.w3.org/2000/svg">'
+    + arrows + start + seals + '</svg>';
 }
-
+// Pure. "Fresh Seal, then Dried Seal, then Black Seal, then back to Fresh Seal."
+function bestiaryCycleCaption(sequence, symbols) {
+  const names = sequence.map((kind) => {
+    const found = symbols.find((symbol) => symbol.index === kind);
+    return found ? found.name : String(kind);
+  });
+  return names.join(', then ') + ', then back to ' + names[0] + '.';
+}
+function fillBestiaryRite(left, right, page, visit) {
+  const demon = DEMON_LORE.find((item) => item.id === page.id);
+  const cycle = demon ? cycleForDemon(demon.id) : null;
+  if (!demon || !cycle) return;
+  left.append(bestiaryEl('h3', '', 'Rite of banishing'));
+  const mark = bestiaryVisitMark(visit, demon.id);
+  if (mark) left.append(bestiaryEl('p', 'bestiary-mark', mark));
+  left.append(bestiaryEl('p', '', 'Some paragraphs of the Overview tab carry a seal. To banish the ' + demon.name + ', click seals in the order of its cycle.'));
+  const steps = bestiaryEl('ol', 'bestiary-steps');
+  steps.append(
+    bestiaryEl('li', '', 'Begin at the marked seal.'),
+    bestiaryEl('li', '', 'Follow the arrows round the ring.'),
+    bestiaryEl('li', '', 'A paragraph you have used is lit and does nothing if clicked again.'),
+    bestiaryEl('li', '', 'A wrong seal puts out the lights and sends you back to the start.'),
+  );
+  left.append(steps);
+  const figure = bestiaryEl('figure', 'bestiary-cycle');
+  const caption = bestiaryCycleCaption(cycle, SYMBOL_META);
+  const host = bestiaryEl('div');
+  host.innerHTML = bestiaryCycleMarkup(cycle, caption); // static markup from three indices, no page or user text
+  figure.append(host, bestiaryEl('figcaption', '', caption));
+  right.append(figure);
+}
 function fillBestiarySymbols(left, right) {
   left.append(bestiaryEl('h3', '', 'The three seals'));
   left.append(bestiaryEl('p', '', 'Each ritual paragraph carries one seal. Seals differ in shape, in ring and in red.'));
@@ -358,42 +384,14 @@ function fillBestiarySymbols(left, right) {
     more.append(bestiaryEl('dt', '', symbol.name + ' (' + symbol.ring + ')'), bestiaryEl('dd', '', symbol.meaning));
   }
   right.append(more);
-  right.append(bestiaryEl('p', '', 'A wrong seal, or the right seal in the wrong place, is a Mistake. Three Mistakes and the demon wins.'));
-}
-
-function bestiaryTagTable(rows) {
-  const table = bestiaryEl('table', 'bestiary-table');
-  const head = bestiaryEl('tr');
-  head.append(bestiaryEl('th', '', 'First tag'), bestiaryEl('th', '', 'Order of seals'));
-  table.append(head);
-  for (const row of rows) {
-    const tr = bestiaryEl('tr');
-    tr.append(bestiaryEl('td', '', row.tag), bestiaryEl('td', '', formatBestiarySequence(row.sequence, SYMBOL_META)));
-    table.append(tr);
-  }
-  return table;
-}
-
-function fillBestiaryTags(left, right, page) {
-  left.append(bestiaryEl('h3', '', 'Tag table'));
-  left.append(bestiaryEl('p', '', TAG_TABLE_DISPLAY.intro));
-  left.append(bestiaryTagTable(page.left));
-  if (page.right) right.append(bestiaryTagTable(page.right));
-}
-
-function fillBestiaryTagRules(left, right) {
-  left.append(bestiaryEl('h3', '', 'Unlisted tags'));
-  left.append(bestiaryEl('p', '', TAG_TABLE_DISPLAY.unlisted));
-  right.append(bestiaryEl('h3', '', 'No tag'));
-  right.append(bestiaryEl('p', '', TAG_TABLE_DISPLAY.none));
-  right.append(bestiaryEl('p', '', 'Default order: ' + formatBestiarySequence(TAG_TABLE_DISPLAY.defaultSequence, SYMBOL_META) + '.'));
+  right.append(bestiaryEl('p', '', 'A wrong seal is a Mistake. Three Mistakes and the demon wins.'));
 }
 
 function createBestiaryModal(context, button, hooks, onToggle) {
   const { signal, stage } = context;
   if (!stage || !DEMON_LORE.length) return null;
   context.addStyles(BESTIARY_MODAL_CSS);
-  const pages = buildBestiaryPages(DEMON_LORE, SYMBOL_META, TAG_TABLE_DISPLAY);
+  const pages = buildBestiaryPages(DEMON_LORE, SYMBOL_META);
   let backdrop = null; // single instance: non-null only while open
   let index = 0;
   let nodes = null;
@@ -412,10 +410,8 @@ function createBestiaryModal(context, button, hooks, onToggle) {
     nodes.left.replaceChildren();
     nodes.right.replaceChildren();
     if (page.kind === 'demon') fillBestiaryDemon(nodes.left, nodes.right, page, currentVisit());
-    else if (page.kind === 'rite') fillBestiaryRite(nodes.left, nodes.right, page);
-    else if (page.kind === 'symbols') fillBestiarySymbols(nodes.left, nodes.right);
-    else if (page.kind === 'tags') fillBestiaryTags(nodes.left, nodes.right, page);
-    else fillBestiaryTagRules(nodes.left, nodes.right);
+    else if (page.kind === 'rite') fillBestiaryRite(nodes.left, nodes.right, page, currentVisit());
+    else fillBestiarySymbols(nodes.left, nodes.right);
     nodes.body.scrollTop = 0;
     nodes.left.scrollTop = 0;
     nodes.right.scrollTop = 0;

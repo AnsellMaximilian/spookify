@@ -37,6 +37,7 @@ export function mergeManifest(base, patch) {
 
 const ID = /^[a-z][a-z0-9-]*$/;
 const FILE = /^(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.(css|js)$/;
+export const bootPath = (id) => 'boot/' + id + '.js';
 export const anchorTiers = ['contract', 'semantic', 'structural', 'fragile'];
 export async function loadResolver(root) {
   const context = {};
@@ -72,8 +73,11 @@ function validateAnchors(id, anchors, required) {
 export async function loadPackage(root, directory, id, kind, resolver) {
   const descriptor = JSON.parse(await readText(root, directory + '/site.json'));
   for (const key of ['name', 'description']) requireText(id, descriptor, key);
-  const { styleOrigin = 'author', styles = [], scripts = [] } = descriptor;
+  const { styleOrigin = 'author', styles = [], scripts = [], persist = false } = descriptor;
   if (!['author', 'user'].includes(styleOrigin)) throw new Error(id + ': styleOrigin must be "author" or "user"');
+  if (typeof persist !== 'boolean') throw new Error(id + ': persist must be true or false');
+  // A registered content script cannot choose a CSS origin and its CSS cannot be removed with removeCSS.
+  if (persist && (kind !== 'site' || styleOrigin !== 'author')) throw new Error(id + ': persist is for site packages with styleOrigin "author"');
   for (const [key, list] of [['styles', styles], ['scripts', scripts]]) {
     if (!Array.isArray(list) || new Set(list).size !== list.length) throw new Error(id + ': ' + key + ' must list unique local files');
     for (const file of list) {
@@ -128,7 +132,7 @@ export async function loadPackage(root, directory, id, kind, resolver) {
   }
   const dist = (file) => 'themes/' + id + '/' + file;
   return {
-    metadata: { id, kind, name: descriptor.name, description: descriptor.description, matches, excludeMatches, styles: styles.map(dist), styleOrigin, script: Boolean(script), anchors },
+    metadata: { id, kind, name: descriptor.name, description: descriptor.description, matches, excludeMatches, styles: styles.map(dist), styleOrigin, script: Boolean(script), persist, anchors },
     files: new Map(styles.map((file) => [dist(file), styleSources.get(file)])),
     script,
   };
@@ -205,6 +209,11 @@ export async function buildOutputs(root = projectRoot) {
     ['catalog.json', JSON.stringify(themes.map((theme) => theme.metadata), null, 2) + '\n'],
   ]);
   for (const theme of themes) for (const [path, content] of theme.files) shared.set(path, content);
+  // Packages that persist across page loads get a boot file for the registered content script: it starts the
+  // package in the engine that spookify.js defines, and marks the page so "Clear page" knows to reload it.
+  for (const { metadata } of themes) {
+    if (metadata.persist) shared.set(bootPath(metadata.id), 'globalThis.__spookify?.start(' + JSON.stringify(metadata.id) + ');\nglobalThis.__spookifyAuto = true;\n');
+  }
   for (const directory of ['popup', 'platform']) {
     for (const path of await filesUnder(root, 'src/' + directory)) {
       const contents = await readFile(join(root, path));
@@ -217,6 +226,11 @@ export async function buildOutputs(root = projectRoot) {
   for (const target of targets) {
     const manifest = mergeManifest(base, JSON.parse(await readText(root, 'targets/' + target + '.json')));
     validatePermissions(manifest, policy, target);
+    for (const { metadata } of themes) {
+      for (const pattern of metadata.persist ? metadata.matches : []) {
+        if (!manifest.optional_host_permissions?.includes(pattern)) throw new Error(target + ': ' + metadata.id + ' persists across page loads, so its match ' + pattern + ' must be in optional_host_permissions (and documented in config/permissions.json)');
+      }
+    }
     manifests.set(target, manifest);
   }
   await validateAPIs(root, manifests);

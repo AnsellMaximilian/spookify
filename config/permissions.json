@@ -17,5 +17,14 @@
   },
   "optional": {},
   "hosts": {},
-  "optionalHosts": {}
+  "optionalHosts": {
+    "https://*.devpost.com/*": {
+      "reason": "Asked for only when the user applies the Devpost hackathon theme, so the theme can come back on every page they open on that site (Devpost tabs are full page loads, which drop an injected theme). Used to register a content script for these pages; nothing is read from them. Clearing the theme from the popup unregisters it.",
+      "docs": [
+        "https://developer.chrome.com/docs/extensions/reference/api/permissions",
+        "https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/manifest.json/optional_host_permissions",
+        "https://learn.microsoft.com/en-us/microsoft-edge/extensions/developer-guide/declare-permissions"
+      ]
+    }
+  }
 }
