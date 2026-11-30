@@ -10,7 +10,8 @@ import { Script } from 'node:vm';
 const root = new URL('../', import.meta.url);
 const dir = new URL('src/sites/devpost-hackathon/', root);
 const siteJson = JSON.parse(await readFile(new URL('site.json', dir), 'utf8'));
-const parts = await Promise.all(siteJson.scripts.map((name) => readFile(new URL(name, dir), 'utf8')));
+// chains.js has its own tests (devpost-chains.test.mjs); here it is a no-op so the Stage holds only what this file checks.
+const parts = await Promise.all(siteJson.scripts.map((name) => (name === 'cobwebs.js' ? '' : name === 'chains.js' ? 'function startChains() {} function startCobwebs() {}' : readFile(new URL(name, dir), 'utf8'))));
 const source = parts.join('\n')
   + '\nglobalThis.exported = { startSite, serializeVisit, parseVisit, VISIT_STORAGE_KEY, judgeClick,'
   + ' HACKATHON_EXORCISED_TEXT, HACKATHON_RESTART_TEXT, DEATH_START_AGAIN_LABEL, DEATH_CLEAR_LABEL,'

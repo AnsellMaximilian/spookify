@@ -117,7 +117,7 @@ try {
   const manifestPath = join(root, 'src/manifest.json');
   const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
   manifest.host_permissions = ['http://127.0.0.1/*'];
-  manifest.optional_host_permissions = ['https://*.devpost.com/*', 'http://127.0.0.1/fixtures/devpost-hackathon/*'];
+  manifest.optional_host_permissions = ['https://*.devpost.com/*', 'https://devpost.com/*', 'http://127.0.0.1/fixtures/devpost-hackathon/*'];
   manifest.background = { scripts: ['platform/extension.js', 'platform/ff-driver.js'] };
   await writeFile(manifestPath, JSON.stringify(manifest));
   await writeFile(join(root, 'src/platform/ff-driver.js'), DRIVER.replace('__BASE__', JSON.stringify(origin)));

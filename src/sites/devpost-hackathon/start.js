@@ -121,6 +121,9 @@ function startSite(context) {
   };
   const signal = local.signal;
 
+  startCobwebs(ctx);
+  startChains(ctx);
+
   // Resume the stored Visit or start a new one.
   const loaded = loadOrCreateVisit(undefined, undefined);
   let visit = loaded.state;

@@ -8,7 +8,8 @@ import { Script } from 'node:vm';
 // focus trap, key handling, aria state, live region text, placement and abort cleanup.
 const dir = new URL('../src/sites/devpost/', import.meta.url);
 const parts = await Promise.all(['demon-images.js', 'bestiary-fonts.js', 'bestiary-data.js', 'coffin-assignment.js', 'bestiary.js'].map((name) => readFile(new URL(name, dir), 'utf8')));
-const source = parts.join('\n') + '\nglobalThis.exported = { startSite, computeBestiaryPlacement, DEMON_LORE, BESTIARY_FALLBACK_OFFSET, BESTIARY_GAP };';
+// chains.js has its own tests (devpost-chains.test.mjs); here it is a no-op so the Stage holds only what this file checks.
+const source = parts.join('\n') + '\nfunction startChains() {} function startCobwebs() {}' + '\nglobalThis.exported = { startSite, computeBestiaryPlacement, DEMON_LORE, BESTIARY_FALLBACK_OFFSET, BESTIARY_GAP };';
 
 class FakeClassList {
   constructor(el) { this.el = el; }

@@ -36,7 +36,7 @@ try {
   // The hackathon package persists across page loads, which asks for optional host access in the shipped extension.
   // A prompt cannot be answered here, so the check grants the same patterns up front (and the fixture pattern its widened match needs).
   manifest.host_permissions = ['http://127.0.0.1/*', 'https://*.devpost.com/*'];
-  manifest.optional_host_permissions = ['https://*.devpost.com/*', 'http://127.0.0.1/fixtures/devpost-hackathon/*'];
+  manifest.optional_host_permissions = ['https://*.devpost.com/*', 'https://devpost.com/*', 'http://127.0.0.1/fixtures/devpost-hackathon/*'];
   manifest.background = { service_worker: 'platform/worker.js' };
   await writeFile(manifestPath, JSON.stringify(manifest));
   await writeFile(join(root, 'src/platform/worker.js'), '// temporary: exposes the extension id to the check\n');

@@ -2,7 +2,7 @@
 // assets/devpost/mortuary-kit/extension-assets.css (data: URL custom properties only).
 // Usage: node scripts/generate-devpost-materials.mjs [--check]
 // Only the tokens a package uses are copied, so each shipped file stays smaller than the full kit.
-// Targets: the home page package, and the hackathon package (a smaller set of tokens, own scope).
+// Targets: the home page package, the hackathon package and the public pages package (smaller token sets, own scopes).
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,6 +20,8 @@ export const TARGETS = [
   { dir: 'devpost', scope: 'body.controller-home', tokens: TOKENS },
   // Same scope selector as src/sites/devpost-hackathon/theme.css. #challenge-header is a declared anchor.
   { dir: 'devpost-hackathon', scope: 'body:has(#challenge-header)', tokens: HACKATHON_TOKENS },
+  // Same scope selector as src/sites/devpost-pages/theme.css (every public devpost.com page except the home page).
+  { dir: 'devpost-pages', scope: 'body.foundation-grid:not(.controller-home)', tokens: HACKATHON_TOKENS },
 ];
 const outputPath = (target) => path.join(ROOT, 'src', 'sites', target.dir, 'material-assets.css');
 const outputName = (target) => `src/sites/${target.dir}/material-assets.css`;

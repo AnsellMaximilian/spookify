@@ -32,7 +32,7 @@ test('the repository builds the generic, devpost and devto packages for every br
   const outputs = await buildOutputs();
   for (const target of ['chrome', 'edge', 'firefox']) {
     const catalog = JSON.parse(outputs.get('dist/' + target + '/catalog.json'));
-    assert.deepEqual(catalog.map((entry) => entry.id), ['generic', 'devpost', 'devpost-hackathon', 'devto']);
+    assert.deepEqual(catalog.map((entry) => entry.id), ['generic', 'devpost', 'devpost-hackathon', 'devpost-pages', 'devto']);
     assert.ok(outputs.has('dist/' + target + '/themes/generic/theme.css'));
     assert.ok(outputs.has('dist/' + target + '/core/resolve.js'));
     assert.deepEqual(outputs.get('dist/' + target + '/spookify.js'), outputs.get('dist/chrome/spookify.js'));

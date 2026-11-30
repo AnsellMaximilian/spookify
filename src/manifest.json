@@ -9,7 +9,8 @@
     "scripting"
   ],
   "optional_host_permissions": [
-    "https://*.devpost.com/*"
+    "https://*.devpost.com/*",
+    "https://devpost.com/*"
   ],
   "action": {
     "default_title": "Spookify",

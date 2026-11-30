@@ -17,7 +17,8 @@ import fc from 'fast-check';
 const root = new URL('../', import.meta.url);
 const dir = new URL('src/sites/devpost-hackathon/', root);
 const siteJson = JSON.parse(await readFile(new URL('site.json', dir), 'utf8'));
-const sources = await Promise.all(siteJson.scripts.map((name) => readFile(new URL(name, dir), 'utf8')));
+// chains.js has its own tests (devpost-chains.test.mjs); here it is a no-op so the Stage holds only what this file checks.
+const sources = await Promise.all(siteJson.scripts.map((name) => (name === 'cobwebs.js' ? '' : name === 'chains.js' ? 'function startChains() {} function startCobwebs() {}' : readFile(new URL(name, dir), 'utf8'))));
 assert.equal(siteJson.scripts.at(-1), 'start.js');
 const program = new Script(`${sources.join('\n')}
 globalThis.exported = { startSite, serializeVisit, VISIT_STORAGE_KEY };`);

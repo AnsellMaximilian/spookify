@@ -32,6 +32,8 @@
     "bestiary.js",
     "death-screen.js",
     "victory-screen.js",
+    "cobwebs.js",
+    "chains.js",
     "start.js"
   ],
   "survey": {

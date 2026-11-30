@@ -25,6 +25,14 @@
         "https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/manifest.json/optional_host_permissions",
         "https://learn.microsoft.com/en-us/microsoft-edge/extensions/developer-guide/declare-permissions"
       ]
+    },
+    "https://devpost.com/*": {
+      "reason": "Asked for only when the user applies the Devpost public pages theme, so the theme can come back on every public devpost.com page they open (pages are full page loads, which drop an injected theme). Used to register a content script for these pages; nothing is read from them. Clearing the theme from the popup unregisters it. The wildcard entry above does not cover this pattern in the build check, which compares match patterns as written.",
+      "docs": [
+        "https://developer.chrome.com/docs/extensions/reference/api/permissions",
+        "https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/manifest.json/optional_host_permissions",
+        "https://learn.microsoft.com/en-us/microsoft-edge/extensions/developer-guide/declare-permissions"
+      ]
     }
   }
 }

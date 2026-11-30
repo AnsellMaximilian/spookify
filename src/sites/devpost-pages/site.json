@@ -1,0 +1,286 @@
+{
+  "name": "Devpost pages",
+  "description": "Spookified public Devpost pages (hackathon list, project gallery, project pages, portfolios): the home page's riveted metal panels, bolts and textures, without the demons.",
+  "matches": [
+    "https://devpost.com/*"
+  ],
+  "excludeMatches": [
+    "https://devpost.com/",
+    "https://devpost.com/?*",
+    "https://devpost.com/settings*",
+    "https://devpost.com/portfolio/*",
+    "https://devpost.com/users/*",
+    "https://devpost.com/api/*"
+  ],
+  "styles": [
+    "material-assets.css",
+    "theme.css"
+  ],
+  "styleOrigin": "author",
+  "persist": true,
+  "scripts": [
+    "cobwebs.js",
+    "chains.js",
+    "start.js"
+  ],
+  "survey": {
+    "url": "https://devpost.com/hackathons",
+    "date": "2026-11-29",
+    "state": "logged out, light, 1034 px wide; also /software, /software/audionova and a public portfolio"
+  },
+  "anchors": [
+    {
+      "name": "shared page body, not the home page",
+      "selector": "body.foundation-grid:not(.controller-home)",
+      "tier": "structural",
+      "min": 1,
+      "note": "Class on the body of every surveyed devpost.com page (hackathons, gallery, project, portfolio); the home page has controller-home instead."
+    },
+    {
+      "name": "top bar",
+      "selector": "#global-nav",
+      "tier": "contract",
+      "min": 1
+    },
+    {
+      "name": "top bar boxes",
+      "selector": "#global-nav :is(div, nav, section, ul, li, a, i, span)",
+      "tier": "semantic",
+      "min": 1
+    },
+    {
+      "name": "top bar menus",
+      "selector": "#global-nav :is(.dropdown.main-menu-dropdown, ul.dropdown, .accordion-section, .search-form-container)",
+      "tier": "structural",
+      "min": 1
+    },
+    {
+      "name": "top bar menu text",
+      "selector": "#global-nav :is(.dropdown.main-menu-dropdown, ul.dropdown) :is(p, h5, h6, i, span, li, a, .subtitle)",
+      "tier": "structural",
+      "min": 1
+    },
+    {
+      "name": "top bar join button",
+      "selector": "#global-nav .inner-button",
+      "tier": "structural",
+      "min": 0
+    },
+    {
+      "name": "top bar search field",
+      "selector": "#global-nav .search-field-wrapper",
+      "tier": "structural",
+      "min": 1
+    },
+    {
+      "name": "content wrapper",
+      "selector": "#container",
+      "tier": "contract",
+      "min": 1
+    },
+    {
+      "name": "content boxes",
+      "selector": "#container :where(div, section, article, aside, header, nav, ul, ol, li, table, tr, td, th, p, dl, dt, dd, form, fieldset, figure, figcaption, blockquote)",
+      "tier": "semantic",
+      "min": 1
+    },
+    {
+      "name": "headings and links",
+      "selector": "#container :is(h1, h2, h3, h4, h5, h6, a, strong, b, label, small, em, i)",
+      "tier": "semantic",
+      "min": 1
+    },
+    {
+      "name": "page bands",
+      "selector": "#container :is(.section-dark, .section-white)",
+      "tier": "structural",
+      "min": 0
+    },
+    {
+      "name": "page header",
+      "selector": "#container > .page-header",
+      "tier": "structural",
+      "min": 0
+    },
+    {
+      "name": "project header",
+      "selector": "#software-header",
+      "tier": "contract",
+      "min": 0
+    },
+    {
+      "name": "portfolio cover and header",
+      "selector": "#portfolio-cover, #portfolio-header",
+      "tier": "contract",
+      "min": 0
+    },
+    {
+      "name": "portfolio user text",
+      "selector": "#portfolio-header :is(#portfolio-user-name, #portfolio-user-bio, #portfolio-user-info, #portfolio-user-links)",
+      "tier": "contract",
+      "min": 0
+    },
+    {
+      "name": "portfolio avatar",
+      "selector": "#portfolio-user-photo img",
+      "tier": "contract",
+      "min": 0
+    },
+    {
+      "name": "tab strips",
+      "selector": "#software-nav, #portfolio-navigation",
+      "tier": "contract",
+      "min": 0
+    },
+    {
+      "name": "tab links",
+      "selector": "#software-nav a, #portfolio-navigation a",
+      "tier": "semantic",
+      "min": 0
+    },
+    {
+      "name": "project cards",
+      "selector": "#container .software-entry",
+      "tier": "structural",
+      "min": 0
+    },
+    {
+      "name": "project card caption",
+      "selector": "#container .software-entry figcaption",
+      "tier": "semantic",
+      "min": 0
+    },
+    {
+      "name": "hackathon cards",
+      "selector": "#container .hackathon-tile",
+      "tier": "structural",
+      "min": 0
+    },
+    {
+      "name": "hackathon card tabs",
+      "selector": "#container .hackathon-tile :is(.tab, .status-tab, .featured-tab)",
+      "tier": "structural",
+      "min": 0
+    },
+    {
+      "name": "hackathon search bar",
+      "selector": "#container .search-bar-container",
+      "tier": "structural",
+      "min": 0
+    },
+    {
+      "name": "hackathon filters and banner",
+      "selector": "#container :is(.filters-wrapper, .discord-banner)",
+      "tier": "structural",
+      "min": 0
+    },
+    {
+      "name": "filter menu",
+      "selector": "#container .options-wrapper",
+      "tier": "structural",
+      "min": 0
+    },
+    {
+      "name": "filter toggle",
+      "selector": "#container :is(.toggle-wrapper, .toggle)",
+      "tier": "structural",
+      "min": 0
+    },
+    {
+      "name": "project story",
+      "selector": "#app-details-left",
+      "tier": "contract",
+      "min": 0
+    },
+    {
+      "name": "project sidebar",
+      "selector": "#app-details-right",
+      "tier": "contract",
+      "min": 0
+    },
+    {
+      "name": "project share bar",
+      "selector": "#share-and-like",
+      "tier": "contract",
+      "min": 0
+    },
+    {
+      "name": "tags and labels",
+      "selector": "#container :is(.cp-tag, .recognized-tag, .theme-label, .host-label, .label.round, .status-label)",
+      "tier": "structural",
+      "min": 0
+    },
+    {
+      "name": "buttons",
+      "selector": "#container :is(a.button, button.button, button, .button)",
+      "tier": "semantic",
+      "min": 0
+    },
+    {
+      "name": "form fields",
+      "selector": "#container :is(input, select, textarea)",
+      "tier": "semantic",
+      "min": 0
+    },
+    {
+      "name": "footer",
+      "selector": "#devpost-footer",
+      "tier": "contract",
+      "min": 1
+    },
+    {
+      "name": "footer boxes",
+      "selector": "#devpost-footer :is(div, section, ul, li, h4, p, span, i, a)",
+      "tier": "semantic",
+      "min": 1
+    },
+    {
+      "name": "section titles",
+      "selector": "#container :is(.section-title-left, .section-title-right, .section-title-line)",
+      "tier": "structural",
+      "min": 0
+    },
+    {
+      "name": "card footers",
+      "selector": "#container :is(.software-entry, .hackathon-tile) footer",
+      "tier": "semantic",
+      "min": 0
+    },
+    {
+      "name": "card name and tagline fades",
+      "selector": "#container .software-entry :is(h5, p.tagline)",
+      "tier": "semantic",
+      "min": 0
+    },
+    {
+      "name": "search results fade",
+      "selector": "#container #fade-out",
+      "tier": "contract",
+      "min": 0
+    },
+    {
+      "name": "help link",
+      "selector": "#container a.help",
+      "tier": "structural",
+      "min": 0
+    },
+    {
+      "name": "portfolio tags",
+      "selector": "#portfolio-header .cp-tag",
+      "tier": "structural",
+      "min": 0
+    },
+    {
+      "name": "phone filter pills",
+      "selector": "#container a.filter-pill",
+      "tier": "structural",
+      "min": 0
+    },
+    {
+      "name": "phone filter fade",
+      "selector": "#container .overflow",
+      "tier": "structural",
+      "min": 0
+    }
+  ]
+}

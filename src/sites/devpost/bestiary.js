@@ -637,6 +637,8 @@ function openBestiary(modal) {
 
 function startSite(context) {
   startCoffinAssignment(context);
+  startCobwebs(context);
+  startChains(context);
   if (!context.stage) return;
   context.addStyles(BESTIARY_CSS);
   const button = createBestiaryButton(context);

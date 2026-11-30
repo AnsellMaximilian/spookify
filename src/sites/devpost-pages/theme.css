@@ -1,0 +1,509 @@
+/*
+  Devpost public pages theme: the home page's metal panels, bolts and textures on every other public
+  devpost.com page (hackathon list, project gallery, project pages, user portfolios, and any other page
+  that shares the site's top bar, #container and footer). Surveyed 2026-11-29 (see NOTES.md).
+  Hook order (docs/research/website-modification.md): the page declares no design tokens, so documented
+  ids, then semantic and structural selectors. Every selector used here is listed in site.json "anchors".
+  Every rule starts with the scope (body.foundation-grid, not the home page, which has its own package).
+  Author origin, no !important. Colour, texture and borders only: no size, margin, padding or order is
+  changed, so the page keeps its own layout. Textures come from material-assets.css (generated).
+  Contrast figures: bone #efeadb on enamel #14211b about 13:1, gold #dcc682 on #14211b about 9:1,
+  ink #1d251c on paper #d9c9a0 about 10:1, blood #6e2a26 on paper about 6.6:1.
+*/
+
+/* 1. Palette and material layers */
+body.foundation-grid:not(.controller-home) {
+  color-scheme: dark;
+  --dp-ink-1: #0d1511;
+  --dp-ink-2: #14211b;
+  --dp-edge: #7d8c7e;
+  --dp-text: #dfe2d2;
+  --dp-text-strong: #efeadb;
+  --dp-text-dim: #b3bba9;
+  --dp-link: #dcc682;
+  --dp-link-hover: #f3e3a6;
+  --dp-focus: #f0d98a;
+  --dp-blood: #6e2a26;
+  --dp-blood-hi: #823631;
+  --dp-bone: #f3ecdd;
+  --dp-paper-ink: #1d251c;
+  --dp-paper-ink-soft: #35402f;
+  --dp-paper-link: #6e2a26;
+  --dp-L-enamel: var(--mk-enamel-dark) 0 0 / 256px 256px repeat;
+  --dp-L-steel: var(--mk-steel-aged) 0 0 / 320px 320px repeat;
+  --dp-L-paper: var(--mk-paper-ivory) 0 0 / 320px 320px repeat;
+  --dp-L-ribs: var(--mk-ribbed-metal) 0 0 / 384px 384px repeat;
+  --dp-L-grime: var(--mk-grime-overlay) 0 0 / 224px 224px repeat;
+  --dp-steel-shade: linear-gradient(rgba(8, 13, 10, 0.68), rgba(8, 13, 10, 0.68));
+  --dp-sheen: linear-gradient(180deg, rgba(223, 222, 188, 0.06), transparent 30%, rgba(0, 0, 0, 0.22));
+  --dp-enamel: var(--dp-sheen), var(--dp-L-enamel), #14221d;
+  --dp-steel: var(--dp-steel-shade), var(--dp-L-steel), #1f241f;
+  --dp-paper: var(--dp-L-paper), #d9c9a0;
+  --dp-bevel: inset 0 0 0 1px #000, inset 0 0 0 2px rgba(190, 205, 190, 0.14);
+  --dp-plate-edge: inset 0 2px 0 rgba(230, 240, 225, 0.22), inset 0 -2px 0 #000, inset 0 0 0 1px #000;
+  --dp-serif: Georgia, "Times New Roman", serif;
+  --dp-transition: color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+  background: var(--dp-L-grime), var(--dp-L-enamel), #0d1511;
+  color: var(--dp-text);
+}
+
+html:has(> body.foundation-grid:not(.controller-home)) {
+  color-scheme: dark;
+  background-color: #0b130f;
+  scrollbar-color: #4b5a4f #070b09;
+}
+
+/* One fixed vignette over the viewport. No pointer events, no added node. */
+body.foundation-grid:not(.controller-home)::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 62%, rgba(0, 0, 0, 0.35) 100%);
+}
+
+/* 2. Visible focus: gold on dark, ink on paper */
+body.foundation-grid:not(.controller-home) :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--dp-focus);
+  outline-offset: 2px;
+}
+
+body.foundation-grid:not(.controller-home) :is(#app-details-left, .search-field-wrapper) :is(a, input, button):focus-visible {
+  outline-color: var(--dp-paper-ink);
+}
+
+/* 3. Top bar. Many nested boxes ship a white layer, so they are made transparent and the bar carries the enamel. */
+body.foundation-grid:not(.controller-home) #global-nav {
+  background: var(--dp-enamel);
+  border-bottom: 6px solid #38433b;
+  box-shadow: 0 1px 0 #000, 0 8px 18px rgba(0, 0, 0, 0.55), inset 0 -1px 0 rgba(200, 215, 200, 0.2);
+}
+
+body.foundation-grid:not(.controller-home) #global-nav :is(div, nav, section, ul, li, a, i, span) {
+  background-color: transparent;
+  color: var(--dp-text);
+  transition: var(--dp-transition);
+}
+
+body.foundation-grid:not(.controller-home) #global-nav a {
+  color: var(--dp-link);
+}
+
+body.foundation-grid:not(.controller-home) #global-nav :is(a, li):hover {
+  background-color: rgba(220, 235, 215, 0.09);
+  color: var(--dp-link-hover);
+}
+
+body.foundation-grid:not(.controller-home) #global-nav :is(.dropdown.main-menu-dropdown, ul.dropdown, .accordion-section, .search-form-container) {
+  background: var(--dp-sheen), var(--dp-L-enamel), #14221d;
+  background-color: #14221d;
+  box-shadow: var(--dp-bevel), 0 10px 20px rgba(0, 0, 0, 0.6);
+}
+
+/* Menu items carry the page's own dark-on-white text colours. */
+body.foundation-grid:not(.controller-home) #global-nav :is(.dropdown.main-menu-dropdown, ul.dropdown) :is(p, h5, h6, i, span, li) {
+  color: var(--dp-text);
+}
+
+body.foundation-grid:not(.controller-home) #global-nav :is(.dropdown.main-menu-dropdown, ul.dropdown) :is(a, .subtitle) {
+  color: var(--dp-link);
+}
+
+body.foundation-grid:not(.controller-home) #global-nav :is(.dropdown.main-menu-dropdown, ul.dropdown) p.subtitle {
+  color: var(--dp-text-dim);
+}
+
+body.foundation-grid:not(.controller-home) #global-nav .inner-button {
+  background-color: var(--dp-blood);
+  color: var(--dp-bone);
+  box-shadow: inset 0 0 0 1px #000, inset 0 0 0 2px rgba(220, 200, 190, 0.3);
+}
+
+body.foundation-grid:not(.controller-home) #global-nav .search-field-wrapper {
+  background: var(--dp-paper);
+  border-radius: 2px;
+}
+
+body.foundation-grid:not(.controller-home) #global-nav .search-field-wrapper :is(input, i, a) {
+  background: transparent;
+  color: var(--dp-paper-ink);
+}
+
+/* 4. Content surfaces. Page boxes are made transparent so the body's enamel carries them. */
+body.foundation-grid:not(.controller-home) #container {
+  background: var(--dp-L-grime), var(--dp-L-enamel), #101a15;
+  color: var(--dp-text);
+}
+
+body.foundation-grid:not(.controller-home) #container :where(div, section, article, aside, header, nav, ul, ol, li, table, tr, td, th, p, dl, dt, dd, form, fieldset, figure, figcaption, blockquote) {
+  background-color: transparent;
+  color: var(--dp-text);
+  border-color: var(--dp-edge);
+}
+
+body.foundation-grid:not(.controller-home) #container :is(h1, h2, h3, h4, h5, h6) {
+  color: var(--dp-text-strong);
+  font-family: var(--dp-serif);
+}
+
+body.foundation-grid:not(.controller-home) #container :is(strong, b, label, small, em, i, span):not(.fa, [class*="fa-"]) {
+  color: inherit;
+}
+
+body.foundation-grid:not(.controller-home) #container a {
+  color: var(--dp-link);
+  transition: var(--dp-transition);
+}
+
+body.foundation-grid:not(.controller-home) #container a:hover {
+  color: var(--dp-link-hover);
+}
+
+/* Alternating bands on the gallery and portfolio pages. */
+body.foundation-grid:not(.controller-home) #container .section-dark {
+  background: var(--dp-L-grime), var(--dp-L-enamel), #0d1511;
+  box-shadow: inset 0 14px 22px rgba(0, 0, 0, 0.4), inset 0 -2px 0 #38433b;
+}
+
+body.foundation-grid:not(.controller-home) #container .section-white {
+  background: var(--dp-L-grime), var(--dp-L-steel), #1a211c;
+  box-shadow: inset 0 2px 0 rgba(200, 215, 200, 0.16), inset 0 -2px 0 #000;
+}
+
+/* 5. Page headers: a ribbed wall under the title (hackathons, gallery, project, portfolio). */
+body.foundation-grid:not(.controller-home) :is(#container > .page-header, #software-header, #portfolio-cover) {
+  background:
+    radial-gradient(ellipse 60% 90% at 22% 40%, rgba(70, 95, 75, 0.2), transparent 70%),
+    linear-gradient(0deg, rgba(0, 0, 0, 0.45), transparent 35%),
+    var(--dp-L-grime),
+    var(--dp-L-ribs),
+    #0d1511;
+  color: var(--dp-text-strong);
+  box-shadow: inset 0 14px 22px rgba(0, 0, 0, 0.55), inset 0 -2px 0 #38433b;
+}
+
+body.foundation-grid:not(.controller-home) :is(.page-header, #software-header) :is(h1, h2, h3, p, div) {
+  color: var(--dp-text-strong);
+  text-shadow: 0 2px 0 #000, 0 0 14px rgba(0, 0, 0, 0.7);
+}
+
+body.foundation-grid:not(.controller-home) #portfolio-header {
+  background: var(--dp-enamel);
+}
+
+body.foundation-grid:not(.controller-home) #portfolio-header :is(#portfolio-user-name, #portfolio-user-bio, #portfolio-user-info, #portfolio-user-links, dt, dd, span, p) {
+  color: var(--dp-text);
+}
+
+body.foundation-grid:not(.controller-home) #portfolio-header #portfolio-user-name {
+  color: var(--dp-text-strong);
+}
+
+/* The avatar sits in a steel ring. A border only, so the image keeps its size. */
+body.foundation-grid:not(.controller-home) #portfolio-user-photo img {
+  border: 4px solid #4b5a4f;
+  background-color: #1f241f;
+  box-shadow: 0 0 0 2px #000, 0 6px 14px rgba(0, 0, 0, 0.6);
+}
+
+/* 6. Tab strips: a steel bar with a paper tab for the current page. */
+body.foundation-grid:not(.controller-home) :is(#software-nav, #portfolio-navigation) {
+  background: var(--dp-steel);
+  border-top: 1px solid #000;
+  box-shadow: inset 0 2px 0 rgba(230, 240, 225, 0.16), inset 0 -2px 0 #000, 0 6px 12px rgba(0, 0, 0, 0.45);
+}
+
+body.foundation-grid:not(.controller-home) :is(#software-nav, #portfolio-navigation) :is(ul, li, h4, div, span) {
+  background-color: transparent;
+}
+
+body.foundation-grid:not(.controller-home) :is(#software-nav, #portfolio-navigation) a {
+  color: var(--dp-text-strong);
+  text-decoration: none;
+}
+
+body.foundation-grid:not(.controller-home) :is(#software-nav, #portfolio-navigation) :is(a:hover, li:hover) {
+  background-color: rgba(220, 235, 215, 0.14);
+  color: var(--dp-link-hover);
+}
+
+body.foundation-grid:not(.controller-home) #software-nav a.active,
+body.foundation-grid:not(.controller-home) #portfolio-navigation li.active a {
+  background: var(--dp-paper);
+  color: var(--dp-paper-ink);
+  box-shadow: inset 0 -4px 0 var(--dp-blood);
+}
+
+body.foundation-grid:not(.controller-home) #portfolio-navigation li.active :is(.totals, span) {
+  color: var(--dp-paper-ink);
+}
+
+/* 7. Cards: steel plates with a bolt in each lower corner of the caption (background layers, no added node). */
+body.foundation-grid:not(.controller-home) #container :is(.software-entry, .hackathon-tile) {
+  background: var(--dp-steel);
+  box-shadow: var(--dp-plate-edge), 0 6px 14px rgba(0, 0, 0, 0.55);
+  border: 1px solid #5b6a5e;
+  border-radius: 3px;
+  color: var(--dp-text-strong);
+}
+
+body.foundation-grid:not(.controller-home) #container :is(.software-entry, .hackathon-tile) :is(h5, h3, h4, p, span, div, a, time) {
+  color: var(--dp-text-strong);
+}
+
+body.foundation-grid:not(.controller-home) #container .software-entry figcaption {
+  background:
+    var(--mk-screw-slotted) left 4px bottom 4px / 14px 14px no-repeat,
+    var(--mk-screw-slotted) right 4px bottom 4px / 14px 14px no-repeat,
+    var(--dp-steel);
+}
+
+body.foundation-grid:not(.controller-home) #container .software-entry .tagline {
+  color: var(--dp-text);
+}
+
+body.foundation-grid:not(.controller-home) #container .hackathon-tile {
+  background:
+    var(--mk-screw-slotted) left 4px top 4px / 14px 14px no-repeat,
+    var(--mk-screw-slotted) right 4px top 4px / 14px 14px no-repeat,
+    var(--mk-screw-slotted) left 4px bottom 4px / 14px 14px no-repeat,
+    var(--mk-screw-slotted) right 4px bottom 4px / 14px 14px no-repeat,
+    var(--dp-steel);
+}
+
+body.foundation-grid:not(.controller-home) #container .hackathon-tile :is(.tab, .status-tab) {
+  background-color: #2b5140;
+}
+
+body.foundation-grid:not(.controller-home) #container .hackathon-tile .featured-tab,
+body.foundation-grid:not(.controller-home) #container .hackathon-tile .featured-tab .tab {
+  background-color: var(--dp-blood);
+  color: var(--dp-bone);
+}
+
+/* 8. Filters, search and menus on the hackathon list. */
+body.foundation-grid:not(.controller-home) #container .search-bar-container {
+  background: var(--dp-steel);
+  box-shadow: var(--dp-plate-edge);
+}
+
+body.foundation-grid:not(.controller-home) #container :is(.filters-wrapper, .discord-banner) {
+  background:
+    var(--mk-screw-slotted) left 4px top 4px / 14px 14px no-repeat,
+    var(--mk-screw-slotted) right 4px top 4px / 14px 14px no-repeat,
+    var(--mk-screw-slotted) left 4px bottom 4px / 14px 14px no-repeat,
+    var(--mk-screw-slotted) right 4px bottom 4px / 14px 14px no-repeat,
+    var(--dp-steel);
+  box-shadow: var(--dp-plate-edge), 0 6px 14px rgba(0, 0, 0, 0.45);
+  border: 1px solid #5b6a5e;
+  border-radius: 3px;
+}
+
+body.foundation-grid:not(.controller-home) #container .options-wrapper {
+  background: var(--dp-sheen), var(--dp-L-enamel), #14221d;
+  background-color: #14221d;
+  border: 1px solid var(--dp-edge);
+  box-shadow: var(--dp-bevel), 0 10px 20px rgba(0, 0, 0, 0.6);
+}
+
+body.foundation-grid:not(.controller-home) #container .options-wrapper .option.selected {
+  background-color: var(--dp-blood);
+  color: var(--dp-bone);
+}
+
+body.foundation-grid:not(.controller-home) #container .toggle-wrapper {
+  background-color: #1f241f;
+  box-shadow: inset 0 0 0 1px #000;
+}
+
+body.foundation-grid:not(.controller-home) #container .toggle {
+  background-color: #7d8c7e;
+}
+
+/* 9. Project page: the story is a sheet of paper (authors write for a light page), the side column is steel. */
+body.foundation-grid:not(.controller-home) #app-details-left {
+  background:
+    var(--mk-screw-slotted) left 4px top 4px / 16px 16px no-repeat,
+    var(--mk-screw-slotted) right 4px top 4px / 16px 16px no-repeat,
+    var(--dp-paper);
+  color: var(--dp-paper-ink);
+  box-shadow: var(--dp-bevel), 0 8px 18px rgba(0, 0, 0, 0.55);
+}
+
+body.foundation-grid:not(.controller-home) #app-details-left :is(div, section, p, li, ul, ol, span, td, th, tr, table, blockquote, strong, em, b, i, small, label, dl, dt, dd, figcaption, h1, h2, h3, h4, h5, h6, header) {
+  background-color: transparent;
+  color: var(--dp-paper-ink);
+}
+
+body.foundation-grid:not(.controller-home) #app-details-left a {
+  color: var(--dp-paper-link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+body.foundation-grid:not(.controller-home) #app-details-left a:hover {
+  color: var(--dp-blood-hi);
+}
+
+body.foundation-grid:not(.controller-home) #app-details-right {
+  background:
+    var(--mk-screw-slotted) left 4px top 4px / 16px 16px no-repeat,
+    var(--mk-screw-slotted) right 4px top 4px / 16px 16px no-repeat,
+    var(--mk-screw-slotted) left 4px bottom 4px / 16px 16px no-repeat,
+    var(--mk-screw-slotted) right 4px bottom 4px / 16px 16px no-repeat,
+    var(--dp-steel);
+  box-shadow: var(--dp-plate-edge), 0 8px 16px rgba(0, 0, 0, 0.55);
+  border: 1px solid #5b6a5e;
+  border-radius: 3px;
+}
+
+body.foundation-grid:not(.controller-home) #share-and-like {
+  background: var(--dp-steel);
+  box-shadow: var(--dp-plate-edge);
+}
+
+body.foundation-grid:not(.controller-home) #container .content-section {
+  background: transparent;
+}
+
+/* 10. Tags, buttons and form fields */
+body.foundation-grid:not(.controller-home) #container :is(.cp-tag, .recognized-tag, .theme-label, .host-label, .label.round:not(.status-label)) {
+  background: var(--dp-paper);
+  background-color: #d9c9a0;
+  color: var(--dp-paper-ink);
+  box-shadow: inset 0 0 0 1px #3a2f18;
+}
+
+body.foundation-grid:not(.controller-home) #container :is(.cp-tag, .recognized-tag, .theme-label, .host-label) :is(a, span, i) {
+  color: var(--dp-paper-ink);
+}
+
+body.foundation-grid:not(.controller-home) #container .status-label {
+  background-color: #2b5140;
+  color: #eef3e2;
+  box-shadow: inset 0 0 0 1px #8fb59a;
+}
+
+body.foundation-grid:not(.controller-home) :is(#container, #global-nav) :is(a.button, button.button, button, .button) {
+  background: var(--dp-blood);
+  color: var(--dp-bone);
+  text-decoration: none;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px #000, inset 0 0 0 2px rgba(220, 200, 190, 0.45);
+  transition: var(--dp-transition);
+}
+
+body.foundation-grid:not(.controller-home) :is(#container, #global-nav) :is(a.button, button.button, button, .button):hover {
+  background: var(--dp-blood-hi);
+  color: var(--dp-bone);
+}
+
+body.foundation-grid:not(.controller-home) :is(#container, #global-nav) :is(input, select, textarea) {
+  background: var(--dp-paper);
+  background-color: #d9c9a0;
+  color: var(--dp-paper-ink);
+  border: 1px solid var(--dp-paper-ink-soft);
+  border-radius: 3px;
+  caret-color: var(--dp-paper-ink);
+}
+
+body.foundation-grid:not(.controller-home) :is(#container, #global-nav) :is(input, textarea)::placeholder {
+  color: var(--dp-paper-ink);
+  font-style: italic;
+  opacity: 1;
+}
+
+body.foundation-grid:not(.controller-home) #container :is(.search-field-wrapper, #cp-search) {
+  background: transparent;
+}
+
+/* 11. Footer */
+body.foundation-grid:not(.controller-home) #devpost-footer {
+  background: var(--dp-L-grime), var(--dp-L-ribs), #0a100d;
+  border-top: 6px solid #38433b;
+  box-shadow: inset 0 2px 0 rgba(200, 215, 200, 0.18);
+  color: var(--dp-text);
+}
+
+body.foundation-grid:not(.controller-home) #devpost-footer :is(div, section, ul, li, h4, p, span, i) {
+  background-color: transparent;
+  color: var(--dp-text);
+}
+
+body.foundation-grid:not(.controller-home) #devpost-footer a {
+  background-color: transparent;
+  color: var(--dp-link);
+  transition: var(--dp-transition);
+}
+
+body.foundation-grid:not(.controller-home) #devpost-footer a:hover {
+  color: var(--dp-link-hover);
+}
+
+/* 12. Reduced motion, print */
+@media (prefers-reduced-motion: reduce) {
+  body.foundation-grid:not(.controller-home) :is(#global-nav, #container, #devpost-footer) :is(*, a) {
+    transition: none;
+  }
+}
+
+@media print {
+  body.foundation-grid:not(.controller-home)::after {
+    display: none;
+  }
+}
+
+/* 13. Section titles, card footers and fades the page paints white */
+body.foundation-grid:not(.controller-home) #container :is(.section-title-left, .section-title-right) {
+  background-color: transparent;
+  color: var(--dp-text-strong);
+}
+
+body.foundation-grid:not(.controller-home) #container .section-title-line {
+  background: linear-gradient(180deg, #7d8c7e, #3a443b 50%, #000);
+  border-color: #000;
+  box-shadow: 0 1px 0 rgba(200, 215, 200, 0.2);
+}
+
+body.foundation-grid:not(.controller-home) #container :is(.software-entry, .hackathon-tile) footer {
+  background: var(--dp-steel);
+  border-top: 1px solid #000;
+  box-shadow: inset 0 1px 0 rgba(230, 240, 225, 0.16);
+}
+
+body.foundation-grid:not(.controller-home) #container .software-entry footer :is(span, i, a, div) {
+  color: var(--dp-text);
+}
+
+/* The page fades long names and taglines out to white. They fade to the plate instead. */
+body.foundation-grid:not(.controller-home) #container .software-entry :is(h5, p.tagline)::after {
+  background: linear-gradient(to right, rgba(31, 36, 31, 0), #1f241f);
+}
+
+body.foundation-grid:not(.controller-home) #container #fade-out {
+  background: linear-gradient(rgba(16, 26, 21, 0), #101a15);
+}
+
+body.foundation-grid:not(.controller-home) #container a.help {
+  background: var(--dp-paper);
+  background-color: #d9c9a0;
+  color: var(--dp-paper-ink);
+}
+
+body.foundation-grid:not(.controller-home) #portfolio-header .cp-tag,
+body.foundation-grid:not(.controller-home) #portfolio-header .cp-tag :is(a, span) {
+  color: var(--dp-paper-ink);
+}
+
+/* Phone filter pills and their white edge fade */
+body.foundation-grid:not(.controller-home) #container a.filter-pill {
+  background: var(--dp-paper);
+  background-color: #d9c9a0;
+  color: var(--dp-paper-ink);
+  box-shadow: inset 0 0 0 1px #3a2f18;
+}
+
+body.foundation-grid:not(.controller-home) #container .overflow {
+  background: linear-gradient(90deg, rgba(16, 26, 21, 0), #101a15);
+}
