@@ -4,12 +4,13 @@
 // startBestiary(context, { getVisit }) and keeps the returned handle.
 //
 // Reads only frozen data from bestiary-data.js (DEMON_LORE, SYMBOL_META), cycles.js (DEMON_CYCLES), symbols.js
-// (symbolSvg, for the seals in the cycle drawing) and stage-images.js (BESTIARY_PHOTOS, the square photographs of the home page). Every text is written with textContent. The button and
+// (symbolSvg, for the seals in the cycle drawing), stage-images.js (BESTIARY_PHOTOS, the square photographs of the home page),
+// bestiary-fonts.js (BESTIARY_FONTS, the handwritten face) and scramble-font.js (SCRAMBLE_FONT, the filler runes). Every text is written with textContent. The button and
 // book live in context.stage only. Nothing is written onto page elements: the Help_Button is only measured.
 // Every listener and observer is bound to context.signal.
 //
-// getVisit() returns null or { demonKind, outcome, bannerSeen }. The current Visit's demon is marked only when
-// bannerSeen is true, so the book never reveals the demon before the player has met it.
+// getVisit() is accepted for the caller (start.js) but the book does not read it: it never says which demon is this
+// Visit's or whether it was banished. Players work that out themselves.
 const BESTIARY_HELP_SELECTOR = '.BeaconFabButtonFrame'; // fragile: third-party Help Scout class, see NOTES.md
 const BESTIARY_HELP_HOST_SELECTOR = '#beacon-container'; // fragile: hosts the frame, created early
 const BESTIARY_GAP = 8; // px, minimum gap above the Help_Button
@@ -18,8 +19,16 @@ const BESTIARY_BUTTON_SIZE = 44; // px, minimum pointer target
 const BESTIARY_LABEL = 'Open the demon bestiary';
 const BESTIARY_STACK_WIDTH = 640; // px, pages stack below this width
 
-const BESTIARY_BODY_FONT = "'IM Fell English', Georgia, 'Times New Roman', serif";
-const BESTIARY_TITLE_FONT = "Metamorphous, Georgia, 'Times New Roman', serif";
+const BESTIARY_FLIP_MS = 720; // a page turn; the timer below is a safety net, the CSS animation is what the eye sees
+
+// Fonts: the book is handwritten (Caveat, embedded in bestiary-fonts.js as 'Spookify Hand') and the filler page of
+// each rite spread is set in the scramble font, registered here under its own family so it keeps working after the
+// page's scramble sheet is removed on Exorcism. Both are loaded from embedded bytes into document.fonts, because
+// @font-face inside a shadow tree does not register. If a load fails the cursive fallbacks keep the book readable.
+const BESTIARY_BODY_FONT = "'Spookify Hand', Caveat, 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive";
+const BESTIARY_TITLE_FONT = BESTIARY_BODY_FONT;
+const BESTIARY_RUNE_FAMILY = 'Spookify Book Runes';
+const BESTIARY_RUNE_FONT = "'" + BESTIARY_RUNE_FAMILY + "', 'Spookify Scramble', sans-serif";
 
 // Materials come from the theme's own --mk-* tokens on <body>. The stage host sits on <html>, so it cannot
 // inherit them: they are read once, and every use has a plain-colour fallback.
@@ -48,20 +57,25 @@ const BESTIARY_CSS = `
 const BESTIARY_MODAL_CSS = `
   .bestiary-backdrop {
     position: absolute; inset: 0; display: grid; place-items: center; padding: clamp(8px, 2.2vmin, 24px);
+    container-type: size;
     background: rgba(3, 6, 4, 0.84); pointer-events: auto; opacity: 0; overscroll-behavior: contain;
     transition: opacity 300ms ease;
   }
   .bestiary-backdrop.is-open { opacity: 1; }
+  /* The book fills the window up to a limit and keeps its proportions, so every size inside it follows. The first
+     width/height pair is the fallback for engines without container query units. */
   .bestiary-book {
-    position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto;
-    width: min(980px, 100%); height: min(640px, 100%); overflow: hidden;
+    position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr);
+    box-sizing: border-box; width: min(1100px, 100%); height: min(700px, 100%); overflow: hidden;
+    width: min(1100px, 100cqw, 155cqh); height: auto; aspect-ratio: 1.55; container-type: size;
     color: #1c1a16; border: 4px solid #2b2218; border-radius: 4px;
     background-color: #d9cfb2; background-image: var(--bk-paper, none); background-size: 320px 320px; background-repeat: repeat;
     box-shadow: 0 14px 52px rgba(0, 0, 0, 0.85), inset 0 0 70px rgba(70, 48, 18, 0.5);
-    font: 16px/1.4 ${BESTIARY_BODY_FONT};
+    font-family: ${BESTIARY_BODY_FONT};
     transform: perspective(1400px) rotateY(-24deg) scale(0.86); transform-origin: left center; opacity: 0;
     transition: transform 560ms cubic-bezier(0.2, 0.7, 0.2, 1), opacity 420ms ease;
   }
+  .bestiary-book *, .bestiary-book *::before, .bestiary-book *::after { box-sizing: border-box; }
   .bestiary-book.has-bezel {
     border: 16px solid transparent; border-image: var(--bk-bezel) 42 / 16px / 0 stretch;
     background-clip: padding-box; background-origin: padding-box;
@@ -69,51 +83,95 @@ const BESTIARY_MODAL_CSS = `
   .bestiary-backdrop.is-open .bestiary-book { transform: none; opacity: 1; }
   .bestiary-backdrop.is-reduced, .bestiary-backdrop.is-reduced .bestiary-book { transition: opacity 120ms linear; }
   .bestiary-backdrop.is-reduced .bestiary-book { transform: none; }
-  .bestiary-book::after { content: ""; position: absolute; inset: 0; background: var(--bk-grime, none) 0 0 / 224px 224px repeat; opacity: 0.22; pointer-events: none; z-index: 1; }
-  .bestiary-title {
-    margin: 0; padding: 12px 64px 10px clamp(14px, 2.4vmin, 26px);
-    font: 400 clamp(15px, 2.6vmin, 21px)/1.2 ${BESTIARY_TITLE_FONT}; letter-spacing: 0.16em; text-transform: uppercase;
-    color: #1c1a16; border-bottom: 2px solid #2b2218; background: rgba(70, 50, 20, 0.16);
+  /* A sheet is one whole page of the book: running head, content and foot. The page turn lifts the whole sheet. */
+  .bestiary-sheet {
+    position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden;
+    font-size: clamp(15px, 2cqw, 25px); line-height: 1.3;
+    background-color: #d9cfb2; background-image: var(--bk-paper, none); background-size: 320px 320px; background-repeat: repeat;
   }
-  .bestiary-body { display: grid; grid-template-columns: 1fr 1fr; min-height: 0; min-width: 0; position: relative; z-index: 2; }
-  .bestiary-page { min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: clamp(10px, 2.4vmin, 26px); }
-  .bestiary-page + .bestiary-page { border-left: 1px solid rgba(43, 34, 24, 0.45); }
-  .bestiary-page h3 { margin: 0; font: 400 1.5em/1.15 ${BESTIARY_TITLE_FONT}; color: #17140f; }
-  .bestiary-page h4 { margin: 0.9em 0 0.3em; font: 400 0.85em/1.2 ${BESTIARY_TITLE_FONT}; letter-spacing: 0.15em; text-transform: uppercase; color: #6e2a26; }
+  /* Gutter shade and grime belong to the sheet, so the turning copy carries them too. */
+  .bestiary-sheet::before { content: ""; position: absolute; top: 0; bottom: 0; width: 9%; pointer-events: none; z-index: 0; }
+  .bestiary-sheet.is-left::before { right: 0; background: linear-gradient(90deg, transparent, rgba(40, 26, 8, 0.34)); }
+  .bestiary-sheet.is-right::before { left: 0; background: linear-gradient(270deg, transparent, rgba(40, 26, 8, 0.34)); }
+  .bestiary-sheet::after { content: ""; position: absolute; inset: 0; background: var(--bk-grime, none) 0 0 / 224px 224px repeat; opacity: 0.22; pointer-events: none; z-index: 2; }
+  .bestiary-head, .bestiary-foot, .bestiary-page { position: relative; z-index: 1; }
+  .bestiary-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 0.6em; min-height: max(2.5em, 52px); padding: 0.2em clamp(10px, 2.4cqw, 28px); border-bottom: 2px solid #2b2218; background: rgba(70, 50, 20, 0.16); }
+  .bestiary-title { margin: 0; font: 700 1.3em/1.2 ${BESTIARY_TITLE_FONT}; letter-spacing: 0.06em; color: #1c1a16; }
+  .bestiary-count { font-size: 0.9em; color: #3a3022; }
+  .bestiary-foot { flex: none; display: flex; align-items: center; padding: 0.1em clamp(10px, 2.4cqw, 28px) 0.35em; }
+  .is-left > .bestiary-foot { justify-content: flex-start; }
+  .is-right > .bestiary-foot { justify-content: flex-end; }
+  .is-right > .bestiary-head { justify-content: flex-end; }
+  .bestiary-page { flex: 1; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: clamp(10px, 2.4cqw, 28px); }
+  .bestiary-page h3 { margin: 0; font: 700 1.5em/1.1 ${BESTIARY_TITLE_FONT}; color: #17140f; }
+  .bestiary-page h4 { margin: 0.9em 0 0.3em; font: 700 1em/1.2 ${BESTIARY_TITLE_FONT}; letter-spacing: 0.05em; color: #6e2a26; }
   .bestiary-page p { margin: 0 0 0.6em; }
-  .bestiary-epithet { font-style: italic; color: #4a3d28; padding-bottom: 0.45em; border-bottom: 1px solid rgba(43, 34, 24, 0.5); }
-  .bestiary-mark { display: inline-block; margin: 0 0 0.6em; padding: 2px 10px; font-weight: 700; color: #f0ead6; background: #6e2a26; border-radius: 2px; }
+  .bestiary-epithet { color: #4a3d28; padding-bottom: 0.45em; border-bottom: 1px solid rgba(43, 34, 24, 0.5); }
   .bestiary-notes { margin: 0; }
-  .bestiary-notes dt { margin-top: 0.55em; font: 400 0.8em/1.2 ${BESTIARY_TITLE_FONT}; letter-spacing: 0.15em; text-transform: uppercase; color: #6e2a26; }
+  .bestiary-notes dt { margin-top: 0.55em; font: 700 1em/1.2 ${BESTIARY_TITLE_FONT}; letter-spacing: 0.05em; color: #6e2a26; }
   .bestiary-notes dd { margin: 0.1em 0 0; }
+  /* Photo page: the polaroid is the largest 1 : 1.2 card that fits the page, so it never scrolls and never moves. */
+  .bestiary-page.is-photo { container-type: size; display: grid; place-items: center; overflow: hidden; }
   .bestiary-polaroid {
-    margin: 0 auto; width: min(100%, 340px); display: flex; flex-direction: column; background: #f2ede0;
-    transform: rotate(-1.5deg); box-shadow: 0 5px 16px rgba(0, 0, 0, 0.6); padding: 14px 14px 10px;
+    margin: 0; width: min(100cqw, calc(100cqh / 1.2)); aspect-ratio: 1 / 1.2; container-type: inline-size;
+    display: flex; flex-direction: column; background: #f2ede0; transform: rotate(-1.5deg); box-shadow: 0 5px 16px rgba(0, 0, 0, 0.6);
   }
-  .bestiary-photo { aspect-ratio: 1 / 1; overflow: hidden; background: #0d0d0d; display: grid; place-items: center; }
+  .bestiary-photo { position: relative; flex: none; margin: 4.5cqw 4.5cqw 0; aspect-ratio: 1 / 1; overflow: hidden; background: #0d0d0d; }
   .bestiary-photo img { display: block; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.12) brightness(0.96); }
-  .bestiary-caption { margin: 8px 0 0; text-align: center; color: #1c1a16; font: italic 400 20px/1.1 ${BESTIARY_BODY_FONT}; }
-  .bestiary-cycle { margin: 0; display: flex; flex-direction: column; align-items: center; }
-  .bestiary-cycle svg { display: block; width: min(100%, 300px); height: auto; }
-  .bestiary-cycle figcaption { margin-top: 6px; text-align: center; font-style: italic; }
-  .bestiary-steps { margin: 0 0 0.6em; padding-left: 1.3em; }
-  .bestiary-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px clamp(14px, 2.4vmin, 26px) clamp(10px, 2vmin, 18px); position: relative; z-index: 2; }
-  .bestiary-count { font-size: 15px; color: #1c1a16; }
-  .bestiary-control {
-    min-width: 44px; min-height: 44px; padding: 6px 18px; cursor: pointer; font: 400 16px/1.2 ${BESTIARY_BODY_FONT};
-    color: #f0ead6; text-shadow: 0 1px 0 #000; border: 2px solid #11160f; border-radius: 3px;
-    background-color: #3d453d; background-image: linear-gradient(rgba(8, 13, 10, 0.5), rgba(8, 13, 10, 0.5)), var(--bk-steel, none);
-    background-size: auto, 320px 320px; box-shadow: inset 0 1px 0 rgba(230, 240, 225, 0.25), 0 2px 4px rgba(0, 0, 0, 0.5);
+  .bestiary-caption { flex: 1; display: grid; place-items: center; margin: 0; padding: 0 4cqw; text-align: center; color: #1c1a16; font: 400 clamp(14px, 8cqw, 30px)/1.1 ${BESTIARY_BODY_FONT}; }
+  /* Rite spread: the left page is filled with scrambled runes, the right page holds the diagram, centred. */
+  .bestiary-page.is-runes { overflow: hidden; }
+  .bestiary-runes {
+    height: 100%; overflow: hidden; color: #2b2218; opacity: 0.82; font: 400 0.92em/1.55 ${BESTIARY_RUNE_FONT};
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 30px), transparent);
   }
-  .bestiary-control:hover { color: #fff6d8; border-color: #3a4636; }
-  .bestiary-control:focus-visible { outline: 3px solid #ffffff; outline-offset: 2px; box-shadow: 0 0 0 5px #000000; }
-  .bestiary-close { position: absolute; top: 5px; right: 8px; z-index: 3; padding: 2px 14px; font-size: 24px; }
+  .bestiary-runes p { margin: 0 0 0.8em; overflow-wrap: anywhere; }
+  .bestiary-page.is-diagram { display: grid; place-items: center; overflow: hidden; }
+  .bestiary-cycle { margin: 0; display: grid; place-items: center; width: 100%; height: 100%; min-height: 0; }
+  .bestiary-cycle > div { display: grid; place-items: center; width: 100%; height: 100%; min-height: 0; }
+  .bestiary-cycle svg { display: block; width: min(100%, 18em); max-height: 100%; height: auto; }
+  .bestiary-cycle text { font-family: ${BESTIARY_BODY_FONT}; }
+  /* Previous, Next and close are plain handwritten text: no plate, no border. The 44 px target stays. */
+  .bestiary-control {
+    min-width: 44px; min-height: 44px; padding: 6px 14px; margin: 0; cursor: pointer; font: 700 1.1em/1.2 ${BESTIARY_BODY_FONT};
+    color: #2b2218; background: none; border: 0; border-radius: 2px; text-decoration: underline transparent; text-underline-offset: 5px; text-decoration-thickness: 2px;
+  }
+  .bestiary-control:hover { color: #6e2a26; text-decoration-color: currentColor; }
+  .bestiary-control:focus-visible { outline: 3px solid #2b2218; outline-offset: 1px; }
+  .bestiary-close { padding: 0 12px; font-size: 1.6em; line-height: 1; }
   .bestiary-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* Page turn. The real sheets already show the new spread. Copies of the old sheets go on top: a slot over the sheet
+     that stays put hides its change until the leaf lands, and the leaf (old sheet on its front, the new facing sheet on
+     its back) swings over the spine. Each copy fills the same grid cell as the sheet it copies, so nothing moves. */
+  .bestiary-slot { position: absolute; inset: 0; grid-row: 1 / 2; pointer-events: none; }
+  .bestiary-slot.is-left { grid-column: 1 / 2; }
+  .bestiary-slot.is-right { grid-column: 2 / 3; }
+  .bestiary-slot.is-underlay { z-index: 4; }
+  .bestiary-slot.is-leaf { z-index: 5; transform-style: preserve-3d; will-change: transform; }
+  .bestiary-slot.is-forward { transform-origin: left center; animation: bestiary-turn-forward ${BESTIARY_FLIP_MS}ms cubic-bezier(0.5, 0.05, 0.3, 1) both; }
+  .bestiary-slot.is-backward { transform-origin: right center; animation: bestiary-turn-backward ${BESTIARY_FLIP_MS}ms cubic-bezier(0.5, 0.05, 0.3, 1) both; }
+  .bestiary-face { position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .bestiary-face.is-back { transform: rotateY(180deg); }
+  .bestiary-face > .bestiary-sheet { position: absolute; inset: 0; }
+  .bestiary-shade { position: absolute; inset: 0; z-index: 3; background: rgba(30, 18, 4, 0.5); opacity: 0; animation: bestiary-shade ${BESTIARY_FLIP_MS}ms ease-in-out both; }
+  @keyframes bestiary-turn-forward { from { transform: perspective(2200px) rotateY(0deg); } to { transform: perspective(2200px) rotateY(-180deg); } }
+  @keyframes bestiary-turn-backward { from { transform: perspective(2200px) rotateY(0deg); } to { transform: perspective(2200px) rotateY(180deg); } }
+  @keyframes bestiary-shade { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+  /* Narrow windows: one column, the two sheets stacked, no page turn. The sheets stop being boxes so their parts become
+     the book's own rows: title, photo, text, then Previous and Next side by side. */
   @media (max-width: ${BESTIARY_STACK_WIDTH - 1}px) {
-    .bestiary-book { height: min(740px, 100%); }
-    .bestiary-body { display: block; overflow: auto; overscroll-behavior: contain; }
-    .bestiary-page { overflow: visible; padding: 8px 14px; }
-    .bestiary-page + .bestiary-page { border-left: 0; border-top: 1px solid rgba(43, 34, 24, 0.45); }
+    .bestiary-slot { display: none; }
+    .bestiary-book { width: min(100%, 100cqw); height: min(760px, 100cqh); aspect-ratio: auto; grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr) auto; }
+    .bestiary-sheet { display: contents; }
+    .bestiary-sheet::before, .bestiary-sheet::after { display: none; }
+    .bestiary-book::after { content: ""; position: absolute; inset: 0; background: var(--bk-grime, none) 0 0 / 224px 224px repeat; opacity: 0.22; pointer-events: none; z-index: 2; }
+    .bestiary-sheet.is-left > .bestiary-head { grid-column: 1 / -1; grid-row: 1; }
+    .bestiary-sheet.is-left > .bestiary-page { grid-column: 1 / -1; grid-row: 2; }
+    .bestiary-sheet.is-right > .bestiary-page { grid-column: 1 / -1; grid-row: 3; }
+    .bestiary-sheet.is-left > .bestiary-foot { grid-column: 1; grid-row: 4; }
+    .bestiary-sheet.is-right > .bestiary-foot { grid-column: 2; grid-row: 4; }
+    .bestiary-sheet.is-right > .bestiary-head { position: absolute; top: 0; right: 0; z-index: 3; border: 0; background: none; }
+    .bestiary-page { padding: 8px 14px; }
   }
 `;
 
@@ -133,17 +191,16 @@ function computeBestiaryPlacement(helpRect, viewport) {
 // Pure. The ordered list of spreads: per demon a portrait spread and a rite spread (the rite instructions on the left
 // page, the cycle drawing on the right), then the
 // Symbols. The rite spread holds the demon's cycle of seals.
-function buildBestiaryPages(lore, symbols) {
+function buildBestiaryPages(lore) {
   const pages = [];
   for (const demon of lore) {
     pages.push({ kind: 'demon', id: demon.id, title: demon.name });
     pages.push({ kind: 'rite', id: demon.id, title: demon.name + ': rite of banishing' });
   }
-  pages.push({ kind: 'symbols', title: 'The three seals' });
   return pages;
 }
 
-// Pure. "Page 2 of 11: Pale Hollow".
+// Pure. "Page 2 of 6: Pale Hollow".
 function bestiaryPageLabel(index, pages) {
   return 'Page ' + (index + 1) + ' of ' + pages.length + ': ' + pages[index].title;
 }
@@ -152,14 +209,6 @@ function bestiaryPageLabel(index, pages) {
 function stepBestiaryIndex(index, delta, total) {
   if (!(total > 0)) return 0;
   return (((index + delta) % total) + total) % total;
-}
-
-// Pure. Text that marks a demon as this Visit's, or '' when it must stay hidden (no Visit, another demon,
-// or the banner has not been seen yet).
-function bestiaryVisitMark(visit, demonId) {
-  if (!visit || visit.demonKind !== demonId || visit.bannerSeen !== true) return '';
-  if (visit.outcome === 'exorcised') return 'Banished in this Visit';
-  return 'The demon of this Visit';
 }
 
 function bestiaryEl(tag, className, text) {
@@ -289,17 +338,16 @@ function bestiaryImage(src, alt) {
 }
 
 // Page content builders. Each returns nothing and fills the given page element using textContent only.
-function fillBestiaryDemon(left, right, page, visit) {
+function fillBestiaryDemon(left, right, page) {
   const demon = DEMON_LORE.find((item) => item.id === page.id);
   if (!demon) return;
+  left.className = 'bestiary-page is-photo';
   const polaroid = bestiaryEl('figure', 'bestiary-polaroid');
   const photo = bestiaryEl('div', 'bestiary-photo');
   photo.append(bestiaryImage(bestiaryPhoto(demon.id), 'Photograph of the ' + demon.name));
   polaroid.append(photo, bestiaryEl('figcaption', 'bestiary-caption', demon.name));
   left.append(polaroid);
   right.append(bestiaryEl('h3', '', demon.name));
-  const mark = bestiaryVisitMark(visit, demon.id);
-  if (mark) right.append(bestiaryEl('p', 'bestiary-mark', mark));
   right.append(bestiaryEl('p', 'bestiary-epithet', demon.epithet), bestiaryEl('p', '', demon.description));
   const notes = bestiaryEl('dl', 'bestiary-notes');
   for (const note of demon.notes) notes.append(bestiaryEl('dt', '', note.label), bestiaryEl('dd', '', note.text));
@@ -336,7 +384,7 @@ function bestiaryCycleMarkup(sequence, label) {
   }
   const [sx, sy] = point(angle(0), radius);
   const start = '<circle cx="' + fixed(sx) + '" cy="' + fixed(sy) + '" r="' + (seal / 2 + 4) + '" fill="none" stroke="#6e2a26" stroke-width="2" stroke-dasharray="4 3"/>'
-    + '<text x="' + fixed(sx) + '" y="' + fixed(sy - seal / 2 - 10) + '" text-anchor="middle" font-size="14" font-weight="700" letter-spacing="2" fill="#6e2a26" font-family="Georgia, serif">START</text>';
+    + '<text x="' + fixed(sx) + '" y="' + fixed(sy - seal / 2 - 10) + '" text-anchor="middle" font-size="20" font-weight="700" letter-spacing="1" fill="#6e2a26">START</text>';
   return '<svg viewBox="0 0 240 240" role="img" aria-label="' + String(label).replace(/[&<>"]/g, '') + '" xmlns="http://www.w3.org/2000/svg">'
     + arrows + start + seals + '</svg>';
 }
@@ -348,71 +396,106 @@ function bestiaryCycleCaption(sequence, symbols) {
   });
   return names.join(', then ') + ', then back to ' + names[0] + '.';
 }
-function fillBestiaryRite(left, right, page, visit) {
+// Pure. Deterministic filler for the scrambled page: paragraphs of lower-case "words" made from a seeded generator
+// (FNV-1a hash of the seed into mulberry32), so a demon always shows the same page. The scramble font draws each
+// letter as a rune. The text is decoration only and carries no meaning.
+function bestiaryRuneParagraphs(seed, paragraphs, size) {
+  let hash = 2166136261;
+  for (const ch of String(seed)) { hash ^= ch.charCodeAt(0); hash = Math.imul(hash, 16777619) >>> 0; }
+  let state = hash >>> 0;
+  const next = () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const letters = 'abcdefghijklmnopqrstuvwxyz';
+  const out = [];
+  for (let p = 0; p < paragraphs; p += 1) {
+    let text = '';
+    while (text.length < size) {
+      const length = 2 + Math.floor(next() * 7);
+      let word = '';
+      for (let i = 0; i < length; i += 1) word += letters[Math.floor(next() * letters.length)];
+      text += (text ? ' ' : '') + word;
+    }
+    out.push(text);
+  }
+  return out;
+}
+// The rite spread: runes on the left, the demon's cycle of seals centred on the right. No instructions, no caption.
+function fillBestiaryRite(left, right, page) {
   const demon = DEMON_LORE.find((item) => item.id === page.id);
   const cycle = demon ? cycleForDemon(demon.id) : null;
   if (!demon || !cycle) return;
-  left.append(bestiaryEl('h3', '', 'Rite of banishing'));
-  const mark = bestiaryVisitMark(visit, demon.id);
-  if (mark) left.append(bestiaryEl('p', 'bestiary-mark', mark));
-  left.append(bestiaryEl('p', '', 'Some paragraphs of the Overview tab carry a seal. To banish the ' + demon.name + ', click seals in the order of its cycle.'));
-  const steps = bestiaryEl('ol', 'bestiary-steps');
-  steps.append(
-    bestiaryEl('li', '', 'Begin at the marked seal.'),
-    bestiaryEl('li', '', 'Follow the arrows round the ring.'),
-    bestiaryEl('li', '', 'A paragraph you have used is lit and does nothing if clicked again.'),
-    bestiaryEl('li', '', 'A wrong seal puts out the lights and sends you back to the start.'),
-  );
-  left.append(steps);
+  left.className = 'bestiary-page is-runes';
+  const runes = bestiaryEl('div', 'bestiary-runes');
+  runes.setAttribute('aria-hidden', 'true'); // decoration: nothing to read
+  for (const text of bestiaryRuneParagraphs(demon.id, 7, 260)) runes.append(bestiaryEl('p', '', text));
+  left.append(runes);
+  right.className = 'bestiary-page is-diagram';
   const figure = bestiaryEl('figure', 'bestiary-cycle');
-  const caption = bestiaryCycleCaption(cycle, SYMBOL_META);
   const host = bestiaryEl('div');
-  host.innerHTML = bestiaryCycleMarkup(cycle, caption); // static markup from three indices, no page or user text
-  figure.append(host, bestiaryEl('figcaption', '', caption));
+  host.innerHTML = bestiaryCycleMarkup(cycle, bestiaryCycleCaption(cycle, SYMBOL_META)); // static markup from three indices, no page or user text
+  figure.append(host);
   right.append(figure);
 }
-function fillBestiarySymbols(left, right) {
-  left.append(bestiaryEl('h3', '', 'The three seals'));
-  left.append(bestiaryEl('p', '', 'Each ritual paragraph carries one seal. Seals differ in shape, in ring and in red.'));
-  const list = bestiaryEl('dl', 'bestiary-notes');
-  for (const symbol of SYMBOL_META.slice(0, 2)) {
-    list.append(bestiaryEl('dt', '', symbol.name + ' (' + symbol.ring + ')'), bestiaryEl('dd', '', symbol.meaning));
+// Registers the embedded fonts with the document and removes them on abort. Returns the faces that were added.
+function startBestiaryFonts(context) {
+  const added = [];
+  try {
+    if (typeof FontFace !== 'function' || typeof atob !== 'function') return added;
+    if (typeof document === 'undefined' || !document.fonts || typeof document.fonts.add !== 'function') return added;
+    const sources = [];
+    if (typeof BESTIARY_FONTS !== 'undefined') {
+      for (const font of BESTIARY_FONTS) sources.push({ family: font.family, data: font.data, style: font.style, weight: font.weight });
+    }
+    if (typeof SCRAMBLE_FONT === 'string' && SCRAMBLE_FONT.includes(',')) {
+      sources.push({ family: BESTIARY_RUNE_FAMILY, data: SCRAMBLE_FONT.slice(SCRAMBLE_FONT.indexOf(',') + 1), style: 'normal', weight: '400' });
+    }
+    for (const source of sources) {
+      try {
+        const binary = atob(source.data);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+        const face = new FontFace(source.family, bytes.buffer, { style: source.style, weight: source.weight });
+        document.fonts.add(face);
+        added.push(face);
+        face.load().catch(() => {});
+      } catch {
+        // This face stays missing; the fallback stack is used.
+      }
+    }
+    context.signal.addEventListener('abort', () => {
+      for (const face of added) {
+        try { document.fonts.delete(face); } catch { /* nothing more to remove */ }
+      }
+    }, { once: true });
+  } catch {
+    // No custom fonts.
   }
-  left.append(list);
-  const more = bestiaryEl('dl', 'bestiary-notes');
-  for (const symbol of SYMBOL_META.slice(2)) {
-    more.append(bestiaryEl('dt', '', symbol.name + ' (' + symbol.ring + ')'), bestiaryEl('dd', '', symbol.meaning));
-  }
-  right.append(more);
-  right.append(bestiaryEl('p', '', 'A wrong seal is a Mistake. Three Mistakes and the demon wins.'));
+  return added;
 }
 
 function createBestiaryModal(context, button, hooks, onToggle) {
   const { signal, stage } = context;
   if (!stage || !DEMON_LORE.length) return null;
   context.addStyles(BESTIARY_MODAL_CSS);
-  const pages = buildBestiaryPages(DEMON_LORE, SYMBOL_META);
+  const pages = buildBestiaryPages(DEMON_LORE);
   let backdrop = null; // single instance: non-null only while open
   let index = 0;
   let nodes = null;
-
-  function currentVisit() {
-    try {
-      return hooks && typeof hooks.getVisit === 'function' ? hooks.getVisit() : null;
-    } catch {
-      return null;
-    }
-  }
 
   function render(announce) {
     if (!nodes) return;
     const page = pages[index];
     nodes.left.replaceChildren();
     nodes.right.replaceChildren();
-    if (page.kind === 'demon') fillBestiaryDemon(nodes.left, nodes.right, page, currentVisit());
-    else if (page.kind === 'rite') fillBestiaryRite(nodes.left, nodes.right, page, currentVisit());
-    else fillBestiarySymbols(nodes.left, nodes.right);
-    nodes.body.scrollTop = 0;
+    nodes.left.className = 'bestiary-page';
+    nodes.right.className = 'bestiary-page';
+    if (page.kind === 'demon') fillBestiaryDemon(nodes.left, nodes.right, page);
+    else fillBestiaryRite(nodes.left, nodes.right, page);
     nodes.left.scrollTop = 0;
     nodes.right.scrollTop = 0;
     const label = bestiaryPageLabel(index, pages);
@@ -422,11 +505,74 @@ function createBestiaryModal(context, button, hooks, onToggle) {
     if (announce) nodes.live.textContent = label;
   }
 
-  function step(delta) {
-    index = stepBestiaryIndex(index, delta, pages.length);
-    render(true);
+  // Page turn. The real pages are rendered with the new spread at once. For the animation, copies of the old pages
+  // go on top: the page that stays put is covered by an underlay, and a leaf carries the old page on its front and
+  // the new facing page on its back. Forward turns lift the right page, backward turns the left. A new turn, closing
+  // the book or the safety timer removes the copies, which leaves exactly the rendered pages.
+  let flip = null; // { leaf, underlay, timer } while a turn is running
+
+  function finishFlip() {
+    if (!flip) return;
+    const done = flip;
+    flip = null;
+    if (done.timer && typeof clearTimeout === 'function') clearTimeout(done.timer);
+    done.leaf.remove();
+    done.underlay.remove();
   }
 
+  function canFlip() {
+    if (context.reducedMotion || !nodes || pages.length < 2) return false;
+    if (typeof setTimeout !== 'function' || typeof nodes.left.cloneNode !== 'function') return false;
+    try {
+      if (typeof window.matchMedia === 'function' && window.matchMedia('(max-width: ' + (BESTIARY_STACK_WIDTH - 1) + 'px)').matches) return false;
+    } catch {
+      // No media query support: the pages sit side by side.
+    }
+    return true;
+  }
+
+  // A copy of a whole sheet (head, page and foot) for the eye only. It has no ids, no focus and no clicks.
+  function bestiaryCopy(sheet) {
+    const copy = sheet.cloneNode(true);
+    copy.removeAttribute('id');
+    if (typeof copy.querySelectorAll === 'function') for (const el of copy.querySelectorAll('[id]')) el.removeAttribute('id');
+    return copy;
+  }
+  function bestiaryFace(sheet, extra, shade) {
+    const face = bestiaryEl('div', 'bestiary-face' + (extra ? ' ' + extra : ''));
+    face.append(bestiaryCopy(sheet));
+    if (shade) face.append(bestiaryEl('div', 'bestiary-shade'));
+    return face;
+  }
+  function bestiarySlot(side, kind, ...faces) {
+    const slot = bestiaryEl('div', 'bestiary-slot is-' + side + ' ' + kind);
+    slot.setAttribute('aria-hidden', 'true');
+    slot.inert = true; // copies are for the eye only: no focus, no clicks
+    slot.append(...faces);
+    return slot;
+  }
+  function step(delta) {
+    finishFlip();
+    const animate = canFlip();
+    const forward = delta > 0;
+    // Old sheets are copied before the real ones change.
+    const oldLeft = animate ? nodes.leftSheet : null;
+    const oldRight = animate ? nodes.rightSheet : null;
+    const stay = animate ? bestiarySlot(forward ? 'left' : 'right', 'is-underlay', bestiaryFace(forward ? oldLeft : oldRight)) : null;
+    const front = animate ? bestiaryFace(forward ? oldRight : oldLeft, '', true) : null;
+    index = stepBestiaryIndex(index, delta, pages.length);
+    render(true);
+    if (animate) {
+      // The back of the leaf is the new facing sheet, so the turn lands on exactly what is rendered underneath.
+      const back = bestiaryFace(forward ? nodes.leftSheet : nodes.rightSheet, 'is-back', true);
+      const leaf = bestiarySlot(forward ? 'right' : 'left', 'is-leaf ' + (forward ? 'is-forward' : 'is-backward'), front, back);
+      nodes.book.append(stay, leaf);
+      const turn = { leaf, underlay: stay, timer: 0 };
+      flip = turn;
+      turn.timer = setTimeout(() => { if (flip === turn) finishFlip(); }, BESTIARY_FLIP_MS + 150);
+      leaf.addEventListener('animationend', (event) => { if (event.target === leaf && flip === turn) finishFlip(); }, { signal });
+    }
+  }
   function focusables() {
     return Array.from(backdrop.querySelectorAll('button')).filter((el) => !el.disabled);
   }
@@ -461,8 +607,8 @@ function createBestiaryModal(context, button, hooks, onToggle) {
   function holdPageScroll(event) {
     const target = event.target;
     let canScroll = false;
-    if (nodes && target && typeof nodes.body.contains === 'function' && nodes.body.contains(target)) {
-      for (const el of [nodes.left, nodes.right, nodes.body]) {
+    if (nodes && target && typeof nodes.book.contains === 'function' && nodes.book.contains(target)) {
+      for (const el of [nodes.left, nodes.right]) {
         if (el.contains(target) && el.scrollHeight > el.clientHeight + 1) { canScroll = true; break; }
       }
     }
@@ -484,22 +630,31 @@ function createBestiaryModal(context, button, hooks, onToggle) {
     const closeButton = bestiaryEl('button', 'bestiary-control bestiary-close', '\u00d7');
     closeButton.type = 'button';
     closeButton.setAttribute('aria-label', 'Close the bestiary');
-    const body = bestiaryEl('div', 'bestiary-body');
+    const count = bestiaryEl('span', 'bestiary-count');
     const left = bestiaryEl('div', 'bestiary-page');
     const right = bestiaryEl('div', 'bestiary-page');
-    body.append(left, right);
-    const nav = bestiaryEl('div', 'bestiary-nav');
     const prev = bestiaryEl('button', 'bestiary-control', 'Previous');
     const next = bestiaryEl('button', 'bestiary-control', 'Next');
     prev.type = 'button'; next.type = 'button';
-    const count = bestiaryEl('span', 'bestiary-count');
-    nav.append(prev, count, next);
+    // Two sheets, each a whole page with its own head and foot, so a page turn lifts every part of the page.
+    const leftSheet = bestiaryEl('div', 'bestiary-sheet is-left');
+    const leftHead = bestiaryEl('div', 'bestiary-head');
+    leftHead.append(title);
+    const leftFoot = bestiaryEl('div', 'bestiary-foot');
+    leftFoot.append(prev);
+    leftSheet.append(leftHead, left, leftFoot);
+    const rightSheet = bestiaryEl('div', 'bestiary-sheet is-right');
+    const rightHead = bestiaryEl('div', 'bestiary-head');
+    rightHead.append(count, closeButton);
+    const rightFoot = bestiaryEl('div', 'bestiary-foot');
+    rightFoot.append(next);
+    rightSheet.append(rightHead, right, rightFoot);
     const live = bestiaryEl('div', 'bestiary-live');
     live.setAttribute('aria-live', 'polite');
     live.setAttribute('role', 'status');
-    book.append(title, closeButton, body, nav, live);
+    book.append(leftSheet, rightSheet, live);
     backdrop.append(book);
-    nodes = { body, left, right, count, prev, next, live };
+    nodes = { book, left, right, leftSheet, rightSheet, count, prev, next, live };
     render(false);
     closeButton.addEventListener('click', close, { signal });
     prev.addEventListener('click', () => step(-1), { signal });
@@ -517,6 +672,7 @@ function createBestiaryModal(context, button, hooks, onToggle) {
   function close() {
     if (!backdrop) return;
     const node = backdrop;
+    finishFlip();
     backdrop = null;
     nodes = null;
     const active = activeInStage();
@@ -541,6 +697,7 @@ function setBestiaryExpanded(button, expanded) {
 function startBestiary(context, hooks) {
   if (!context.stage) return null;
   context.addStyles(BESTIARY_CSS);
+  startBestiaryFonts(context);
   const button = createBestiaryButton(context);
   context.signal.addEventListener('abort', () => button.remove(), { once: true });
   startBestiaryPlacement(context, button);

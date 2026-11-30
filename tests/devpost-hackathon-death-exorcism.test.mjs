@@ -13,7 +13,8 @@ const siteJson = JSON.parse(await readFile(new URL('site.json', dir), 'utf8'));
 const parts = await Promise.all(siteJson.scripts.map((name) => readFile(new URL(name, dir), 'utf8')));
 const source = parts.join('\n')
   + '\nglobalThis.exported = { startSite, serializeVisit, parseVisit, VISIT_STORAGE_KEY, judgeClick,'
-  + ' HACKATHON_EXORCISED_TEXT, HACKATHON_RESTART_TEXT, DEATH_START_AGAIN_LABEL, DEATH_CLEAR_LABEL };';
+  + ' HACKATHON_EXORCISED_TEXT, HACKATHON_RESTART_TEXT, DEATH_START_AGAIN_LABEL, DEATH_CLEAR_LABEL,'
+  + ' BURNING_IMAGES, SKELETON_IMAGE, VICTORY_OK_LABEL, HACKATHON_BURN_MS, HACKATHON_VICTORY_DELAY_MS };';
 
 class FakeClassList {
   constructor(el) { this.el = el; }
@@ -90,7 +91,7 @@ const STORED_VISIT = { version: 2, demonKind: 'horned-widow', seed: 5, sequence:
 const PATHS = { overview: '/', resources: '/resources', rules: '/rules' };
 
 // visit: stored Visit fields to preload. path(api): the page path, chosen after the scripts load.
-function setup({ visit = {}, path = null, words = [1, 222] } = {}) {
+function setup({ visit = {}, path = null, words = [1, 222], reducedMotion = false } = {}) {
   const rootRef = { activeElement: null, stage: null };
   const stage = new FakeElement('div', rootRef);
   rootRef.stage = stage;
@@ -98,6 +99,9 @@ function setup({ visit = {}, path = null, words = [1, 222] } = {}) {
   const documentListeners = {};
   const frames = new Map();
   let nextFrame = 1;
+  const scrolls = [];
+  const pendingTimers = new Map();
+  let nextTimer = 1;
   const storage = new Map();
   const queue = [...words];
 
@@ -125,7 +129,7 @@ function setup({ visit = {}, path = null, words = [1, 222] } = {}) {
   const sandbox = {
     document: doc,
     location,
-    window: { innerHeight: 800, addEventListener: (type, fn, options) => addListener(windowListeners, type, fn, options) },
+    window: { innerHeight: 800, scrollTo: (options) => { scrolls.push({ ...options }); }, addEventListener: (type, fn, options) => addListener(windowListeners, type, fn, options) },
     sessionStorage: {
       getItem: (k) => (storage.has(k) ? storage.get(k) : null),
       setItem: (k, v) => { storage.set(k, v); },
@@ -136,8 +140,8 @@ function setup({ visit = {}, path = null, words = [1, 222] } = {}) {
     CSSStyleSheet: FakeSheet,
     requestAnimationFrame: (fn) => { const id = nextFrame++; frames.set(id, fn); return id; },
     cancelAnimationFrame: (id) => { frames.delete(id); },
-    setTimeout: () => 1,
-    clearTimeout: () => {},
+    setTimeout: (fn, ms) => { const id = nextTimer++; pendingTimers.set(id, { fn, ms }); return id; },
+    clearTimeout: (id) => { pendingTimers.delete(id); },
     ResizeObserver: FakeObserver,
     MutationObserver: FakeObserver,
   };
@@ -150,7 +154,7 @@ function setup({ visit = {}, path = null, words = [1, 222] } = {}) {
   const storedText = storage.get(api.VISIT_STORAGE_KEY);
 
   const controller = new AbortController();
-  const context = { stage, signal: controller.signal, reducedMotion: false, addStyles() {} };
+  const context = { stage, signal: controller.signal, reducedMotion, addStyles() {} };
   const handle = api.startSite(context);
 
   const all = () => { const out = []; const walk = (el) => { for (const kid of el.children) { out.push(kid); walk(kid); } }; walk(stage); return out; };
@@ -161,6 +165,15 @@ function setup({ visit = {}, path = null, words = [1, 222] } = {}) {
     return event;
   };
   const deathControls = () => byClass('death-control');
+  const victoryControls = () => byClass('victory-control');
+  // Runs the earliest pending timer and returns its delay in ms, or null when none is pending.
+  const tick = () => {
+    const [id, timer] = pendingTimers.entries().next().value || [];
+    if (!timer) return null;
+    pendingTimers.delete(id);
+    timer.fn();
+    return timer.ms;
+  };
   const list = () => stage.children.find((el) => el.getAttribute('aria-label') === 'Ritual paragraphs');
   const liveRegion = () => stage.children.find((el) => el.getAttribute('aria-live') === 'polite' && el.className === '');
   const announcements = () => (liveRegion() ? liveRegion().textWrites.filter(Boolean) : []);
@@ -179,7 +192,7 @@ function setup({ visit = {}, path = null, words = [1, 222] } = {}) {
   };
   return {
     api, handle, stage, root: rootRef, storage, storedText, storedVisit, controller, windowListeners, documentListeners,
-    doc, byClass, key, deathControls, announcements, loadImages, clickRitual, all, frames, paragraphs,
+    doc, byClass, key, deathControls, victoryControls, tick, scrolls, pendingTimers, announcements, loadImages, clickRitual, all, frames, paragraphs,
   };
 }
 
@@ -265,14 +278,14 @@ test('"Clear theme" removes the Stage contents, the scramble sheet, the listener
   assert.equal(s.root.activeElement, null);
 });
 
-test('Exorcism: fonts return, Symbols go, banner banished, one announcement, Bestiary marks the demon banished', () => {
+test('Exorcism: fonts return, Symbols go, banner banished, one announcement, the open Bestiary says nothing about it', () => {
   const s = setup({ visit: { step: 2, stage: 2, mistakes: 1 } });
   assert.equal(scrambleSheets(s).length, 1);
   assert.equal(sheets(s).length, 2, 'scramble sheet and Symbols sheet');
   s.loadImages();
   const bestiaryButton = s.stage.children.find((el) => el.className === 'bestiary-button');
   bestiaryButton.click();
-  assert.equal(s.byClass('bestiary-mark')[0].textContent, 'The demon of this Visit');
+  assert.equal(s.byClass('bestiary-mark').length, 0, 'the book does not say which demon is this Visit\'s');
 
   s.clickRitual(true);
 
@@ -281,11 +294,11 @@ test('Exorcism: fonts return, Symbols go, banner banished, one announcement, Bes
   assert.equal(sheets(s).length, 0, 'scramble sheet and Symbols removed');
   assert.equal(s.byClass('death-screen').length, 0);
   assert.deepEqual(s.announcements(), [s.api.HACKATHON_EXORCISED_TEXT], 'exactly one announcement');
-  assert.equal(s.byClass('bestiary-mark')[0].textContent, 'Banished in this Visit', 'open Bestiary refreshed');
+  assert.equal(s.byClass('bestiary-mark').length, 0, 'nor that it was banished');
 
+  while (s.tick() !== null); // flash, skeleton and Victory_Screen timers
   s.loadImages();
-  const seal = s.byClass('bn-well')[0].children.find((el) => el.tagName === 'svg');
-  assert.ok(seal.classList.contains('is-on'), 'banished banner seal is shown');
+  assert.equal(s.byClass('bn-img').at(-1).src, s.api.SKELETON_IMAGE, 'the banner shows the skeleton');
 
   // The rest of the theme stays: the Bestiary and the banner are still mounted, and further clicks count for nothing.
   assert.ok(bestiaryButton.isConnected);
@@ -295,6 +308,103 @@ test('Exorcism: fonts return, Symbols go, banner banished, one announcement, Bes
   assert.deepEqual(s.announcements(), [s.api.HACKATHON_EXORCISED_TEXT]);
 });
 
+// The sequence after the last seal: scroll to the top, show the burning demon in the banner's coffin, swap the corpse
+// for the skeleton, then show the Victory_Screen. Timers are stepped by hand (tick) because the stub has no clock.
+const exorcise = (options) => {
+  const s = setup(options);
+  s.loadImages();
+  s.clickRitual(true);
+  return s;
+};
+const bannerSrc = (s) => s.byClass('bn-img').at(-1).src;
+test('Exorcism: the page scrolls to the top and the burning demon of this Visit shows in the banner, not over the page', () => {
+  const s = exorcise({ visit: { step: 2, stage: 2, mistakes: 1 } });
+  assert.equal(s.storedVisit().outcome, 'exorcised', 'saved before anything is shown');
+  assert.deepEqual(s.scrolls, [{ top: 0, left: 0, behavior: 'smooth' }]);
+  assert.equal(s.byClass('ex-flash').length, 0, 'no full-screen flash');
+  const burning = s.byClass('bn-img').at(-1);
+  assert.equal(burning.src, s.api.BURNING_IMAGES['horned-widow']);
+  assert.ok(burning.classList.contains('is-burning'));
+  assert.ok(s.byClass('bn-well')[0].contains(burning), 'it is in the banner frame');
+  assert.equal(s.byClass('victory-screen').length, 0, 'not yet');
+  assert.equal(s.tick(), s.api.HACKATHON_BURN_MS.normal, 'it burns for a few seconds, the scroll included');
+});
+test('Exorcism: each demon kind burns its own image in the banner', () => {
+  const cycles = { 'horned-widow': [0, 1, 2], 'pale-hollow': [1, 2, 0], 'wrapped-brute': [2, 0, 1] };
+  for (const kind of Object.keys(cycles)) {
+    const s = exorcise({ visit: { step: 2, stage: 2, demonKind: kind, sequence: cycles[kind] } });
+    assert.equal(bannerSrc(s), s.api.BURNING_IMAGES[kind], kind);
+  }
+});
+test('Exorcism: after the burn the corpse becomes the skeleton, then the Victory_Screen appears and takes focus', () => {
+  const s = exorcise({ visit: { step: 2, stage: 2, mistakes: 1 } });
+  s.tick(); // the burn ends
+  s.loadImages();
+  assert.equal(bannerSrc(s), s.api.SKELETON_IMAGE, 'the skeleton replaces the corpse');
+  assert.equal(s.byClass('victory-screen').length, 0, 'the skeleton is seen first');
+  assert.equal(s.tick(), s.api.HACKATHON_VICTORY_DELAY_MS.normal);
+  const overlay = s.byClass('victory-screen')[0];
+  assert.ok(overlay);
+  assert.equal(overlay.getAttribute('role'), 'dialog');
+  assert.equal(overlay.getAttribute('aria-modal'), 'true');
+  assert.equal(overlay.getAttribute('aria-labelledby'), s.byClass('victory-heading')[0].id);
+  const text = s.byClass('victory-heading')[0].textContent + ' ' + s.byClass('victory-message')[0].textContent;
+  assert.equal(/skelet|bone/i.test(text), false, 'the screen does not mention the skeleton');
+  assert.equal(s.byClass('victory-message')[0].textContent, 'You have exorcised the demon. You can now read the page.');
+  assert.deepEqual(s.victoryControls().map((el) => el.textContent), [s.api.VICTORY_OK_LABEL]);
+  assert.equal(s.api.VICTORY_OK_LABEL, 'Okay');
+  assert.equal(s.root.activeElement, s.victoryControls()[0]);
+  assert.equal(s.byClass('death-screen').length, 0);
+  assert.equal(s.tick(), null, 'nothing else is pending');
+});
+test('Victory_Screen: "Okay" closes it, keeps the Visit, the skeleton and the readable page', () => {
+  const s = exorcise({ visit: { step: 2, stage: 2 } });
+  while (s.tick() !== null);
+  s.loadImages();
+  s.victoryControls()[0].click();
+  assert.equal(s.byClass('victory-screen').length, 0);
+  assert.equal(s.root.activeElement, null);
+  assert.equal(s.storedVisit().outcome, 'exorcised');
+  assert.equal(bannerSrc(s), s.api.SKELETON_IMAGE);
+  assert.equal(sheets(s).length, 0, 'the page stays readable');
+});
+test('Victory_Screen: Escape closes it, and Tab keeps focus on the one button', () => {
+  const s = exorcise({ visit: { step: 2, stage: 2 } });
+  while (s.tick() !== null);
+  const [ok] = s.victoryControls();
+  assert.equal(s.key('Tab').defaultPrevented, true);
+  assert.equal(s.root.activeElement, ok);
+  s.root.activeElement = null; // focus escaped to the page
+  s.key('Tab', { shiftKey: true });
+  assert.equal(s.root.activeElement, ok);
+  assert.equal(s.key('Enter').defaultPrevented, false, 'other keys are left alone');
+  assert.equal(s.key('Escape').defaultPrevented, true);
+  assert.equal(s.byClass('victory-screen').length, 0);
+});
+test('Exorcism with reduced motion: instant scroll, a still glow, shorter waits', () => {
+  const s = exorcise({ visit: { step: 2, stage: 2 }, reducedMotion: true });
+  assert.deepEqual(s.scrolls, [{ top: 0, left: 0, behavior: 'auto' }]);
+  const burning = s.byClass('bn-img').at(-1);
+  assert.ok(burning.classList.contains('is-burning-still') && !burning.classList.contains('is-burning'));
+  assert.equal(s.tick(), s.api.HACKATHON_BURN_MS.reduced);
+  assert.equal(s.tick(), s.api.HACKATHON_VICTORY_DELAY_MS.reduced);
+  assert.equal(s.byClass('victory-screen').length, 1);
+});
+test('engine abort during the burn removes the timers and never shows the Victory_Screen', () => {
+  const s = exorcise({ visit: { step: 2, stage: 2 } });
+  assert.ok(s.pendingTimers.size > 0);
+  s.controller.abort();
+  assert.equal(s.pendingTimers.size, 0);
+  assert.equal(s.byClass('victory-screen').length, 0);
+  assert.equal(s.storedVisit().outcome, 'exorcised', 'the Visit survives');
+});
+test('a stored exorcised Visit shows the skeleton at once, with no burn and no Victory_Screen', () => {
+  const s = setup({ visit: { step: 3, outcome: 'exorcised' } });
+  assert.deepEqual(s.scrolls, []);
+  assert.equal(s.byClass('victory-screen').length, 0);
+  assert.equal(s.pendingTimers.size, 0);
+  assert.equal(bannerSrc(s), s.api.SKELETON_IMAGE);
+});
 test('a stored exorcised Visit starts without scramble or Symbols', () => {
   const s = setup({ visit: { step: 3, outcome: 'exorcised' } });
   assert.equal(sheets(s).length, 0);

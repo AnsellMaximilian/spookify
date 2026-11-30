@@ -571,6 +571,22 @@ body:has(#challenge-header) #main .section-title-line {
   box-shadow: 0 1px 0 rgba(200, 215, 200, 0.2);
 }
 
+/* Level pill in the achievements block (logged-in pages only, so surveyed from supplied markup, not live).
+   The page paints span.level as a small white pill. The generic span rule above makes its text light, which left
+   light text on white. The pill becomes a dark steel tag with bone text: #efeadb on #1f241f is about 13:1, and the
+   lightest gradient stop #343a33 still gives about 9.5:1. The arrow icon inherits the text colour. */
+body:has(#challenge-header) #possible-achievements .level {
+  background: linear-gradient(180deg, #343a33, #1f241f);
+  color: var(--dp-text-strong);
+  border: 1px solid var(--dp-edge);
+  border-radius: 2px;
+  padding: 0 6px;
+  text-shadow: 0 1px 0 #000;
+  box-shadow: inset 0 1px 0 rgba(230, 240, 225, 0.25), 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+body:has(#challenge-header) #possible-achievements .level i {
+  color: inherit;
+}
 body:has(#challenge-header) #main h4.h2-title {
   color: var(--dp-link);
   padding-bottom: 5px;
@@ -632,6 +648,39 @@ body:has(#challenge-header) #register-bar a:focus-visible {
   outline-offset: 2px;
 }
 
+/* ==========================================================================
+   14. Participants list
+   The page paints the role label and every skill or interest tag (span.cp-tag) as a white pill, and the generic
+   span rule above turns their text light, which left light text on white. They become dark steel tags with bone
+   text (#efeadb on #1f241f is about 13:1, on the lighter stop #343a33 about 9.5:1). A tag that holds a link
+   (span.recognized-tag a) keeps the gold link colour (#dcc682 on #1f241f about 9:1, on #343a33 about 7:1). The
+   "Working solo" or "Has a team" label (span.faded) is an outline tag in bone on the enamel. Markup supplied by the
+   user from a logged-in page, not surveyed live.
+   ========================================================================== */
+body:has(#challenge-header) #container [data-participant-id] :is(span.role, span.cp-tag) {
+  background: linear-gradient(180deg, #343a33, #1f241f);
+  color: var(--dp-text-strong);
+  border: 1px solid var(--dp-edge);
+  text-shadow: 0 1px 0 #000;
+  box-shadow: inset 0 1px 0 rgba(230, 240, 225, 0.25), 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+body:has(#challenge-header) #container [data-participant-id] span.cp-tag.faded {
+  background: transparent;
+  color: var(--dp-text-strong);
+  border-color: var(--dp-edge);
+  text-shadow: none;
+  box-shadow: none;
+}
+body:has(#challenge-header) #container [data-participant-id] span.role i {
+  color: inherit;
+}
+body:has(#challenge-header) #container [data-participant-id] span.cp-tag a {
+  color: var(--dp-link);
+  background: transparent;
+}
+body:has(#challenge-header) #container [data-participant-id] span.cp-tag a:hover {
+  color: var(--dp-link-hover);
+}
 @media print {
   body:has(#challenge-header) #main::before {
     display: none;

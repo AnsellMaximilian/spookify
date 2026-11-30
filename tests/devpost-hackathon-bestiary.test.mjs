@@ -14,9 +14,10 @@ const read = (name) => readFile(new URL(name, dir), 'utf8');
 const [dataSrc, imagesSrc, bestiarySrc, cyclesSrc, symbolsSrc] = await Promise.all(
   ['bestiary-data.js', 'stage-images.js', 'bestiary.js', 'cycles.js', 'symbols.js'].map(read),
 );
+const [fontsSrc, scrambleSrc] = await Promise.all(['bestiary-fonts.js', 'scramble-font.js'].map(read));
 // The package scripts share one scope, in the order site.json lists them.
-const source = [dataSrc, imagesSrc, cyclesSrc, symbolsSrc, bestiarySrc].join('\n')
-  + '\nglobalThis.exported = { startBestiary, computeBestiaryPlacement, bestiaryVisitMark, buildBestiaryPages, bestiaryCycleMarkup, bestiaryCycleCaption, DEMON_LORE, SYMBOL_META, DEMON_CYCLES, BESTIARY_FALLBACK_OFFSET, BESTIARY_GAP };';
+const source = [dataSrc, scrambleSrc, imagesSrc, cyclesSrc, symbolsSrc, fontsSrc, bestiarySrc].join('\n')
+  + '\nglobalThis.exported = { startBestiary, computeBestiaryPlacement, buildBestiaryPages, bestiaryCycleMarkup, bestiaryCycleCaption, bestiaryRuneParagraphs, DEMON_LORE, SYMBOL_META, DEMON_CYCLES, BESTIARY_FALLBACK_OFFSET, BESTIARY_GAP };';
 const plain = (value) => JSON.parse(JSON.stringify(value));
 
 class FakeClassList {
@@ -43,6 +44,7 @@ class FakeElement {
   }
   set innerHTML(value) { this.htmlWrites.push({ tag: this.tagName, value }); }
   setAttribute(name, value) { this.attributes[name] = String(value); }
+  removeAttribute(name) { delete this.attributes[name]; }
   getAttribute(name) { return this.attributes[name] ?? null; }
   append(...kids) { for (const kid of kids) { kid.parentNode = this; this.children.push(kid); } }
   replaceChildren(...kids) { this.children.forEach((kid) => { kid.parentNode = null; }); this.children = []; this.append(...kids); }
@@ -60,6 +62,14 @@ class FakeElement {
     return found;
   }
   getRootNode() { return this.root; }
+  cloneNode(deep) {
+    const copy = new FakeElement(this.tagName, this.root);
+    copy.className = this.className;
+    copy.textContent = this.textContent;
+    copy.attributes = { ...this.attributes };
+    if (deep) for (const kid of this.children) copy.append(kid.cloneNode(true));
+    return copy;
+  }
   focus() { if (this.isConnected) this.root.activeElement = this; }
   blur() { if (this.root.activeElement === this) this.root.activeElement = null; }
   addEventListener(type, fn, options) { addListener(this.listeners, type, fn, options); }
@@ -80,6 +90,8 @@ function setup({ help = null, visit = null, viewport = { width: 1000, height: 80
   const windowListeners = {};
   const frames = new Map();
   let nextFrame = 1;
+  const timers = new Map();
+  let nextTimer = 1;
   const observers = [];
   const state = { visit };
   const doc = {
@@ -105,6 +117,8 @@ function setup({ help = null, visit = null, viewport = { width: 1000, height: 80
     cancelAnimationFrame: (id) => { frames.delete(id); },
     ResizeObserver: FakeObserver,
     MutationObserver: FakeObserver,
+    setTimeout: (fn) => { const id = nextTimer++; timers.set(id, fn); return id; },
+    clearTimeout: (id) => { timers.delete(id); },
   };
   new Script(source).runInNewContext(sandbox);
   const api = sandbox.exported;
@@ -118,7 +132,8 @@ function setup({ help = null, visit = null, viewport = { width: 1000, height: 80
     return event;
   };
   const controls = () => all().filter((el) => el.tagName === 'button' && el.className.includes('bestiary-control'));
-  return { api, handle, stage, root: rootRef, button, state, byClass, key, controls, controller, windowListeners, frames, observers, all };
+  const flush = () => { for (const [id, fn] of [...timers]) { timers.delete(id); fn(); } };
+  return { api, handle, stage, root: rootRef, button, state, byClass, key, controls, controller, windowListeners, frames, observers, all, timers, flush };
 }
 
 const helpAt = (rect) => ({ getBoundingClientRect: () => rect });
@@ -199,7 +214,7 @@ test('arrow keys page through the book with wraparound and announce the page pol
   const { button, byClass, key, api } = setup();
   button.click();
   const live = byClass('bestiary-live')[0];
-  const total = api.buildBestiaryPages(api.DEMON_LORE, []).length;
+  const total = api.buildBestiaryPages(api.DEMON_LORE).length;
   assert.equal(live.getAttribute('aria-live'), 'polite');
   assert.equal(live.textContent, '');
   const arrow = key('ArrowRight');
@@ -217,7 +232,7 @@ test('arrow keys page through the book with wraparound and announce the page pol
 test('Previous and Next buttons page too', () => {
   const { button, controls, byClass } = setup();
   button.click();
-  const [, prev, next] = controls();
+  const [prev, , next] = controls();
   next.click();
   assert.match(byClass('bestiary-count')[0].textContent, /^Page 2 of /);
   prev.click();
@@ -245,53 +260,7 @@ test('focus trap: Tab wraps at both ends, is left to the browser between control
   assert.equal(root.activeElement, last);
 });
 
-test('the visit mark appears only when the banner has been seen, and only for this Visit\'s demon', () => {
-  const visit = { demonKind: 'horned-widow', outcome: 'active', bannerSeen: false };
-  const { button, byClass, state, handle, key, api } = setup({ visit });
-  button.click();
-  assert.equal(byClass('bestiary-mark').length, 0, 'hidden before bannerSeen');
-  handle.close();
 
-  state.visit = { ...visit, bannerSeen: true };
-  button.click();
-  assert.equal(byClass('bestiary-mark').length, 1);
-  assert.equal(byClass('bestiary-mark')[0].textContent, 'The demon of this Visit');
-  handle.close();
-
-  state.visit = { ...visit, bannerSeen: true, outcome: 'exorcised' };
-  button.click();
-  assert.equal(byClass('bestiary-mark')[0].textContent, 'Banished in this Visit');
-  key('ArrowRight'); // stages page of the same demon
-  key('ArrowRight'); // next demon's portrait
-  assert.equal(byClass('bestiary-mark').length, 0, 'other demons are never marked');
-  handle.close();
-
-  state.visit = null;
-  button.click();
-  assert.equal(byClass('bestiary-mark').length, 0);
-
-  assert.equal(api.bestiaryVisitMark({ demonKind: 'pale-hollow', bannerSeen: 'true' }, 'pale-hollow'), '', 'only strict true counts');
-  assert.equal(api.bestiaryVisitMark(null, 'pale-hollow'), '');
-});
-
-test('refresh re-renders the open book when the banner is seen later', () => {
-  const visit = { demonKind: 'horned-widow', outcome: 'active', bannerSeen: false };
-  const { button, byClass, state, handle } = setup({ visit });
-  button.click();
-  assert.equal(byClass('bestiary-mark').length, 0);
-  state.visit = { ...visit, bannerSeen: true };
-  handle.refresh();
-  assert.equal(byClass('bestiary-mark').length, 1);
-});
-
-test('a throwing getVisit hides the mark instead of breaking the book', () => {
-  const s = setup();
-  s.state.visit = null;
-  Object.defineProperty(s.state, 'visit', { get() { throw new Error('boom'); } });
-  assert.doesNotThrow(() => s.button.click());
-  assert.equal(s.byClass('bestiary-mark').length, 0);
-  assert.equal(s.byClass('bestiary-backdrop').length, 1);
-});
 
 test('page text is written with textContent only: static innerHTML for the icon and the cycle drawings, nothing else', () => {
   const { button, root, key } = setup();
@@ -314,13 +283,14 @@ test('page text is written with textContent only: static innerHTML for the icon 
 });
 
 test('every page of the book renders into the stage with text only', () => {
-  const { button, byClass, key, all, api } = setup();
+  const { button, byClass, key, all, api, flush } = setup();
   button.click();
-  const total = api.buildBestiaryPages(api.DEMON_LORE, []).length;
+  const total = api.buildBestiaryPages(api.DEMON_LORE).length;
   for (let i = 0; i < total; i += 1) {
     assert.ok(all().some((el) => el.textContent), 'page has text');
     assert.ok(byClass('bestiary-page').length === 2);
     key('ArrowRight');
+    flush();
   }
 });
 
@@ -388,10 +358,10 @@ test('every demon in the book has a cycle, and the hackathon data carries no rid
   assert.equal(/METHOD_RULE_RIDDLES|TAG_TABLE/.test(dataSrc), false);
   assert.equal(/devpost\.com|\/hackathons\//.test(dataSrc), false, 'no hackathon URL or slug in the data');
 });
-test('the book has a demon page and a rite page per demon, then the seals, and no tag pages', () => {
+test('the book has a demon page and a rite page per demon, and nothing after the last rite (no seals page, no tag pages)', () => {
   const { api } = setup();
-  const pages = plain(api.buildBestiaryPages(api.DEMON_LORE, []));
-  assert.deepEqual(pages.map((page) => page.kind), ['demon', 'rite', 'demon', 'rite', 'demon', 'rite', 'symbols']);
+  const pages = plain(api.buildBestiaryPages(api.DEMON_LORE));
+  assert.deepEqual(pages.map((page) => page.kind), ['demon', 'rite', 'demon', 'rite', 'demon', 'rite']);
 });
 test('the cycle drawing has the three seals in order, an arrow between each pair, START on the first, and a text alternative', () => {
   const { api } = setup();
@@ -418,16 +388,87 @@ test('the cycle drawing refuses to carry markup in its label', () => {
   const markup = api.bestiaryCycleMarkup([0, 1, 2], '"><script>alert(1)</script>');
   assert.equal(/<script/.test(markup), false);
 });
-test('a rite page shows its demon\'s own cycle, and the mark for the demon of this Visit', () => {
-  const { button, byClass, key, root, api } = setup({ visit: { demonKind: 'pale-hollow', outcome: 'active', bannerSeen: true } });
+test('a rite spread is runes on the left and the demon\'s own cycle, centred, on the right; no visit mark appears anywhere', () => {
+  const { button, byClass, key, root, api, flush, all } = setup({ visit: { demonKind: 'pale-hollow', outcome: 'active', bannerSeen: true } });
   button.click();
-  key('ArrowRight'); // Horned Widow's rite
-  key('ArrowRight');
-  key('ArrowRight'); // Pale Hollow's rite
+  key('ArrowRight'); flush(); // Horned Widow's rite
+  key('ArrowRight'); flush();
+  key('ArrowRight'); flush(); // Pale Hollow's rite
   assert.match(byClass('bestiary-title')[0].textContent, /Demon Bestiary/);
   const written = root.htmlWrites.filter((write) => write.tag === 'div').map((write) => write.value);
   assert.equal(written.length, 2, 'one drawing per rite page visited (the demon page in between has none)');
   const cycle = plain(api.DEMON_CYCLES)['pale-hollow'];
   assert.equal(written[1], api.bestiaryCycleMarkup(cycle, api.bestiaryCycleCaption(cycle, api.SYMBOL_META)));
-  assert.ok(byClass('bestiary-mark').some((el) => el.textContent === 'The demon of this Visit'));
+  const [left, right] = byClass('bestiary-page');
+  assert.equal(left.className, 'bestiary-page is-runes');
+  assert.equal(right.className, 'bestiary-page is-diagram');
+  assert.equal(left.children.length, 1);
+  assert.equal(left.children[0].className, 'bestiary-runes');
+  assert.equal(left.children[0].getAttribute('aria-hidden'), 'true');
+  assert.ok(left.children[0].children.length >= 5 && left.children[0].children.every((p) => /^[a-z ]+$/.test(p.textContent)), 'filler is lower-case letters and spaces only');
+  assert.equal(right.children.length, 1);
+  assert.deepEqual(right.children[0].children.map((el) => el.tagName), ['div'], 'the figure holds the drawing and nothing else: no caption');
+  assert.equal(all().some((el) => /Rite of banishing|Begin at the marked seal|click seals/.test(el.textContent)), false, 'the explanation is gone');
+  key('ArrowLeft'); flush(); // Pale Hollow's portrait
+  assert.equal(all().some((el) => /this Visit|Banished/.test(el.textContent)), false, 'the book never says which demon is this Visit\'s or whether it was banished');
 });
+test('rune filler is deterministic per demon and differs between demons', () => {
+  const { api } = setup();
+  const a = plain(api.bestiaryRuneParagraphs('pale-hollow', 7, 260));
+  assert.deepEqual(a, plain(api.bestiaryRuneParagraphs('pale-hollow', 7, 260)));
+  assert.notDeepEqual(a, plain(api.bestiaryRuneParagraphs('horned-widow', 7, 260)));
+  assert.equal(a.length, 7);
+  assert.ok(a.every((text) => text.length >= 260 && text.length < 275));
+});
+test('turning a page puts a leaf over the lifted page and an underlay over the other; the turn cleans up after itself', () => {
+  const { button, byClass, key, flush, timers } = setup();
+  button.click();
+  assert.equal(byClass('is-leaf').length, 0);
+  key('ArrowRight');
+  const [leaf] = byClass('is-leaf');
+  assert.ok(leaf.className.includes('is-forward'));
+  assert.equal(byClass('is-underlay').length, 1);
+  assert.ok(byClass('is-underlay')[0].className.includes('is-left'), 'forward turns keep the old left page in place');
+  assert.equal(leaf.children.length, 2, 'front and back');
+  assert.ok(leaf.children[1].className.includes('is-back'));
+  assert.equal(leaf.getAttribute('aria-hidden'), 'true');
+  assert.deepEqual(leaf.children[0].children[0].children.map((kid) => kid.className.split(' ')[0]), ['bestiary-head', 'bestiary-page', 'bestiary-foot'], 'the whole sheet turns, not just its content');
+  assert.equal(timers.size, 1);
+  flush();
+  assert.equal(byClass('is-leaf').length + byClass('is-underlay').length, 0);
+  key('ArrowLeft');
+  assert.ok(byClass('is-leaf')[0].className.includes('is-backward'));
+  assert.ok(byClass('is-underlay')[0].className.includes('is-right'));
+  byClass('is-leaf')[0].dispatch('animationend');
+  assert.equal(byClass('is-leaf').length, 0, 'animationend finishes the turn');
+  assert.equal(timers.size, 0, 'the safety timer is cleared with it');
+});
+test('a new turn finishes the running one first, and closing the book clears the turn', () => {
+  const { button, byClass, key, handle, timers } = setup();
+  button.click();
+  key('ArrowRight');
+  key('ArrowRight');
+  assert.equal(byClass('is-leaf').length, 1);
+  assert.equal(byClass('is-underlay').length, 1);
+  assert.equal(timers.size, 1);
+  handle.close();
+  assert.equal(timers.size, 0);
+  assert.equal(byClass('is-leaf').length, 0);
+});
+test('reduced motion turns pages without a leaf or a timer', () => {
+  const { button, byClass, key, timers, controls } = setup({ reducedMotion: true });
+  button.click();
+  key('ArrowRight');
+  controls()[2].click();
+  assert.equal(byClass('is-leaf').length + byClass('is-underlay').length, 0);
+  assert.equal(timers.size, 0);
+  assert.match(byClass('bestiary-count')[0].textContent, /^Page 3 of /);
+});
+test('the book is handwritten and its controls are plain text', () => {
+  assert.match(bestiarySrc, /'Spookify Hand', Caveat/);
+  assert.equal(/Metamorphous|IM Fell|Georgia/.test(bestiarySrc), false);
+  const control = bestiarySrc.match(/\.bestiary-control \{[\s\S]*?\n  \}/)[0];
+  assert.match(control, /background: none; border: 0/);
+  assert.equal(/box-shadow|background-image|var\(--bk-steel/.test(control), false);
+});
+

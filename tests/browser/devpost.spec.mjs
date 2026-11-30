@@ -158,6 +158,36 @@ test.describe('bestiary', () => {
     await expect(page.locator('spookify-layer [role="dialog"]')).toHaveCount(1);
   });
 
+  test('a page turn lifts the whole page and the copy under it does not move the photo', async ({ page }) => {
+    await applyDevpost(page);
+    await page.locator('spookify-layer .bestiary-button').click();
+    await expect(page.locator('spookify-layer .bestiary-backdrop.is-open')).toHaveCount(1);
+    await page.waitForTimeout(700);
+    const read = () => page.evaluate(() => {
+      const root = document.querySelector('spookify-layer').shadowRoot;
+      const rect = (el) => { const b = el.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map((n) => Math.round(n * 2) / 2); };
+      const sheet = root.querySelector('.bestiary-sheet.is-right');
+      const leaf = root.querySelector('.bestiary-slot.is-leaf');
+      const underlay = root.querySelector('.bestiary-slot.is-underlay');
+      return {
+        real: rect(root.querySelector('.bestiary-sheet.is-left .bestiary-photo')),
+        copy: underlay ? rect(underlay.querySelector('.bestiary-photo')) : null,
+        sheet: [sheet.offsetTop, sheet.offsetHeight],
+        leaf: leaf ? [leaf.offsetTop, leaf.offsetHeight] : null,
+        faceParts: leaf ? [...leaf.querySelectorAll('.bestiary-face > .bestiary-sheet')].map((el) => [...el.children].map((kid) => kid.className.split(' ')[0])) : null,
+      };
+    });
+    await page.keyboard.press('ArrowRight');
+    const turning = await read();
+    // The copy of the old left page sits exactly where the real page's photo is.
+    expect(turning.copy).toEqual(turning.real);
+    // The leaf covers the full height of the page, so its head and foot turn with it.
+    expect(turning.leaf).toEqual(turning.sheet);
+    expect(turning.faceParts).toEqual([['bestiary-head', 'bestiary-page', 'bestiary-foot'], ['bestiary-head', 'bestiary-page', 'bestiary-foot']]);
+    await expect(page.locator('spookify-layer .bestiary-slot')).toHaveCount(0, { timeout: 3000 });
+    // After the turn the real photo has not moved relative to where the copy showed it.
+    expect((await read()).real).toEqual(turning.real);
+  });
   test('reduced motion uses the short cross-fade for the book', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await applyDevpost(page);

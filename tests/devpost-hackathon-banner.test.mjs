@@ -8,8 +8,8 @@ import fc from 'fast-check';
 // Validates: Requirements 8.5, 8.6, 8.7, 8.8, 8.9, 8.10, 15.3
 
 const source = await readFile(new URL('../src/sites/devpost-hackathon/banner.js', import.meta.url), 'utf8');
-const { bannerDurationMs, bannerView, bannerStateText, bannerImageSrc, bannerPlacement, bannerClipPath, bannerParts } = new Script(
-  source + '\n;({ bannerDurationMs, bannerView, bannerStateText, bannerImageSrc, bannerPlacement, bannerClipPath, bannerParts });',
+const { bannerDurationMs, bannerView, bannerStateText, bannerImageSrc, bannerBurningView, bannerPlacement, bannerClipPath, bannerParts } = new Script(
+  source + '\n;({ bannerDurationMs, bannerView, bannerStateText, bannerImageSrc, bannerBurningView, bannerPlacement, bannerClipPath, bannerParts });',
 ).runInNewContext({});
 
 const kinds = ['horned-widow', 'pale-hollow', 'wrapped-brute'];
@@ -20,18 +20,31 @@ test('durations: reduced at most 150 ms, normal within 300 to 800 ms', () => {
   assert.ok(bannerDurationMs(false) >= 300 && bannerDurationMs(false) <= 800);
 });
 
-test('view: stage picks its image, banished shows dimmed Stage 1', () => {
+test('view: stage picks its image, banished shows the skeleton at full strength for every kind', () => {
   fc.assert(fc.property(fc.constantFrom(...kinds), fc.integer({ min: 1, max: 3 }), (demonKind, stage) => {
     const live = bannerView({ demonKind, stage, outcome: 'active' });
     assert.equal(bannerImageSrc(images, live), demonKind + stage);
     const banished = bannerView({ demonKind, stage, outcome: 'exorcised' });
-    assert.equal(bannerImageSrc(images, banished), demonKind + '1');
-    assert.ok(banished.opacity < 1 && banished.banished);
+    assert.equal(bannerImageSrc(images, banished, 'skeleton-url'), 'skeleton-url');
+    assert.equal(bannerImageSrc(images, banished, null), '', 'no skeleton, no image');
+    assert.ok(banished.opacity === 1 && banished.banished);
+    assert.equal(banished.key, 'skeleton');
     assert.notEqual(bannerStateText({ demonKind, stage, outcome: 'exorcised' }), bannerStateText({ demonKind, stage, outcome: 'active' }));
   }));
   assert.equal(bannerImageSrc(images, bannerView(null)), '');
 });
 
+test('burning view: the demon of the Visit on fire, from its own image set, and never the skeleton', () => {
+  const burningImages = Object.fromEntries(kinds.map((k) => [k, k + '-fire']));
+  fc.assert(fc.property(fc.constantFrom(...kinds), fc.integer({ min: 1, max: 3 }), (demonKind, stage) => {
+    const view = bannerBurningView({ demonKind, stage, outcome: 'exorcised' });
+    assert.equal(bannerImageSrc(images, view, 'skeleton-url', burningImages), demonKind + '-fire');
+    assert.equal(view.burning, true);
+    assert.equal(view.banished, false);
+    assert.notEqual(view.key, bannerView({ demonKind, stage, outcome: 'exorcised' }).key, 'a different layer from the skeleton');
+  }));
+  assert.equal(bannerImageSrc(images, bannerBurningView({ demonKind: 'horned-widow', stage: 1 }), null, null), '', 'no burning images, no image');
+});
 test('placement: never wider than the viewport, fallback sits at the top, bar clips', () => {
   fc.assert(fc.property(
     fc.record({ left: fc.integer({ min: -50, max: 400 }), top: fc.integer({ min: -300, max: 900 }), width: fc.integer({ min: 0, max: 1400 }), height: fc.integer({ min: 0, max: 300 }) }),

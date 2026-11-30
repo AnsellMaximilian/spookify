@@ -10,7 +10,7 @@
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MAX_DATA_URL_BYTES, decodePng, downscale, encodeIndexedPng, foregroundMask } from './generate-devpost-images.mjs';
+import { EXORCISM_SOURCES, MAX_DATA_URL_BYTES, decodePng, downscale, encodeIndexedPng, foregroundMask } from './generate-devpost-images.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE_DIR = path.join(ROOT, 'assets', 'devpost');
@@ -32,8 +32,22 @@ export const STAGES = [
   { kind: 'wrapped-brute', stage2: '-16.png', stage3: '-4.png' },
 ];
 
+// The burning flash images and the skeleton, by exact file name (their names end in the same -N.png suffixes as
+// the stage sources above, so they are excluded from the suffix search). Mapping checked by eye: the two-horned,
+// long-haired demon is horned-widow, the single-horned muscular one is wrapped-brute, the hornless three-eyed one
+// is pale-hollow. The skeleton is shared by all three kinds: it replaces the corpse in the banner on Exorcism.
+export const BURNING = [
+  { kind: 'horned-widow', file: 'Flaming Horned Demon Sprite-4.png' },
+  { kind: 'pale-hollow', file: 'Panicked Three-Eyed Demon Ablaze-3.png' },
+  { kind: 'wrapped-brute', file: 'Panicked Burning Demon Sprite-2.png' },
+];
+export const SKELETON_FILE = 'Semi-Charred Overhead Skeleton Cutout-1.png';
+for (const name of [...BURNING.map((item) => item.file), SKELETON_FILE]) {
+  if (!EXORCISM_SOURCES.has(name)) throw new Error(`${name} is missing from EXORCISM_SOURCES in generate-devpost-images.mjs`);
+}
+const RESERVED = EXORCISM_SOURCES; // the same four names as BURNING and SKELETON_FILE above
 async function findSource(files, suffix) {
-  const matches = files.filter((name) => name.endsWith(suffix)).sort();
+  const matches = files.filter((name) => name.endsWith(suffix) && !RESERVED.has(name)).sort();
   if (matches.length !== 1) throw new Error(`Expected exactly one assets/devpost/*${suffix}, found ${matches.length}`);
   return matches[0];
 }
@@ -57,7 +71,9 @@ async function readHomeImages() {
 }
 
 async function encodeStage(files, suffix) {
-  const file = await findSource(files, suffix);
+  return encodeFile(await findSource(files, suffix));
+}
+async function encodeFile(file) {
   const image = decodePng(await readFile(path.join(SOURCE_DIR, file)));
   const mask = foregroundMask(image);
   for (const width of WIDTHS) {
@@ -85,8 +101,15 @@ export async function generate() {
     const third = await encodeStage(files, stage3);
     entries.push({ kind, srcs: [first, second.src, third.src], dimensions: `${second.dimensions}, ${third.dimensions}` });
   }
+  const burning = [];
+  for (const { kind, file } of BURNING) {
+    if (!files.includes(file)) throw new Error(`Missing assets/devpost/${file}`);
+    burning.push({ kind, ...(await encodeFile(file)) });
+  }
+  if (!files.includes(SKELETON_FILE)) throw new Error(`Missing assets/devpost/${SKELETON_FILE}`);
+  const skeleton = await encodeFile(SKELETON_FILE);
   for (const { kind } of STAGES) if (!photos.get(kind)) throw new Error(`demon-images.js has no ${kind} photograph`);
-  const all = [...entries.flatMap((entry) => entry.srcs), ...STAGES.map(({ kind }) => photos.get(kind))];
+  const all = [...entries.flatMap((entry) => entry.srcs), ...STAGES.map(({ kind }) => photos.get(kind)), ...burning.map((item) => item.src), skeleton.src];
   const encodedBytes = all.reduce((sum, src) => sum + src.length, 0);
   const maxBytes = Math.max(...all.map((src) => src.length));
   const lines = [
@@ -102,6 +125,12 @@ export async function generate() {
     'const BESTIARY_PHOTOS = Object.freeze({',
     ...STAGES.map(({ kind }) => `  '${kind}': '${photos.get(kind)}',`),
     '});',
+    '// BURNING_IMAGES[kind] is the demon on fire, flashed full screen when the Exorcism succeeds. SKELETON_IMAGE replaces the',
+    `// corpse in the banner afterwards (all kinds). Sizes: ${burning.map((item) => `${item.kind} ${item.dimensions}`).join('; ')}; skeleton ${skeleton.dimensions}.`,
+    'const BURNING_IMAGES = Object.freeze({',
+    ...burning.map(({ kind, src }) => `  '${kind}': '${src}',`),
+    '});',
+    `const SKELETON_IMAGE = '${skeleton.src}';`,
     '',
   ];
   return { text: lines.join('\n'), encodedBytes, maxBytes };

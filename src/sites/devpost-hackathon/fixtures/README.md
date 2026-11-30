@@ -7,6 +7,8 @@ All pages have the global bar with three hidden dropdowns, `#challenge-header` (
 | File | State |
 | --- | --- |
 | `overview-tab.html` | Overview (`controller-challenges action-show`): `#introduction` as a child of `body` (hero text, sidebar `#challenge-information` with `p#date-info-tag` and three `.theme-label` tags, as on the live pages), then `#container > #main > #challenge-description` with the paragraphs. |
+| `overview-achievements.html` | The Overview fixture plus the logged-in `article#possible-achievements` block (section heading, two `.possible-achievement` badges with `span.level`). The page's white pill is reproduced in a `<style>` block. Badge images are left out. |
+| `participants.html` | The Participants list: two `[data-participant-id]` items with role label, team-status tag, skill and interest tags, the page's white pills reproduced in a `<style>` block. Placeholder text, no avatars or user data. |
 | `resources-tab.html` | Resources (`controller-pages action-resources`): paragraphs in `#main`, no `#introduction`, no tags. |
 | `rules-tab.html` | Rules (`controller-pages action-rules`): twelve paragraphs in `#main`, no tags. |
 | `no-tags.html` | Overview of a hackathon with no tags: `#challenge-information` exists but has no `.theme-label` and no tag row. |

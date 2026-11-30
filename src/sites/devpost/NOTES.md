@@ -638,3 +638,19 @@ No WebExtension API, permission, manifest or adapter changed for this redesign: 
 - Nothing clips the lid: it leaves the tile on the right and the open tile gets `z-index: 3`, so it passes over whatever is beside it. On a wide screen that is the left edge of the Top hackathon themes panel (about 100 px at 1280 px wide) while the pointer is on the card. This is the trade-off for no reflow. `tile` has `container-type: inline-size`, which does not clip ink overflow.
 - Touch and windows 640 px or less keep the lid closed (the hover transform is cancelled), keyboard focus still opens it.
 - Checked live in Chrome at 1280 px (real hover through DevTools): lid x 15 -> 163 px, width 617 px unchanged, main-content width unchanged. Tests changed from the first grid column to the lid's offset (`lidOffset`), and the reduced-motion test reads the lid's `transition-property`. Not checked: widths 641-900 px (the lid may extend past the viewport edge while open), Firefox and Edge on the live page.
+
+# Update 2026-11-30: handwritten, page-turning Bestiary
+
+- Fonts changed from IM Fell English and Metamorphous to Caveat (`Spookify Hand`, one embedded file; the older font notes above are out of date). Text sizes were raised because Caveat is small (fit range 14 to 27 px).
+- Previous, Next and close are plain text buttons.
+- Turning to another demon plays a page turn (leaf over the spine, as in the hackathon package). Skipped in reduced motion and below 720 px.
+- Checked: unit tests, `npm run test:browsers -- -g bestiary` (Chrome, Edge, Firefox), `npm run test:extension`, and a Chromium screenshot of the open book. The turn frame itself was inspected on the hackathon package only.
+
+# Update 2026-12-01: Bestiary rebuilt around whole sheets
+
+- **Structure:** the book is two `.bestiary-sheet` elements (left, right). Each sheet holds its own running head (left: title, right: page count and close), its page content and its foot (left: Previous, right: Next). Tab order is now Previous, Close, page controls, Next. Initial focus is still the close button.
+- **Page turn:** the leaf is a copy of the whole old sheet (head, page, foot) with the new facing sheet on its back; an underlay copy covers the sheet that stays until the leaf lands. Before this, only the middle row turned and the title bar and the nav bar stayed put.
+- **Photo shift (fixed):** the old copies were laid out by different rules from the real pages (the left copy's photo measured 417 px against 366 px for the real one), so the photo jumped at the end of the turn. Copies now fill the same grid cell as the sheet they copy (`grid-column: 1 / 2` or `2 / 3`; a bare `1` ends at `auto`, which is the padding edge for an absolutely positioned item, and made the left copy full width). Covered by "a page turn lifts the whole page..." in `tests/browser/devpost.spec.mjs`.
+- **Not rigid any more:** the book keeps a 1.55 : 1 shape and fills the window up to 1100 px (`container-type: size` on the backdrop and book, `cq` units; plain `min()` width and height are the fallback). Type, padding and the photo card scale with it. Gutter shade and grime belong to each sheet, so they turn with it.
+- **Below the stack width (720 px home, 640 px hackathon):** one column, sheets become `display: contents`, no page turn. Not checked: a turn in that layout.
+- **Checked:** unit tests, `npm run test:browsers -- -g estiary` in installed Chrome, installed Edge and Playwright Firefox on fixtures, `npm run test:extension` (Chromium), screenshots of mid-turn frames at 1280 px (both packages), and open books at 375, 760 and 1600 px. Not checked: live pages, the Firefox extension path, touch.

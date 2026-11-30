@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Fixture: hackathon overview</title>
+<style>
+  /* Per-hackathon banner block, like the live page: id selector, no !important, no inline style. */
+  #challenge-header { background: #5b3a8c center; background-size: cover; }
+  .BeaconFabButtonFrame { position: fixed; z-index: 1049; right: 20px; bottom: 10px; width: 60px; height: 60px; }
+</style>  <style>.cp-tag, .role { display: inline-block; background: #fff; color: #bbb; border-radius: 12px; padding: 0 8px; } .cp-tag a { color: #e0b050; } .cp-tag.faded { background: transparent; border: 1px solid #999; }</style>
+</head>
+<body id="body-challenges" class="controller-challenges action-show">
+  <header id="global-nav">
+    <nav aria-label="Fixture">
+      <ul>
+        <li class="has-dropdown not-click"><a class="main-link" href="#">Join</a><div id="join-a-hackathon-dropdown" class="dropdown main-menu-dropdown" style="display: none"><a class="panel-product" href="/x"><p>Item</p></a></div></li>
+        <li class="has-dropdown not-click"><a class="main-link" href="#">Host</a><div id="host-a-hackathon-dropdown" class="dropdown main-menu-dropdown" style="display: none"><a class="panel-product" href="/x"><p>Item</p></a></div></li>
+        <li class="has-dropdown not-click"><a class="main-link" href="#">Resources</a><div id="resources-dropdown" class="dropdown main-menu-dropdown" style="display: none"><a class="panel-product" href="/x"><p>Item</p></a></div></li>
+        <li><a id="signup-link" href="/x">Sign up</a></li>
+      </ul>
+    </nav>
+  </header>
+  <div id="challenge-header">
+    <header>
+      <div class="row">
+        <div id="logo-container"><h1 class="header-image"><a href="/"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" width="735" height="78" alt="Fixture hackathon"></a></h1></div>
+      </div>
+    </header>
+    <div id="challenge-navigation" class="tabbed-navigation">
+      <div class="row"><div class="small-12 columns">
+        <div class="top-bar" role="navigation"><section class="top-bar-section"><ul class="left"><li class="active"><a href="/">Overview</a></li><li><a href="/participants">Participants</a></li><li><a href="/resources">Resources</a></li><li><a href="/rules">Rules</a></li><li><a href="/project-gallery">Gallery</a></li></ul></section></div>
+      </div></div>
+    </div>
+  </div>
+  <div id="introduction">
+    <div class="row">
+      <div class="large-8 columns content">
+        <h1>Placeholder hackathon title</h1>
+        <h3>Placeholder tagline</h3>
+        <a class="button" href="/x">Action</a>
+        <h6>Placeholder heading</h6>
+        <ul id="eligibility-list"><li>Placeholder</li></ul>
+      </div>
+      <div class="large-4 columns">
+        <div id="challenge-information" class="panel">
+          <section class="info"><p id="date-info-tag" class="cp-tag">Placeholder deadline</p></section>
+          <section class="info"><div class="info-with-icon"><div class="info"><span>Placeholder</span></div></div></section>
+          <section class="info"><div class="info-with-icon"><i class="fas fa-tag"></i><div class="info"><a href="/hackathons"><span class="label theme-label">Web</span></a><a href="/hackathons"><span class="label theme-label">Education</span></a><a href="/hackathons"><span class="label theme-label">Design</span></a></div></div></section>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="container">
+    <section id="main" class="row">
+      <article id="participants-list">
+        <div class="participant full-stack-developer" data-participant-id="1" data-registrations="registrant">
+          <div class="user-profile" data-user-profile="">
+            <div class="avatar-column"><a class="user-profile-link" href="/p"><span class="user_photo"></span></a></div>
+            <div>
+              <div class="user-name"><h5 class="inline-block"><a class="user-profile-link" href="/p">Placeholder name</a></h5> <span class="full-stack-developer role"><i class="fas fa-tag" aria-hidden="true"></i> Placeholder role</span></div>
+              <ul class="counts no-bullet"><li><strong class="participant-stat">1 <i class="fas fa-code" aria-hidden="true"></i></strong> <span>project</span></li></ul>
+            </div>
+            <div class="request-actions"><div><span class="faded cp-tag bordered">Working solo</span></div></div>
+          </div>
+          <div class="main-content"><div class="row">
+            <div class="large-6 columns"><h6><i class="fas fa-tools" aria-hidden="true"></i> Skills</h6><ul class="no-bullet inline-list"><li><span class="cp-tag recognized-tag"><a href="/t">one</a></span></li><li><span class="cp-tag recognized-tag"><a href="/t">two</a></span></li></ul></div>
+            <div class="large-6 columns"><h6><i class="far fa-heart" aria-hidden="true"></i> Interests</h6><ul class="no-bullet inline-list"><li><span class="cp-tag">Placeholder</span></li><li><span class="cp-tag recognized-tag"><a href="/c">Placeholder</a></span></li></ul></div>
+          </div></div>
+        </div>
+        <div class="participant designer" data-participant-id="1" data-registrations="registrant">
+          <div class="user-profile" data-user-profile="">
+            <div class="avatar-column"><a class="user-profile-link" href="/p"><span class="user_photo"></span></a></div>
+            <div>
+              <div class="user-name"><h5 class="inline-block"><a class="user-profile-link" href="/p">Placeholder name</a></h5> <span class="designer role"><i class="fas fa-tag" aria-hidden="true"></i> Placeholder role</span></div>
+              <ul class="counts no-bullet"><li><strong class="participant-stat">1 <i class="fas fa-code" aria-hidden="true"></i></strong> <span>project</span></li></ul>
+            </div>
+            <div class="request-actions"><div><span class="faded cp-tag bordered">Has a team</span></div></div>
+          </div>
+          <div class="main-content"><div class="row">
+            <div class="large-6 columns"><h6><i class="fas fa-tools" aria-hidden="true"></i> Skills</h6><ul class="no-bullet inline-list"><li><span class="cp-tag recognized-tag"><a href="/t">three</a></span></li></ul></div>
+            <div class="large-6 columns"><h6><i class="far fa-heart" aria-hidden="true"></i> Interests</h6><ul class="no-bullet inline-list"><li><span class="cp-tag">Placeholder</span></li><li><span class="cp-tag recognized-tag"><a href="/c">Placeholder</a></span></li></ul></div>
+          </div></div>
+        </div>
+      </article>
+    </section>
+  </div>
+  <footer id="devpost-footer"><div><h4>Footer</h4><ul><li><a href="/x">Link</a></li></ul></div></footer>
+  <div id="beacon-container"><div class="BeaconFabButtonFrame"></div></div>
+</body>
+</html>

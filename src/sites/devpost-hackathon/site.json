@@ -28,8 +28,10 @@
     "symbols.js",
     "dispatch.js",
     "banner.js",
+    "bestiary-fonts.js",
     "bestiary.js",
     "death-screen.js",
+    "victory-screen.js",
     "start.js"
   ],
   "survey": {
@@ -317,6 +319,34 @@
       "tier": "structural",
       "min": 0,
       "note": "The white rule next to h3.section-title-left, on the page's own class. Same scope as the heading above."
+    },
+    {
+      "name": "hackathon achievement level pill",
+      "selector": "#possible-achievements .level",
+      "tier": "structural",
+      "min": 0,
+      "note": "Id and class from the page itself. Logged-in pages only: the page paints a white pill and the theme makes it a dark plate with bone text. Not surveyed live; markup supplied by the user."
+    },
+    {
+      "name": "participant card",
+      "selector": "#container [data-participant-id]",
+      "tier": "semantic",
+      "min": 0,
+      "note": "Documented data attribute on each Participants list item. Participants tab only, and only where the page lists participants. Not surveyed live (the page is behind a bot check): markup supplied by the user."
+    },
+    {
+      "name": "participant role label",
+      "selector": "#container [data-participant-id] span.role",
+      "tier": "structural",
+      "min": 0,
+      "note": "The page paints it as a white pill. Class names are the page\u0027s own, written by hand."
+    },
+    {
+      "name": "participant tag",
+      "selector": "#container [data-participant-id] span.cp-tag",
+      "tier": "structural",
+      "min": 0,
+      "note": "Skill, interest and team-status pills, white on the page. span.cp-tag.faded is the outline variant (Working solo)."
     },
     {
       "name": "hackathon sub-subheading",

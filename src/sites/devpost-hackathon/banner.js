@@ -15,7 +15,6 @@
 const BANNER_ANCHORS = Object.freeze(['#challenge-header #logo-container', '#challenge-header h1.header-image']);
 const BANNER_CLIP_ANCHOR = '#global-nav'; // when fixed or sticky, the frame must not draw over it
 const BANNER_DURATION_MS = Object.freeze({ normal: 600, reduced: 120 }); // Requirement 8.6, 8.7
-const BANNER_DIM_OPACITY = 0.4; // banished state: Stage 1 image dimmed (Requirement 15.3)
 const BANNER_MENU_SELECTOR = '#global-nav .dropdown'; // open menus must stay above the frame (the stage is above the page)
 const BANNER_RIM = Object.freeze({ t: 16, c: 24 }); // rim thickness and outer corner chamfer, px
 const BANNER_LID_MIN = 24; // narrower than this (px of visible lid) and the lid is not drawn
@@ -29,7 +28,7 @@ const BANNER_STATE_TEXT = Object.freeze([
   'The demon stirs in the banner. Stage 2 of 3: eyes half open.',
   'The demon is awake in the banner. Stage 3 of 3: eyes fully open.',
 ]);
-const BANNER_BANISHED_TEXT = 'The demon is banished. Its image in the banner is dimmed and sealed.';
+const BANNER_BANISHED_TEXT = 'The demon is banished. Only its skeleton lies in the banner.';
 
 const BANNER_CSS = `
 .bn-frame { position:absolute; left:0; top:0; overflow:hidden; pointer-events:none; contain:layout paint;
@@ -42,7 +41,6 @@ const BANNER_CSS = `
 .bn-plate { position:absolute; inset:0; background:linear-gradient(#17100f, #0c0807); }
 .bn-img { position:absolute; inset:var(--t); width:calc(100% - 2 * var(--t)); height:calc(100% - 2 * var(--t));
   object-fit:contain; object-position:left center; }
-.bn-seal { position:absolute; left:var(--t); top:var(--t); width:var(--bn-img-w, 0px); height:calc(100% - 2 * var(--t)); opacity:0; }
 .bn-lid { position:absolute; top:0; bottom:0; right:0; left:var(--bn-lid-left, 100%);
   background:
     var(--mk-rivet) left 9px top calc(var(--t) + 9px) / 9px 9px no-repeat,
@@ -55,7 +53,6 @@ const BANNER_CSS = `
   box-shadow:inset 3px 0 0 #000, inset 5px 0 0 rgba(200,215,200,0.2), -8px 0 14px rgba(0,0,0,0.6); }
 .bn-lid[hidden] { display:none; }
 .bn-sigil { position:absolute; left:6px; top:calc(var(--t) + 6px); width:calc(100% - var(--t) - 12px); height:calc(100% - 2 * var(--t) - 12px); }
-.bn-seal.is-on { opacity:1; }
 .bn-rim { position:absolute; inset:0;
   background:
     var(--mk-rivet) left 12px top 12px / 10px 10px no-repeat,
@@ -75,6 +72,12 @@ const BANNER_CSS = `
     var(--t) var(--ci), var(--t) calc(100% - var(--ci)), var(--ci) calc(100% - var(--t)),
     calc(100% - var(--ci)) calc(100% - var(--t)), calc(100% - var(--t)) calc(100% - var(--ci)),
     calc(100% - var(--t)) var(--ci), calc(100% - var(--ci)) var(--t), var(--ci) var(--t), var(--t) var(--ci), 0 var(--c)); }
+.bn-img.is-burning { filter:drop-shadow(0 0 14px rgba(255,120,20,0.75)); animation:bn-flicker 1100ms ease-in-out infinite alternate; }
+.bn-img.is-burning-still { filter:drop-shadow(0 0 14px rgba(255,120,20,0.75)); }
+@keyframes bn-flicker {
+  from { filter:drop-shadow(0 0 8px rgba(255,110,20,0.5)) brightness(0.92); }
+  to { filter:drop-shadow(0 0 20px rgba(255,150,40,0.9)) brightness(1.08); }
+}
 .bn-live { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 @media print { .bn-frame { display:none; } }
 `;
@@ -84,20 +87,20 @@ function bannerDurationMs(reduced) {
   return reduced ? BANNER_DURATION_MS.reduced : BANNER_DURATION_MS.normal;
 }
 
-// Pure. What the banner should show for a visit. A banished demon shows its Stage 1 image dimmed and
-// sealed. Anything malformed falls back to the first demon kind's Stage 1 so the banner never breaks.
+// Pure. What the banner should show for a visit. A banished demon's corpse is replaced by the skeleton (the
+// same for every kind). Anything malformed falls back to the first demon kind's Stage 1 so the banner never breaks.
 function bannerView(visit) {
   const exorcised = !!visit && visit.outcome === 'exorcised';
   const kind = visit && typeof visit.demonKind === 'string' ? visit.demonKind : null;
   const stage = visit && Number.isInteger(visit.stage) && visit.stage >= 1 && visit.stage <= BANNER_STAGE_COUNT
     ? visit.stage : 1;
-  const index = exorcised ? 0 : stage - 1;
+  const index = stage - 1;
   return {
     kind,
     index,
     banished: exorcised,
-    opacity: exorcised ? BANNER_DIM_OPACITY : 1,
-    key: kind + '|' + index + '|' + (exorcised ? 'b' : 'a'),
+    opacity: 1,
+    key: exorcised ? 'skeleton' : kind + '|' + index,
   };
 }
 
@@ -107,8 +110,21 @@ function bannerStateText(visit) {
   return view.banished ? BANNER_BANISHED_TEXT : BANNER_STATE_TEXT[view.index];
 }
 
-// Pure. The data: URL for a view, or '' when the kind or index has no image.
-function bannerImageSrc(images, view) {
+// Pure. The view for the moment of the Exorcism: the demon of this Visit on fire, in the banner's coffin. It is
+// replaced by the skeleton when update() is next called with the exorcised Visit.
+function bannerBurningView(visit) {
+  const view = bannerView(visit);
+  return { ...view, banished: false, burning: true, key: 'burning|' + view.kind };
+}
+
+// Pure. The data: URL for a view, or '' when the kind or index has no image. A burning view shows the demon on
+// fire (burningImages[kind]); a banished view shows skeleton (a data: URL, the same for every kind).
+function bannerImageSrc(images, view, skeleton, burningImages) {
+  if (view && view.burning) {
+    const burning = burningImages && view.kind ? burningImages[view.kind] : null;
+    return typeof burning === 'string' ? burning : '';
+  }
+  if (view && view.banished) return typeof skeleton === 'string' ? skeleton : '';
   if (!images || !view || !view.kind) return '';
   const set = images[view.kind];
   const src = set && set[view.index];
@@ -188,14 +204,6 @@ function bannerSigilMarkup() {
     + '<circle cx="50" cy="50" r="46"/><circle cx="50" cy="50" r="38"/><path d="' + ticks + '" stroke-width="1.2"/>'
     + '<path d="M' + star + 'Z"/><circle cx="50" cy="50" r="8"/><path d="M50 42v16M42 50h16" stroke-width="1"/></g></svg>';
 }
-// Static seal: a ring and a cross over the dimmed image. Inline SVG, no network.
-function bannerSealMarkup() {
-  return '<svg class="bn-seal" viewBox="0 0 120 40" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">'
-    + '<g fill="none" stroke="#c8101a" stroke-width="2" stroke-linecap="round">'
-    + '<circle cx="60" cy="20" r="16"/><circle cx="60" cy="20" r="12" stroke-dasharray="3 2"/>'
-    + '<path d="M50 10 70 30M70 10 50 30"/></g></svg>';
-}
-
 // ---- Page side (needs document) ----
 
 // Starts the banner. hooks.getVisit() is not used at start: call handle.update(visit) once the Visit is
@@ -225,10 +233,6 @@ function startBanner(context, hooks) {
   const rim = document.createElement('div');
   rim.className = 'bn-rim';
   frame.append(rim);
-  const sealHost = document.createElement('div');
-  sealHost.innerHTML = bannerSealMarkup(); // static markup, no data
-  const seal = sealHost.firstChild;
-  well.append(seal);
   const lid = document.createElement('div');
   lid.className = 'bn-lid';
   lid.hidden = true;
@@ -364,11 +368,11 @@ function startBanner(context, hooks) {
   // Draws a new image layer and cross-fades it over the old one. On a load error the old layer stays
   // (Requirement 8.11): the plate keeps the banner readable and the Visit goes on.
   function show(view) {
-    const src = bannerImageSrc(typeof STAGE_IMAGES === 'object' ? STAGE_IMAGES : null, view);
+    const src = bannerImageSrc(typeof STAGE_IMAGES === 'object' ? STAGE_IMAGES : null, view, typeof SKELETON_IMAGE === 'string' ? SKELETON_IMAGE : null, typeof BURNING_IMAGES === 'object' ? BURNING_IMAGES : null);
     if (!src) return;
     const token = ++loadToken;
     const img = document.createElement('img');
-    img.className = 'bn-img';
+    img.className = 'bn-img' + (view.burning ? (reduced ? ' is-burning-still' : ' is-burning') : '');
     img.alt = '';
     img.setAttribute('aria-hidden', 'true');
     img.decoding = 'async';
@@ -400,12 +404,24 @@ function startBanner(context, hooks) {
       } else {
         finish();
       }
-      seal.classList.toggle('is-on', view.banished);
       setSeen();
       schedule();
     }, { once: true, signal });
-    well.insertBefore(img, seal);
+    well.insertBefore(img, lid);
     img.src = src;
+  }
+
+  // Shows the burning demon in the coffin, for the Exorcism. Returns false when there is no burning image, so
+  // the caller can go straight to update(). The next update() with the exorcised Visit replaces it.
+  function burn(visit) {
+    if (stopped) return false;
+    const view = bannerBurningView(visit);
+    if (!bannerImageSrc(null, view, null, typeof BURNING_IMAGES === 'object' ? BURNING_IMAGES : null)) return false;
+    latestVisit = visit;
+    currentKey = view.key;
+    show(view);
+    schedule();
+    return true;
   }
 
   function update(visit) {
@@ -444,6 +460,7 @@ function startBanner(context, hooks) {
 
   return {
     update,
+    burn,
     bannerSeen: () => seen,
     // True when the real banner anchor is missing and the image sits at the top of the viewport.
     anchored: () => !usingFallback,

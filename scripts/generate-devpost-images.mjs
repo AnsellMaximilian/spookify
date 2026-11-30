@@ -403,8 +403,17 @@ function toDataUrl(png) {
 }
 
 /** Finds the closed-eyes source for a kind by its filename suffix. Other files are never read. */
+// Sources that end in the same -N.png suffixes as the sprites and photographs above but belong to the Exorcism
+// (the burning demons and the skeleton, used by generate-devpost-hackathon-images.mjs). Sources are found by suffix,
+// so these exact names are left out of the search.
+export const EXORCISM_SOURCES = new Set([
+  'Flaming Horned Demon Sprite-4.png',
+  'Panicked Three-Eyed Demon Ablaze-3.png',
+  'Panicked Burning Demon Sprite-2.png',
+  'Semi-Charred Overhead Skeleton Cutout-1.png',
+]);
 async function findSource(files, suffix) {
-  const matches = files.filter((name) => name.endsWith(suffix)).sort();
+  const matches = files.filter((name) => name.endsWith(suffix) && !EXORCISM_SOURCES.has(name)).sort();
   if (matches.length !== 1) {
     throw new Error(`Expected exactly one assets/devpost/*${suffix}, found ${matches.length}`);
   }

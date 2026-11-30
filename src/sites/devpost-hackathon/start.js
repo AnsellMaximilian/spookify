@@ -1,7 +1,7 @@
 // Devpost hackathon wiring (task 8.3). Scripts are concatenated into one scope: plain top-level
 // declarations only, no import/export, no extension APIs. List this file last in site.json: it needs
 // everything above it (scramble-font, cycles, ritual, visit-state, symbols, dispatch,
-// banner, bestiary, death-screen).
+// banner, bestiary, death-screen, victory-screen).
 //
 // Rules this file keeps (Requirements 12.10, 16.10, 20.7, 21): nothing is written onto the page (no
 // attribute, class, inline style, element, cookie or other storage). The only storage is the Visit key
@@ -15,7 +15,22 @@ const HACKATHON_REQUIRED_ANCHORS = Object.freeze(['#challenge-header', '#contain
 const HACKATHON_MAX_KEYBOARD_ENTRIES = DISPATCH_MAX_ENTRIES;
 
 const HACKATHON_NO_PERSIST_TEXT = 'Progress will not carry across tabs because session storage is not available.';
-const HACKATHON_EXORCISED_TEXT = 'Exorcism complete. The demon is banished and the page is readable again.';
+const HACKATHON_EXORCISED_TEXT = 'Exorcism complete. The demon is gone and the page is readable again.';
+// The Exorcism: the burning demon shows in the banner for this long (the page scrolls up to it meanwhile; smooth
+// scrolling takes up to about a second of it), then the skeleton replaces it, then the Victory_Screen waits this
+// long so the skeleton is seen first.
+const HACKATHON_BURN_MS = Object.freeze({ normal: 3000, reduced: 2200 });
+const HACKATHON_VICTORY_DELAY_MS = Object.freeze({ normal: 1600, reduced: 300 });
+
+// Scrolls the page to the top (the banner is there). Smooth unless reduced motion is on. Never throws.
+function exorcismScrollTop(reducedMotion) {
+  try {
+    if (typeof window === 'undefined' || typeof window.scrollTo !== 'function') return;
+    window.scrollTo({ top: 0, left: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+  } catch {
+    // The page stays where it is.
+  }
+}
 const HACKATHON_RESTART_TEXT = 'A new ritual begins. The demon sleeps again.';
 
 // Pure. The exact stylesheet text from NOTES.md "Scramble hook". The rule and the font travel in one
@@ -116,7 +131,9 @@ function startSite(context) {
   let banner = null;
   let bestiary = null;
   let deathScreen = null;
+  let victory = null;
   let entries = [];
+  const timers = new Set();
 
   function setScramble(on) {
     if (on && !scramble) {
@@ -155,8 +172,31 @@ function startSite(context) {
     if (text) dispatch.announce(text);
   }
 
+  // A timer that does not outlive the package: all pending ones are cleared on stop.
+  function later(ms, fn) {
+    const id = setTimeout(() => { timers.delete(id); if (!signal.aborted) fn(); }, ms);
+    timers.add(id);
+  }
+
+  // The Exorcism sequence: the page is already readable again (present() did that). The page scrolls up to the
+  // banner, where the burning demon shows in its coffin; then the corpse becomes the skeleton, and a moment later
+  // the Victory_Screen appears. Nothing here changes the stored Visit.
+  function playExorcism(next) {
+    const reduced = !!context.reducedMotion;
+    const finish = () => {
+      if (banner) banner.update(next);
+      later(reduced ? HACKATHON_VICTORY_DELAY_MS.reduced : HACKATHON_VICTORY_DELAY_MS.normal, () => {
+        if (victory && visit && visit.outcome === 'exorcised') victory.show();
+      });
+    };
+    exorcismScrollTop(reduced);
+    if (banner && banner.burn(next)) later(reduced ? HACKATHON_BURN_MS.reduced : HACKATHON_BURN_MS.normal, finish);
+    else finish();
+  }
+
   // Everything that follows a change of Visit, after it has been saved.
   function present(prev, next) {
+    const exorcisedNow = next.outcome === 'exorcised' && !!prev && prev.outcome !== 'exorcised';
     if (next.outcome === 'exorcised') {
       setScramble(false); // fonts return (5.8, 15.1)
       if (symbols) symbols.stop(); // Symbols go (15.2)
@@ -164,7 +204,8 @@ function startSite(context) {
       setScramble(true); // stays scrambled until Exorcism (5.7)
     }
     if (symbols && next.outcome !== 'exorcised') symbols.refresh();
-    if (banner) banner.update(next);
+    if (exorcisedNow) playExorcism(next);
+    else if (banner) banner.update(next);
     if (bestiary) bestiary.refresh();
     announce(describeTransition(prev, next).text);
     if (next.outcome === 'dead' && deathScreen) deathScreen.show();
@@ -193,7 +234,8 @@ function startSite(context) {
   }
 
   // Order: scramble and Symbols first, then the banner, then the Bestiary, then the Death_Screen (which
-  // reads the Visit and may show itself at once on a failed Visit, 14.10).
+  // reads the Visit and may show itself at once on a failed Visit, 14.10), then the
+  // Victory_Screen (shown only when an Exorcism happens, never on load).
   if (visit.outcome !== 'exorcised') setScramble(true);
   if (visit.outcome !== 'exorcised') symbols = startSymbols(ctx, () => visit, syncEntries);
   syncEntries();
@@ -228,10 +270,23 @@ function startSite(context) {
     },
   });
 
+  victory = startVictoryScreen(ctx, {
+    closeBestiary() {
+      if (bestiary && bestiary.isOpen()) bestiary.close();
+    },
+    returnFocus() {
+      const active = document.activeElement;
+      if (active && active !== document.body && typeof active.blur === 'function') active.blur();
+    },
+  });
+
   // Remove the scramble sheet on every stop: engine abort, pagehide, replacement, popup clear, "Clear theme".
   // The Visit key is deliberately left alone here (16.8, 21.4).
   signal.addEventListener('abort', () => {
     setScramble(false);
+    for (const id of timers) clearTimeout(id);
+    timers.clear();
+    victory = null;
     symbols = null;
     banner = null;
     bestiary = null;

@@ -14,7 +14,7 @@ import fc from 'fast-check';
 // against a DOM stub that records the page's text and adopted sheets.
 
 const dir = new URL('../src/sites/devpost-hackathon/', import.meta.url);
-const notes = await readFile(new URL('NOTES.md', dir), 'utf8');
+const notes = (await readFile(new URL('NOTES.md', dir), 'utf8')).replace(/\r\n/g, '\n'); // a Windows checkout has CRLF
 const fontSource = await readFile(new URL('scramble-font.js', dir), 'utf8');
 
 const block = notes.slice(notes.indexOf('### Scramble hook')).match(/```css\n([\s\S]*?)```/);

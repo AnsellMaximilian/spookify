@@ -51,6 +51,14 @@ class FakeElement {
     return found;
   }
   getRootNode() { return this.root; }
+  cloneNode(deep) {
+    const copy = new FakeElement(this.tagName, this.root);
+    copy.className = this.className;
+    copy.textContent = this.textContent;
+    copy.attributes = { ...this.attributes };
+    if (deep) for (const kid of this.children) copy.append(kid.cloneNode(true));
+    return copy;
+  }
   focus() { if (this.isConnected) this.root.activeElement = this; }
   blur() { if (this.root.activeElement === this) this.root.activeElement = null; }
   addEventListener(type, fn, options) { addListener(this.listeners, type, fn, options); }
@@ -64,7 +72,9 @@ function addListener(table, type, fn, options) {
   if (signal) signal.addEventListener('abort', () => { table[type] = table[type].filter((f) => f !== fn); }, { once: true });
 }
 
-function setup({ help = null, viewport = { width: 1000, height: 800 }, reducedMotion = false } = {}) {
+function setup({ help = null, viewport = { width: 1000, height: 800 }, reducedMotion = false, timersOn = false } = {}) {
+  const timers = new Map();
+  let nextTimer = 1;
   const root = { activeElement: null, stage: null };
   const stage = new FakeElement('div', root);
   root.stage = stage;
@@ -97,6 +107,7 @@ function setup({ help = null, viewport = { width: 1000, height: 800 }, reducedMo
     cancelAnimationFrame: (id) => { frames.delete(id); },
     ResizeObserver: FakeObserver,
     MutationObserver: FakeObserver,
+    ...(timersOn ? { setTimeout: (fn) => { const id = nextTimer++; timers.set(id, fn); return id; }, clearTimeout: (id) => { timers.delete(id); } } : {}),
   };
   new Script(source).runInNewContext(sandbox);
   const api = sandbox.exported;
@@ -109,7 +120,7 @@ function setup({ help = null, viewport = { width: 1000, height: 800 }, reducedMo
     for (const fn of [...(windowListeners.keydown || [])]) fn(event);
     return event;
   };
-  return { api, stage, root, button, backdrops, find, key, controller, windowListeners, frames, observers, styles };
+  return { api, stage, root, button, backdrops, find, key, controller, windowListeners, frames, observers, styles, timers };
 }
 
 const buttons = (stage) => { const out = []; const visit = (el) => { for (const kid of el.children) { if (kid.tagName === 'button' && kid.className.includes('bestiary-control')) out.push(kid); visit(kid); } }; visit(stage); return out; };
@@ -224,9 +235,9 @@ test('the close button closes and returns focus', () => {
 test('focus trap: Tab on the last control wraps to the first, Shift+Tab on the first wraps to the last', () => {
   const { button, stage, key, root } = setup();
   button.click();
-  const [first, , last] = buttons(stage);
+  const [first, close, last] = buttons(stage);
   assert.equal(buttons(stage).length, 3);
-  assert.equal(root.activeElement, first);
+  assert.equal(root.activeElement, close, "focus starts on the close button");
 
   last.focus();
   let event = key('Tab');
@@ -309,4 +320,50 @@ test('reduced motion marks the backdrop', () => {
   const { button, backdrops } = setup({ reducedMotion: true });
   button.click();
   assert.ok(backdrops()[0].className.includes('is-reduced'));
+});
+
+test('turning a page lifts a whole sheet (head, page and foot) over the spine and then removes it; reduced motion turns without one', () => {
+  const find = (stage, cls) => { const out = []; const visit = (el) => { for (const kid of el.children) { if (kid.className.split(' ').includes(cls)) out.push(kid); visit(kid); } }; visit(stage); return out; };
+  const s = setup({ timersOn: true });
+  s.button.click();
+  const sheets = find(s.stage, 'bestiary-sheet');
+  assert.equal(sheets.length, 2);
+  for (const sheet of sheets) assert.deepEqual(sheet.children.map((kid) => kid.className), ['bestiary-head', sheet.children[1].className, 'bestiary-foot']);
+  s.key('ArrowRight');
+  const [leaf] = find(s.stage, 'is-leaf');
+  assert.ok(leaf.className.includes('is-forward') && leaf.className.includes('is-right'));
+  assert.equal(find(s.stage, 'is-underlay').length, 1);
+  assert.equal(leaf.children.length, 2);
+  // Both faces of the leaf carry a complete sheet, so the title bar and the foot turn with the page.
+  for (const face of leaf.children) {
+    const sheet = face.children[0];
+    assert.ok(sheet.className.includes('bestiary-sheet'));
+    assert.deepEqual(sheet.children.map((kid) => kid.className.split(' ')[0]), ['bestiary-head', 'bestiary-page', 'bestiary-foot']);
+  }
+  assert.equal(s.timers.size, 1);
+  [...s.timers.values()][0]();
+  assert.equal(find(s.stage, 'bestiary-slot').length, 0);
+  s.key('ArrowLeft');
+  assert.ok(find(s.stage, 'is-leaf')[0].className.includes('is-backward'));
+  s.controller.abort();
+  assert.equal(s.timers.size, 0, 'closing clears the safety timer');
+  const calm = setup({ timersOn: true, reducedMotion: true });
+  calm.button.click();
+  calm.key('ArrowRight');
+  assert.equal(find(calm.stage, 'bestiary-slot').length, 0);
+  assert.equal(calm.timers.size, 0);
+});
+test('a copy of the page for the turn carries no ids', () => {
+  const s = setup({ timersOn: true });
+  s.button.click();
+  s.key('ArrowRight');
+  const visit = (el, out = []) => { for (const kid of el.children) { if (kid.className.includes('bestiary-slot')) out.push(kid); visit(kid, out); } return out; };
+  const hasId = (el) => 'id' in el.attributes || el.children.some(hasId);
+  for (const slot of visit(s.stage)) assert.equal(hasId(slot), false);
+});
+test('the book is handwritten and its controls are plain text', () => {
+  const src = parts[parts.length - 1];
+  assert.match(src, /'Spookify Hand', Caveat/);
+  assert.equal(/Metamorphous|IM Fell|Georgia/.test(src), false);
+  assert.match(src.match(/\.bestiary-control \{[\s\S]*?\n  \}/)[0], /background: none; border: 0/);
 });

@@ -170,3 +170,132 @@ test.describe('hackathon package', () => {
     expect(hits, 'decoration never covers the tab bar').toBe(true);
   });
 });
+test.describe('achievements block', () => {
+  // WCAG contrast of the level pill's text over the pill's own background, read from computed colours.
+  const luminance = ([r, g, b]) => { const c = [r, g, b].map((v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  const ratio = (a, b) => { const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+  test('the level pill is a dark plate with light text, at 4.5:1 or better at both ends of its gradient', async ({ page }) => {
+    await apply(page, '/fixtures/devpost-hackathon/overview-achievements.html');
+    const read = await page.locator('#possible-achievements .level').first().evaluate((el) => {
+      const style = getComputedStyle(el);
+      const parse = (text) => (text.match(/rgba?\(([^)]+)\)/g) || []).map((part) => part.match(/[\d.]+/g).slice(0, 3).map(Number));
+      return { color: parse(style.color)[0], stops: parse(style.backgroundImage), backgroundColor: style.backgroundColor, icon: getComputedStyle(el.querySelector('i')).color };
+    });
+    expect(read.stops.length).toBeGreaterThanOrEqual(2);
+    for (const stop of read.stops) expect(ratio(read.color, stop)).toBeGreaterThanOrEqual(4.5);
+    expect(read.backgroundColor).not.toBe('rgb(255, 255, 255)');
+    expect(read.icon).toBe(`rgb(${read.color.join(', ')})`);
+  });
+});
+test.describe('exorcism sequence', () => {
+  // Confirms the three seals of the Visit's own cycle through the keyboard list, the accessible path.
+  async function exorcise(page) {
+    const visit = () => page.evaluate((key) => JSON.parse(sessionStorage.getItem(key)), VISIT_KEY);
+    const start = await visit();
+    for (let step = 0; step < 3; step += 1) {
+      const letter = 'ABC'[start.sequence[step]];
+      await page.locator('spookify-layer li button', { hasText: 'symbol ' + letter }).first().evaluate((el) => el.click());
+      await expect.poll(async () => (await visit()).step + ((await visit()).outcome === 'exorcised' ? 1 : 0)).toBeGreaterThanOrEqual(step + 1);
+    }
+    expect((await visit()).outcome).toBe('exorcised');
+    return start;
+  }
+  const bannerSrc = (page) => page.evaluate(() => document.querySelector('spookify-layer').shadowRoot.querySelector('.bn-img:last-of-type, .bn-img')?.src ?? '');
+  test('scrolls up to the banner, burns the demon in its coffin, swaps the corpse for the skeleton, then shows the Victory_Screen', async ({ page }) => {
+    await page.goto(OVERVIEW);
+    await page.evaluate(() => history.replaceState(null, '', '/'));
+    await page.evaluate(() => { const gap = document.createElement('div'); gap.style.height = '1600px'; document.querySelector('#challenge-description').before(gap); });
+    await page.addScriptTag({ url: '/spookify.js' });
+    await page.addStyleTag({ url: '/themes/devpost-hackathon/material-assets.css' });
+    await page.addStyleTag({ url: '/themes/devpost-hackathon/theme.css' });
+    await page.evaluate((id) => globalThis.__spookify.start(id), ID);
+    await page.waitForTimeout(500);
+    const corpse = await bannerSrc(page);
+    await page.evaluate(() => window.scrollTo(0, 1200));
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(500);
+    await exorcise(page);
+    // The burning demon is the banner's own image, so it sits where the coffin is, not over the middle of the page.
+    await expect.poll(() => bannerSrc(page)).not.toBe(corpse);
+    const burning = await bannerSrc(page);
+    await expect(page.locator('spookify-layer .ex-flash')).toHaveCount(0);
+    await expect(page.locator('spookify-layer .bn-img.is-burning')).toHaveCount(1);
+    await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBe(0);
+    const frame = await page.locator('spookify-layer .bn-frame').boundingBox();
+    const anchor = await page.locator('#challenge-header #logo-container').boundingBox();
+    expect(Math.abs(frame.y - anchor.y)).toBeLessThanOrEqual(1);
+    expect(frame.y).toBeGreaterThanOrEqual(0);
+    // It burns for a few seconds, then the skeleton replaces it.
+    await expect.poll(() => bannerSrc(page), { timeout: 8000 }).not.toBe(burning);
+    expect(await bannerSrc(page)).not.toBe(corpse);
+    await expect(page.locator('spookify-layer .bn-img.is-burning')).toHaveCount(0);
+    // The Victory_Screen follows with plain wording and one button.
+    const dialog = page.locator('spookify-layer .victory-screen');
+    await expect(dialog).toHaveCount(1, { timeout: 6000 });
+    await expect(dialog).toHaveAttribute('role', 'dialog');
+    await expect(dialog.locator('p')).toHaveText('You have exorcised the demon. You can now read the page.');
+    expect(await dialog.innerText()).not.toMatch(/skelet|bone/i);
+    await expect(dialog.locator('button')).toHaveCount(1);
+    await expect(dialog.locator('button')).toHaveText('Okay');
+    expect(await page.evaluate(() => document.querySelector('spookify-layer').shadowRoot.activeElement?.textContent)).toBe('Okay');
+    // The page text is readable again (no scramble sheet).
+    expect(await page.evaluate(() => document.adoptedStyleSheets.filter((sheet) => [...sheet.cssRules].some((rule) => rule.cssText.includes('Spookify Scramble'))).length)).toBe(0);
+    await dialog.locator('button').click();
+    await expect(dialog).toHaveCount(0);
+    expect(await page.evaluate((key) => JSON.parse(sessionStorage.getItem(key)).outcome, VISIT_KEY)).toBe('exorcised');
+  });
+  test('reduced motion: no scroll animation and a still glow, the same order of events', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await apply(page);
+    await exorcise(page);
+    const burning = page.locator('spookify-layer .bn-img.is-burning-still');
+    await expect(burning).toHaveCount(1);
+    expect(await burning.evaluate((img) => getComputedStyle(img).animationName)).toBe('none');
+    await expect(page.locator('spookify-layer .victory-screen')).toHaveCount(1, { timeout: 8000 });
+    await page.keyboard.press('Escape');
+    await expect(page.locator('spookify-layer .victory-screen')).toHaveCount(0);
+  });
+  test('a reload after the Exorcism shows the skeleton at once, with no burn and no Victory_Screen', async ({ page }) => {
+    await apply(page);
+    await exorcise(page);
+    await expect(page.locator('spookify-layer .victory-screen')).toHaveCount(1, { timeout: 8000 });
+    await page.goto(OVERVIEW);
+    await page.evaluate(() => history.replaceState(null, '', '/'));
+    await page.addScriptTag({ url: '/spookify.js' });
+    await page.addStyleTag({ url: '/themes/devpost-hackathon/material-assets.css' });
+    await page.addStyleTag({ url: '/themes/devpost-hackathon/theme.css' });
+    await page.evaluate((id) => globalThis.__spookify.start(id), ID);
+    await page.waitForTimeout(1200);
+    await expect(page.locator('spookify-layer .ex-flash')).toHaveCount(0);
+    await expect(page.locator('spookify-layer .victory-screen')).toHaveCount(0);
+    expect(await page.evaluate(() => document.adoptedStyleSheets.length)).toBe(0);
+  });
+});
+test.describe('participants list', () => {
+  const luminance = ([r, g, b]) => { const c = [r, g, b].map((v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  const ratio = (a, b) => { const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+  const rgb = (text) => (text.match(/rgba?\(([^)]+)\)/g) || []).map((part) => part.match(/[\d.]+/g).slice(0, 3).map(Number));
+  const ENAMEL = [16, 26, 21]; // the flat base under the content wrapper's texture, #101a15
+  test('role label, tags, linked tags and the outline tag all read at 4.5:1 or better, with no white pill left', async ({ page }) => {
+    await apply(page, '/fixtures/devpost-hackathon/participants.html', '/participants');
+    const read = await page.evaluate(() => {
+      const pick = (selector) => [...document.querySelectorAll(selector)].map((el) => { const s = getComputedStyle(el); return { color: s.color, image: s.backgroundImage, background: s.backgroundColor }; });
+      const links = [...document.querySelectorAll('[data-participant-id] span.cp-tag a')].map((el) => ({ color: getComputedStyle(el).color, bg: getComputedStyle(el.parentElement).backgroundImage }));
+      return { role: pick('[data-participant-id] span.role'), solid: pick('[data-participant-id] span.cp-tag:not(.faded)'), faded: pick('[data-participant-id] span.cp-tag.faded'), links };
+    });
+    expect(read.role.length).toBe(2);
+    expect(read.solid.length).toBeGreaterThanOrEqual(6);
+    expect(read.faded.length).toBe(2);
+    expect(read.links.length).toBeGreaterThanOrEqual(3);
+    for (const tag of [...read.role, ...read.solid]) {
+      const stops = rgb(tag.image);
+      expect(stops.length, 'a dark gradient replaces the white pill').toBeGreaterThanOrEqual(2);
+      for (const stop of stops) expect(ratio(rgb(tag.color)[0], stop)).toBeGreaterThanOrEqual(4.5);
+      expect(tag.background).not.toBe('rgb(255, 255, 255)');
+    }
+    for (const link of read.links) for (const stop of rgb(link.bg)) expect(ratio(rgb(link.color)[0], stop)).toBeGreaterThanOrEqual(4.5);
+    for (const tag of read.faded) {
+      expect(tag.background).toBe('rgba(0, 0, 0, 0)');
+      expect(ratio(rgb(tag.color)[0], ENAMEL)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});
