@@ -1,6 +1,8 @@
 /*
-  Generic Spookify theme: applied to any website that has no package under src/sites/.
-  Base state. Nothing is styled yet.
-  Rules here must work on pages we have never seen, so they rely only on standard
-  elements and properties (see docs/architecture.md, "The generic package").
+  Generic Spookify theme. Page-safe CSS only: the form accent colour.
+  ::selection is left to the page so selected text stays readable.
 */
+
+:root {
+  accent-color: #7c1fa0;
+}

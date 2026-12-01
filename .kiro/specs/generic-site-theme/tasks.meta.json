@@ -1,0 +1,484 @@
+{
+  "pbtResults": {
+    "3.2 Write property test for creature side": {
+      "status": "passed",
+      "lastRunTimestamp": 1796041644430
+    }
+  },
+  "executionHistory": {
+    "1.1 Update `src/generic/site.json`": [
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041535596
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041546507
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041605941
+      }
+    ],
+    "1.2 Write `src/generic/theme.css`": [
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041535686
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041614441
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041734395
+      }
+    ],
+    "2.1 Create `src/generic/cobwebs.js`": [
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041535780
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041546833
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041606401
+      }
+    ],
+    "2.2 Write unit tests for the cobwebs in `tests/generic-cobwebs.test.mjs`": [
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041535865
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041614630
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041735168
+      }
+    ],
+    "3.1 Add named constants and the pure functions": [
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041536001
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041546958
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041606981
+      }
+    ],
+    "3.2 Write property test for creature side": [
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041536117
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041614745
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041735689
+      }
+    ],
+    "3.3 Write property test for spawn interval": [
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041536269
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041741864
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041839806
+      }
+    ],
+    "3.4 Write property test for escalation": [
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041536377
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041742019
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041840300
+      }
+    ],
+    "3.5 Write property test for tap counting": [
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041536489
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041742119
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041840829
+      }
+    ],
+    "3.6 Write property test for clear progress": [
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041536651
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041742389
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041841505
+      }
+    ],
+    "4.1 Add `createEncounter` with the Creature and the spawn/ignore/retreat flow": [
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041536769
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041614837
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041736253
+      }
+    ],
+    "4.2 Add the Darkness, tap clearing, Relapse and timeout": [
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041536859
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041844945
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796042112246
+      }
+    ],
+    "4.3 Add escape hatches, visibility pausing, reduced-motion updates, print, and one dispose path": [
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041536940
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796042113061
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796042165634
+      }
+    ],
+    "4.4 Define `startSite(context)` and wire everything together": [
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041537102
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796042166375
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796042281824
+      }
+    ],
+    "5. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041537353
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796042286716
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796042410310
+      }
+    ],
+    "6.1 Write state machine tests in `tests/generic-creature.test.mjs`": [
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041537529
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796042413915
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796042495352
+      }
+    ],
+    "6.2 Write pointer, reduced-motion and limit tests in `tests/generic-creature.test.mjs`": [
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041537713
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796042500284
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796042628802
+      }
+    ],
+    "6.3 Write package validation tests in `tests/generic-package.test.mjs`": [
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041537871
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796042414726
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796042496152
+      }
+    ],
+    "7.1 Rewrite \"The generic package\" section in `docs/architecture.md`": [
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041537964
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796042415320
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796042496732
+      }
+    ],
+    "8.1 Run `npm run verify` and review documentation for new APIs": [
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041538049
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796042629808
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796042793958
+      }
+    ],
+    "8.2 Run `npm run test:browsers` and `npm run test:extension`": [
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041538125
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796042794679
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796043009009
+      }
+    ],
+    "8.3 Verify on live Unknown_Pages with the `add-site-theme` skill": [
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041538199
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796043009172
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796044398465
+      }
+    ],
+    "8.4 Exercise the Creature, Darkness and cobwebs live": [
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041538278
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796044398624
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796046953231
+      }
+    ],
+    "8.5 Complete the `browser-compatibility` skill and write the final report": [
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041538366
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796046953952
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796047269274
+      }
+    ],
+    "9. Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041538518
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796047269633
+      },
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796047370064
+      }
+    ],
+    "1. Define the package and its page-safe CSS": [
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041734483
+      }
+    ],
+    "2. Write the cobwebs": [
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041735231
+      }
+    ],
+    "3. Write the pure Encounter functions in `src/generic/creature.js`": [
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796041841603
+      }
+    ],
+    "4. Write the Encounter state machine and `startSite`": [
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796042281933
+      }
+    ],
+    "7. Update the architecture documentation": [
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796042496805
+      }
+    ],
+    "6. Write the Encounter unit tests": [
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796042629333
+      }
+    ],
+    "8. Build, browser verification and completion": [
+      {
+        "executionId": "1695249d-816f-4cb1-99cd-d60b44d955d2",
+        "chatSessionId": "sess_884787d0-61d0-48d7-bf0f-c35eb120ab2e",
+        "timestamp": 1796047269482
+      }
+    ]
+  }
+}

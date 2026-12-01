@@ -244,7 +244,8 @@ try {
   assert.deepEqual(cleared, { sheets: 0, layer: 0, kind: '', lid: 'none' }, 'clearing must restore the page');
   await run(feedUrl, 'apply', 'devpost');
   await run(feedUrl, 'apply', 'generic');
-  assert.equal(await evaluate(feedTab, `return document.adoptedStyleSheets.length + document.querySelectorAll('spookify-layer').length;`), 0, 'switching to generic must remove devpost');
+  // Generic mounts its own stage (four cobwebs); devpost's sheets and Bestiary button must be gone.
+  assert.deepEqual(await evaluate(feedTab, `const layers = document.querySelectorAll('spookify-layer'); const root = layers[0] && layers[0].shadowRoot; return [document.adoptedStyleSheets.length, layers.length, root ? root.querySelectorAll('.bestiary-button').length : -1, root ? root.querySelectorAll('[data-spookify-ornament^="cobweb-"]').length : -1];`), [0, 1, 0, 4], 'switching to generic must remove devpost and leave only the generic stage');
   await run(feedUrl, 'clear');
 
   // 1b. The Firefox-before-153 fallback (page-realm sheet via wrappedJSObject), forced in a real content script.
@@ -285,7 +286,7 @@ try {
   assert.equal((await evaluate(hackTab, hackProbe)).layer, 1, 'applying twice must keep one stage');
   await run(hackUrl, 'apply', 'generic');
   hack = await evaluate(hackTab, hackProbe);
-  assert.deepEqual([hack.layer, hack.sheets], [0, 0], 'switching to generic must remove the hackathon stage and sheets');
+  assert.deepEqual([hack.layer, hack.sheets], [1, 0], 'switching to generic must replace the hackathon stage with the generic stage and remove its sheets');
   assert.doesNotMatch(hack.family, /Spookify Scramble/, 'replacing must remove the scramble font rule');
   await run(hackUrl, 'apply', 'devpost-hackathon');
   await run(hackUrl, 'clear');

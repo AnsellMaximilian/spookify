@@ -6,7 +6,7 @@ This design turns `src/generic/` from a placeholder into the working fallback pa
 
 The package has three independent layers, matching the three parts named in the requirements:
 
-1. **Page-safe CSS** (Requirement 2) — `::selection` and `accent-color` only, delivered with `scripting.insertCSS`, `styleOrigin: "author"`. No structural selector, no property applied to `:root`/`html`/`body` that would change stacking or containing blocks for the page's own fixed content.
+1. **Page-safe CSS** (Requirement 2) — `accent-color` on `:root` only, delivered with `scripting.insertCSS`, `styleOrigin: "author"`. No structural selector, no property applied to `:root`/`html`/`body` that would change stacking or containing blocks for the page's own fixed content.
 2. **Cobwebs** (Requirement 3) — four fixed-to-viewport decorations mounted once in the Stage, drawn as inline SVG, swaying slowly, `aria-hidden`, `pointer-events: none`.
 3. **The Creature and the Darkness** (Requirements 4–9) — a timed, escalating encounter: the Creature rises from a random viewport side, gets darker and more intense the longer it is ignored, and if ignored past `Ignore_Limit` the Darkness takes over the viewport until the user taps it back or escapes.
 
@@ -47,7 +47,7 @@ flowchart TD
 ```
 src/generic/
   site.json
-  theme.css        ::selection, accent-color. Nothing else.
+  theme.css        accent-color on :root. Nothing else.
   cobwebs.js        mountCobwebs(stage, signal, reducedMotion): 4 fixed corner Cobwebs
   creature.js       startSite(context): wires cobwebs + the Creature/Darkness state machine
 ```
@@ -73,14 +73,13 @@ No `matches`, `excludeMatches`, `persist`, or `survey` — `loadPackage` rejects
 ### `theme.css` (Requirement 2)
 
 ```css
-::selection {
-  background-color: #2a0a33;
-  color: #f3e6ff;
+/* No ::selection rule: the page keeps control of selection colours. */
+:root {
+  accent-color: #7c1fa0;
 }
-accent-color: #7c1fa0;
 ```
 
-(Illustrative; final colours are chosen for a verified ≥4.5:1 contrast between the `::selection` pair, Requirement 2.5, and are applied as `:root { accent-color: ... }`, the one non-selector target Requirement 2.3 permits since `accent-color` does not affect stacking or containing blocks.) No `@import`, no structural selector, no `display`/`visibility`/`filter`/`transform`/`opacity`/`mix-blend-mode`/`backdrop-filter` on `:root`/`html`/`body` (Requirement 2.2, 2.3). Because it is a plain stylesheet, it reapplies automatically to any node the page adds later with no script (Requirement 2.7), and `removeCSS` with the same file and origin undoes it exactly (Requirement 2.8).
+(The package sets no `::selection` colours, because a fixed pair can fall below readable contrast on pages that set only one selection colour, Requirement 2.5. `accent-color` is applied as `:root { accent-color: ... }`, the one non-selector target Requirement 2.3 permits since `accent-color` does not affect stacking or containing blocks.) No `@import`, no structural selector, no `display`/`visibility`/`filter`/`transform`/`opacity`/`mix-blend-mode`/`backdrop-filter` on `:root`/`html`/`body` (Requirement 2.2, 2.3). Because it is a plain stylesheet, it reapplies automatically to any node the page adds later with no script (Requirement 2.7), and `removeCSS` with the same file and origin undoes it exactly (Requirement 2.8).
 
 ### `cobwebs.js`
 
@@ -268,5 +267,5 @@ The iff characterization in Property 4 already implies the "count resets to 1 af
 - Exercise `prefers-reduced-motion` behaviour for the Cobwebs, the Creature, and the Darkness.
 - Confirm visible page text matches before and after application, and that clearing restores the DOM and sampled computed styles exactly.
 - Confirm tab-hidden pause/resume, same-document navigation keeping Cobwebs and the Spawn_Interval running, a full page load dropping the theme, and clearing mid-Appearance/mid-Darkness leaving no residue.
-- Review official documentation for any API or option this package newly relies on (pointer events across the three browsers, `prefers-reduced-motion`, `::selection`/`accent-color` support), recording the result in `config/browser-apis.json` or the final report, and state which actual browsers and extension paths were exercised versus left unverified.
+- Review official documentation for any API or option this package newly relies on (pointer events across the three browsers, `prefers-reduced-motion`, `accent-color` support), recording the result in `config/browser-apis.json` or the final report, and state which actual browsers and extension paths were exercised versus left unverified.
 - Update `docs/architecture.md`'s "The generic package" section to describe the delivered behaviour instead of "a placeholder... styles nothing yet".

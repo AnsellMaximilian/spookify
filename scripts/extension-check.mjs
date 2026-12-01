@@ -112,6 +112,22 @@ try {
   await run('apply');
   await run('generic');
   assert.deepEqual(await look(), ['rgb(250, 250, 250)', 'plain'], 'switching packages must remove the previous package styles');
+  // The shipped generic package through the real adapter: Stage with four cobwebs, no page errors, and a clear that
+  // restores the page HTML exactly (document, adopted sheets, no layer).
+  const genericErrors = [];
+  page.on('pageerror', (error) => genericErrors.push(error.message));
+  await run('clear');
+  const plain = await page.evaluate(() => document.documentElement.outerHTML);
+  await run('generic');
+  assert.equal(await page.locator('spookify-layer').count(), 1, 'generic must mount its stage');
+  assert.equal(await page.evaluate(() => document.querySelector('spookify-layer').shadowRoot.querySelectorAll('[data-spookify-ornament^="cobweb-"]').length), 4, 'generic must draw four cobwebs');
+  await run('generic');
+  assert.equal(await page.locator('spookify-layer').count(), 1, 'applying generic twice must keep one stage');
+  await run('clear');
+  assert.equal(await page.locator('spookify-layer').count(), 0, 'clearing generic must remove its stage');
+  assert.equal(await page.evaluate(() => document.documentElement.outerHTML), plain, 'clearing generic must leave the page HTML unchanged');
+  assert.equal(await page.evaluate(() => document.adoptedStyleSheets.length), 0, 'clearing generic must leave no adopted sheets');
+  assert.deepEqual(genericErrors, [], 'generic apply and clear must not raise page errors');
   // The shipped devto package: apply, confirm it restyles the page and mounts its stage, clear, confirm nothing is left.
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -235,7 +251,7 @@ try {
   await hackRun('clear');
   assert.deepEqual(hackErrors, [], 'hackathon apply, replace and clear must not raise page errors');
   assert.equal(await page.evaluate(() => globalThis.__spookify), undefined, 'the engine must stay in the isolated world');
-  console.log('Extension check passed in Playwright Chromium (insertCSS/removeCSS, USER origin, CSP page, switching, isolation, devpost fixture: demon sheet assigned from the isolated world, bestiary, clear; devpost-hackathon fixture: persistence across a full page load and Clear page, scramble data: font, Symbols on tab change, replace, reduced motion, clear).');
+  console.log('Extension check passed in Playwright Chromium (insertCSS/removeCSS, USER origin, CSP page, switching, isolation, generic apply and clear with residue and page-error detection, devpost fixture: demon sheet assigned from the isolated world, bestiary, clear; devpost-hackathon fixture: persistence across a full page load and Clear page, scramble data: font, Symbols on tab change, replace, reduced motion, clear).');
 } finally {
   await context?.close();
   server?.close();

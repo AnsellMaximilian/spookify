@@ -74,8 +74,8 @@ The Creature and the Darkness are interactive by design. This conflicts with the
 1. THE Generic_Package SHALL deliver its CSS through `scripting.insertCSS` as Page_Safe_CSS.
 2. THE Generic_Package SHALL NOT use structural selectors, generated class fragments, `display: none`, `visibility: hidden`, `@import`, remote URLs, or extension URLs in its CSS.
 3. THE Generic_Package SHALL NOT apply `filter`, `transform`, `opacity`, `mix-blend-mode`, or `backdrop-filter` to `:root`, `html`, or `body`, because those properties change stacking and containing blocks for fixed-position page content.
-4. THE Generic_Package SHALL set at least `::selection` colours and `accent-color` through Page_Safe_CSS.
-5. THE Generic_Package SHALL keep the `::selection` text and background colours at a contrast ratio of at least 4.5:1.
+4. THE Generic_Package SHALL set `accent-color` on `:root` through Page_Safe_CSS.
+5. THE Generic_Package SHALL NOT set `::selection` colours, so that the page keeps control of selection and selected text stays readable.
 6. THE Generic_Package SHALL NOT change the text content, size, position, or layout of any page element.
 7. WHEN the page adds content after the theme is applied, THE Generic_Package SHALL style the new content through its stylesheet without script intervention.
 8. WHEN the Generic_Package is cleared, THE Platform_Adapter SHALL remove the stylesheet with `scripting.removeCSS` using the same files and origin as the insert.

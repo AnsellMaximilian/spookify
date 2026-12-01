@@ -1,6 +1,7 @@
 {
   "name": "Generic",
-  "description": "Fallback for websites without their own package. Placeholder: no styling yet.",
+  "description": "Fallback theme for sites without their own package: cobwebs in the corners and a creature that wanders the page. Press Escape or use \"Clear page\" in the popup to remove it.",
   "styles": ["theme.css"],
-  "styleOrigin": "author"
+  "styleOrigin": "author",
+  "scripts": ["cobwebs.js", "creature.js"]
 }

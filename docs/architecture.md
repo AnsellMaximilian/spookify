@@ -103,7 +103,23 @@ Ornaments are `aria-hidden`, never focusable, never over interactive controls, c
 
 ## The generic package
 
-`src/generic/` is a placeholder. It styles nothing yet. When it gains rules they must work on pages the project has never seen, so they are limited to standard properties, with no structural selectors. Start with non-structural effects (research section 7) and grow from a fixed set of real test pages.
+`src/generic/` themes any page the project has no package for. It must work on pages nobody has surveyed, so it selects nothing in the page's DOM. It declares no `matches`, `anchors` or `persist`, and its folder holds `site.json`, `theme.css`, `cobwebs.js` and `creature.js`.
+
+**Page-safe CSS** (`theme.css`, author origin). One rule: `accent-color` on `:root`. It sets no `::selection` colours, so the page keeps control of selection and selected text stays readable. Nothing is hidden, moved or filtered.
+
+**Cobwebs** (`cobwebs.js`). Four inline-SVG webs, one per viewport corner, mounted in the Shadow DOM stage with fixed positioning. Each is `aria-hidden`, click-through, text-free and capped at 20% of the viewport (`vmin` sizing). They sway slightly. Under reduced motion they are static.
+
+**Creature** (`creature.js`). After a random 8 to 20 second wait, an inline-SVG creature (head, horns, short neck and chest, three eyes) slides in from a random side (bottom, left, top or right) and faces the centre. Only one exists at a time. While it is ignored for up to 8 seconds, its eyes brighten and move faster (1 to 3 cycles per second) and its body darkens. Tapping its drawn shape in that time makes it retreat, and a new wait begins. Only presses on that shape are claimed. All other events reach the page untouched.
+
+**Darkness**. If the Creature is ignored for the full 8 seconds, a near-black full-viewport overlay spreads from its side. The overlay takes presses, so the page beneath receives none. Twelve presses, each within 600 ms of the last, clear it: a hole grows from the viewport centre with each press. A longer gap before 12 presses lets the dark relapse to full cover and the count restarts, with no limit on relapses. After 12 presses the Darkness fades, the Creature retreats, and a new wait begins. If nobody clears it, it dismisses itself after 60 seconds. Visual changes are spaced to at most three a second.
+
+**Ways out**. The Escape key (not suppressed, so the page still sees it) ends any Creature or Darkness at once and starts a new wait. "Clear page" in the popup aborts the package, which removes the whole stage. Hiding the tab pauses every timer. Returning to the tab ends the current Creature or Darkness and starts a new wait. Print hides the stage and blocks a new Darkness.
+
+**Reduced motion**. Cobwebs do not sway. The Creature and Darkness change by opacity only, over at least 600 ms, with no sliding. Escalation moves in discrete steps. The tap gap for clearing rises to 1500 ms. A change of the OS setting applies from the next Creature or Darkness, not to one in progress.
+
+**Lifetime**. The package has no `persist`, so only the toolbar click applies it. A full page load drops it, and nothing returns it until the user applies it again. Same-document navigation leaves it running. The stage holds at most 40 elements and no text.
+
+**What the tests cover.** Node tests cover the cobwebs (`tests/generic-cobwebs.test.mjs`) and the pure rules in `creature.js`: side choice, spawn interval, escalation, tap counting and clear progress (`tests/generic-creature-properties.test.mjs`). The Creature and Darkness state machine, Escape, visibility pausing, pointer claiming, Clear_Tap handling, reduced motion, the 40-element Stage cap, accessibility attributes, print handling and the required constants are covered by `tests/generic-creature.test.mjs`, which runs the real package source against fake clocks, timers and a fake DOM. Package validation is in `tests/generic-package.test.mjs`. These tests use fakes, so they do not show how a real browser renders or dispatches events. Behaviour in real browsers, on live pages, and through the real extension is verified separately and is not yet claimed here.
 
 ## Verification pipeline
 
@@ -122,7 +138,7 @@ Say, in a Kiro chat: "Look at github.com's home page and spookify it. Add some r
 
 ## What does not exist yet
 
-- Any theme content. The generic package is empty and there are no site packages.
+- Site packages. The generic package is built, but its live-browser behaviour is not yet verified.
 - Automatic application when a page loads. Packages apply from the toolbar popup. See research section 10.
 - A live anchor health check script. The `anchors` data is ready for one. Build it with the first real site.
 - A Firefox extension-level check.
