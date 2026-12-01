@@ -158,8 +158,59 @@ function creatureNode(doc, name, attributes) {
   return node;
 }
 
-// Applies escalation to a built Creature: body colour, eye colour, eye halo and gaze.
-function paintCreature(parts, ignoreProgress, phase) {
+// Eye geometry in the upright drawing: centre, size relative to the others, and the side the
+// outer corner sits on (-1 left, 1 right, 0 none). Eyes slant down toward the nose.
+const CREATURE_EYES = [
+  { cx: 37, cy: 38, size: 1, slant: -1 },
+  { cx: 63, cy: 38, size: 1, slant: 1 },
+  { cx: 50, cy: 25, size: 0.7, slant: 0 },
+];
+const CREATURE_EYE_POP = 0.6; // extra scale at full ignore: eyes grow 1.6 times
+const CREATURE_GAZE_X = 2.3; // furthest the pupil moves sideways inside the eye, in drawing units
+const CREATURE_GAZE_Y = 1.1;
+const CREATURE_GAZE_NEAR_PX = 80; // a cursor closer than this to an eye moves the pupil only part way
+const CREATURE_UPPER_TEETH = [4.4, 2.8, 6, 3.4, 6.8, 3, 5.2, 3.6, 7, 3, 5.8, 2.8, 4.6];
+const CREATURE_LOWER_TEETH = [3.4, 5, 2.6, 5.8, 3.2, 4.6, 2.8, 6, 3.2, 4.2, 2.6];
+
+// Pupil offset for a cursor at (dx, dy) screen pixels from the eye. rotation is the Creature's
+// turn in degrees. Returns local unit-range x and y (each within -1..1), so the pupil looks at
+// the cursor whichever side the Creature sits on.
+function creatureGaze(dx, dy, rotation) {
+  const distance = Math.hypot(dx, dy);
+  if (!(distance > 0)) return { x: 0, y: 0 };
+  const turn = (-rotation * Math.PI) / 180;
+  const x = dx * Math.cos(turn) - dy * Math.sin(turn);
+  const y = dx * Math.sin(turn) + dy * Math.cos(turn);
+  const strength = Math.min(1, distance / CREATURE_GAZE_NEAR_PX);
+  return { x: (x / distance) * strength, y: (y / distance) * strength };
+}
+
+function creatureMix(rgb, other, amount) {
+  return rgb.map((value, index) => Math.round(value + (other[index] - value) * amount));
+}
+
+function creatureEyeRgb(luminance) {
+  return creatureEyeColor(luminance).match(/\d+/g).map(Number);
+}
+
+// Tooth path: slim triangles along a lip curve. Heights alternate so the row looks uneven.
+function creatureTeethPath(heights, x0, x1, edgeY, direction) {
+  const step = (x1 - x0) / (heights.length - 1);
+  let path = '';
+  heights.forEach((height, index) => {
+    const x = x0 + step * index;
+    const u = (x - 50) / 22;
+    const y = edgeY(x, 1 - u * u);
+    const lean = index % 2 === 0 ? 0.35 : -0.3;
+    path += 'M' + (x - 1).toFixed(2) + ' ' + y.toFixed(2) + ' L' + (x + 1).toFixed(2) + ' ' + y.toFixed(2)
+      + ' L' + (x + lean).toFixed(2) + ' ' + (y + direction * height).toFixed(2) + ' Z ';
+  });
+  return path;
+}
+
+// Applies escalation to a built Creature: body colour, eye colour, eye size and halo, mouth.
+// The third argument is unused; the pupils follow the cursor (see updateCreatureGaze).
+function paintCreature(parts, ignoreProgress) {
   const level = escalation(ignoreProgress);
   const base = creatureBodyBase(ignoreProgress);
   parts.bodyStops[0].setAttribute('stop-color', creatureShade(base, 1.45));
@@ -167,18 +218,54 @@ function paintCreature(parts, ignoreProgress, phase) {
   parts.bodyStops[2].setAttribute('stop-color', creatureShade(base, 0.35));
   const luminance = creatureEyeLuminance(level.eyeIntensity);
   const eye = creatureEyeColor(luminance);
-  parts.irisStops[0].setAttribute('stop-color', creatureEyeColor(Math.min(1, luminance + 0.3)));
+  const eyeRgb = creatureEyeRgb(luminance);
+  // The core burns towards white-yellow as the ignore time runs out; the rim stays deep.
+  parts.irisStops[0].setAttribute('stop-color', 'rgb(' + creatureMix(creatureEyeRgb(Math.min(1, luminance + 0.3)), [255, 250, 225], 0.25 + 0.6 * level.eyeIntensity).join(',') + ')');
   parts.irisStops[1].setAttribute('stop-color', eye);
-  for (const stop of parts.haloStops) stop.setAttribute('stop-color', eye);
-  const shift = (Math.sin(phase) * 2.5).toFixed(2);
-  for (const halo of parts.halos) halo.setAttribute('opacity', (0.25 + 0.65 * level.eyeIntensity).toFixed(2));
-  for (const pupil of parts.pupils) pupil.setAttribute('transform', 'translate(' + shift + ' 0)');
+  parts.irisStops[2].setAttribute('stop-color', 'rgb(' + creatureMix(eyeRgb, [120, 10, 0], 0.55).join(',') + ')');
+  // The halo is redder than the eye, so a burning eye lights the face ember-red, not yellow.
+  const haloColor = 'rgb(' + creatureMix(eyeRgb, [255, 50, 8], 0.55).join(',') + ')';
+  for (const stop of parts.haloStops) stop.setAttribute('stop-color', haloColor);
+  const intensity = level.eyeIntensity;
+  const scale = 1 + CREATURE_EYE_POP * intensity;
+  parts.eyes.forEach((entry) => {
+    entry.group.setAttribute('transform', 'translate(' + entry.cx + ' ' + entry.cy + ') scale(' + (scale * entry.size).toFixed(3) + ')');
+    entry.halo.setAttribute('opacity', (0.3 + 0.45 * intensity).toFixed(2));
+    entry.bloom.setAttribute('opacity', (0.3 * intensity * intensity).toFixed(2));
+  });
+  // The jaw opens as the Creature is ignored.
+  const gap = 1.5 + 5.5 * intensity;
+  parts.mouthInterior.setAttribute('d', 'M28 51.5 Q50 47.5 72 51.5 Q50 ' + (58 + gap * 1.3).toFixed(2) + ' 28 51.5 Z');
+  parts.lowerTeeth.setAttribute('d', creatureTeethPath(CREATURE_LOWER_TEETH, 33, 67, (x, bow) => 51.5 + (3.5 + gap * 0.65) * bow - 0.4, -1));
+  parts.mouthGlow.setAttribute('opacity', (0.15 + 0.6 * intensity).toFixed(2));
   return level;
 }
-// Inline SVG Creature: head, horns, a short neck and upper chest, three eyes. Drawn upright
-// and rotated by side so the head faces the viewport centre. Only the shape group takes
-// pointer events; the svg and the rest of the box stay click-through. doc defaults to the
-// global document.
+
+// Points every pupil at the cursor (clientX, clientY). The eye centres are mapped through the
+// Creature's turn and box to screen pixels so the look is right on all four sides.
+function updateCreatureGaze(parts, element, side, clientX, clientY) {
+  if (!parts || !element || typeof element.getBoundingClientRect !== 'function') return;
+  const rect = element.getBoundingClientRect();
+  if (!(rect.width > 0)) return;
+  const rotation = CREATURE_ROTATION[side] || 0;
+  const turn = (rotation * Math.PI) / 180;
+  const unit = rect.width / 100;
+  const centreX = rect.left + rect.width / 2;
+  const centreY = rect.top + rect.height / 2;
+  for (const entry of parts.eyes) {
+    const x = entry.cx - 50;
+    const y = entry.cy - 50;
+    const eyeX = centreX + unit * (x * Math.cos(turn) - y * Math.sin(turn));
+    const eyeY = centreY + unit * (x * Math.sin(turn) + y * Math.cos(turn));
+    const gaze = creatureGaze(clientX - eyeX, clientY - eyeY, rotation);
+    entry.pupil.setAttribute('transform', 'translate(' + (gaze.x * CREATURE_GAZE_X).toFixed(2) + ' ' + (gaze.y * CREATURE_GAZE_Y).toFixed(2) + ')');
+  }
+}
+
+// Inline SVG Creature: a gaunt horned head with a split, toothed jaw, a short neck and upper
+// chest, three eyes. Drawn upright and rotated by side so the head faces the viewport centre.
+// Only the shape group takes pointer events; the svg and the rest of the box stay click-through.
+// doc defaults to the global document.
 function buildCreatureSvg(side, ignoreProgress, doc) {
   const owner = doc || document;
   const svg = creatureNode(owner, 'svg', {
@@ -186,71 +273,143 @@ function buildCreatureSvg(side, ignoreProgress, doc) {
   });
   svg.style.pointerEvents = 'none';
   svg.style.overflow = 'visible';
-  // Gradients. Ids are unique per Creature so two SVGs in one Stage never share a definition.
+  // Ids are unique per Creature so two SVGs in one Stage never share a definition.
   creatureGradientSeq += 1;
   const id = 'spookify-creature-' + creatureGradientSeq;
+  const ref = (name) => 'url(#' + id + '-' + name + ')';
   const defs = creatureNode(owner, 'defs', {});
   const stop = (offset, extra) => creatureNode(owner, 'stop', { offset, ...(extra || {}) });
-  const bodyGradient = creatureNode(owner, 'linearGradient', { id: id + '-body', gradientUnits: 'userSpaceOnUse', x1: '0', y1: '4', x2: '0', y2: '100' });
+  const make = (name, attributes) => creatureNode(owner, name, attributes);
+
+  const bodyGradient = make('linearGradient', { id: id + '-body', gradientUnits: 'userSpaceOnUse', x1: '0', y1: '4', x2: '0', y2: '100' });
   const bodyStops = [stop('0'), stop('0.5'), stop('1')];
   bodyGradient.append(...bodyStops);
   // Edge shading: clear in the middle, dark at the rim, so the forms read as rounded.
-  const shadeGradient = creatureNode(owner, 'radialGradient', { id: id + '-shade', cx: '0.5', cy: '0.42', r: '0.62' });
-  shadeGradient.append(stop('0.45', { 'stop-color': '#000', 'stop-opacity': '0' }), stop('1', { 'stop-color': '#000', 'stop-opacity': '0.6' }));
-  // Rim light from the upper left.
-  const rimGradient = creatureNode(owner, 'radialGradient', { id: id + '-rim', cx: '0.36', cy: '0.22', r: '0.55' });
-  rimGradient.append(stop('0', { 'stop-color': '#ffd9d9', 'stop-opacity': '0.22' }), stop('1', { 'stop-color': '#ffd9d9', 'stop-opacity': '0' }));
-  const irisGradient = creatureNode(owner, 'radialGradient', { id: id + '-iris' });
-  const irisStops = [stop('0'), stop('1')];
+  const shadeGradient = make('radialGradient', { id: id + '-shade', cx: '0.5', cy: '0.42', r: '0.62' });
+  shadeGradient.append(stop('0.4', { 'stop-color': '#000', 'stop-opacity': '0' }), stop('1', { 'stop-color': '#000', 'stop-opacity': '0.7' }));
+  const rimGradient = make('radialGradient', { id: id + '-rim', cx: '0.36', cy: '0.22', r: '0.55' });
+  rimGradient.append(stop('0', { 'stop-color': '#ffd9d9', 'stop-opacity': '0.16' }), stop('1', { 'stop-color': '#ffd9d9', 'stop-opacity': '0' }));
+  // Eye: hot core, bright body, deep rim. Halo and bloom spill light onto the face.
+  const irisGradient = make('radialGradient', { id: id + '-iris' });
+  const irisStops = [stop('0'), stop('0.55'), stop('1')];
   irisGradient.append(...irisStops);
-  const haloGradient = creatureNode(owner, 'radialGradient', { id: id + '-halo' });
-  const haloStops = [stop('0.2', { 'stop-opacity': '0.9' }), stop('1', { 'stop-opacity': '0' })];
+  const haloGradient = make('radialGradient', { id: id + '-halo' });
+  const haloStops = [stop('0.15', { 'stop-opacity': '0.85' }), stop('1', { 'stop-opacity': '0' })];
   haloGradient.append(...haloStops);
-  defs.append(bodyGradient, shadeGradient, rimGradient, irisGradient, haloGradient);
-  const turn = creatureNode(owner, 'g', { transform: 'rotate(' + (CREATURE_ROTATION[side] || 0) + ' 50 50)' });
-  const shape = creatureNode(owner, 'g', { 'data-creature-shape': '' });
-  shape.style.pointerEvents = 'none';
-  const chestPath = 'M8 100 Q10 72 34 64 L66 64 Q90 72 92 100 Z';
-  const hornPath = 'M26 30 L14 4 L38 20 Z M74 30 L86 4 L62 20 Z';
-  const body = creatureNode(owner, 'g', { fill: 'url(#' + id + '-body)' });
-  body.append(
-    creatureNode(owner, 'path', { d: chestPath }),
-    creatureNode(owner, 'path', { d: NECK_PATH }),
-    creatureNode(owner, 'path', { d: hornPath }),
-    creatureNode(owner, 'ellipse', { cx: '50', cy: '38', rx: '26', ry: '28' }),
-  );
-  const shading = creatureNode(owner, 'g', {});
-  shading.append(
-    creatureNode(owner, 'path', { d: chestPath, fill: 'url(#' + id + '-shade)' }),
-    creatureNode(owner, 'path', { d: hornPath, fill: 'url(#' + id + '-shade)' }),
-    creatureNode(owner, 'ellipse', { cx: '50', cy: '38', rx: '26', ry: '28', fill: 'url(#' + id + '-shade)' }),
-    creatureNode(owner, 'ellipse', { cx: '50', cy: '38', rx: '26', ry: '28', fill: 'url(#' + id + '-rim)' }),
-  );
-  const chinShadow = creatureNode(owner, 'radialGradient', { id: id + '-chin', gradientUnits: 'userSpaceOnUse', cx: '50', cy: '63', r: '15', gradientTransform: 'translate(0 63) scale(1 0.45) translate(0 -63)' });
+  const socketGradient = make('radialGradient', { id: id + '-socket' });
+  socketGradient.append(stop('0.35', { 'stop-color': '#000', 'stop-opacity': '0.95' }), stop('1', { 'stop-color': '#000', 'stop-opacity': '0' }));
+  const mouthGradient = make('radialGradient', { id: id + '-mouth', cx: '0.5', cy: '0.35', r: '0.7' });
+  mouthGradient.append(stop('0', { 'stop-color': '#2a0508' }), stop('1', { 'stop-color': '#000' }));
+  const mouthGlowGradient = make('radialGradient', { id: id + '-mouthglow', cx: '0.5', cy: '0.55', r: '0.5' });
+  mouthGlowGradient.append(stop('0', { 'stop-color': '#ff4a1a', 'stop-opacity': '0.6' }), stop('1', { 'stop-color': '#ff4a1a', 'stop-opacity': '0' }));
+  const toothGradient = make('linearGradient', { id: id + '-tooth', x1: '0', y1: '0', x2: '0', y2: '1' });
+  toothGradient.append(stop('0', { 'stop-color': '#8d8672' }), stop('1', { 'stop-color': '#d8d0b8' }));
+  const hollowGradient = make('radialGradient', { id: id + '-hollow' });
+  hollowGradient.append(stop('0', { 'stop-color': '#000', 'stop-opacity': '0.55' }), stop('1', { 'stop-color': '#000', 'stop-opacity': '0' }));
+  const chinShadow = make('radialGradient', { id: id + '-chin', gradientUnits: 'userSpaceOnUse', cx: '50', cy: '63', r: '15', gradientTransform: 'translate(0 63) scale(1 0.45) translate(0 -63)' });
   chinShadow.append(stop('0', { 'stop-color': '#000', 'stop-opacity': '0.5' }), stop('1', { 'stop-color': '#000', 'stop-opacity': '0' }));
-  defs.append(chinShadow);
-  shading.append(creatureNode(owner, 'ellipse', { cx: '50', cy: '63', rx: '15', ry: '9', fill: 'url(#' + id + '-chin)' }));
-  const mouth = creatureNode(owner, 'path', { d: 'M36 54 L40 49 L44 54 L48 49 L52 54 L56 49 L60 54 L64 49', fill: 'none', stroke: '#050505', 'stroke-width': '1.6' });
-  shape.append(defs, body, shading, mouth);
-  const halos = [];
-  const irises = [];
-  const pupils = [];
-  for (const [cx, cy] of [[38, 38], [62, 38], [50, 26]]) {
-    const halo = creatureNode(owner, 'circle', { cx: String(cx), cy: String(cy), r: '9', fill: 'url(#' + id + '-halo)' });
-    const iris = creatureNode(owner, 'circle', { cx: String(cx), cy: String(cy), r: '4.2', fill: 'url(#' + id + '-iris)' });
-    const pupil = creatureNode(owner, 'ellipse', { cx: String(cx), cy: String(cy), rx: '1.2', ry: '3.4', fill: '#000' });
-    halos.push(halo);
-    irises.push(iris);
-    pupils.push(pupil);
-    shape.append(halo, iris, pupil);
+  // Skin texture: fine noise lit from the upper left, multiplied into the body colour. The
+  // region is limited to the drawing so the filter stays cheap.
+  const texture = make('filter', { id: id + '-skin', filterUnits: 'userSpaceOnUse', x: '0', y: '0', width: '100', height: '100', 'color-interpolation-filters': 'sRGB' });
+  const lightSource = make('feDistantLight', { azimuth: '235', elevation: '58' });
+  const lighting = make('feDiffuseLighting', { in: 'grain', surfaceScale: '1.1', 'lighting-color': '#ffffff', result: 'lit' });
+  lighting.append(lightSource);
+  texture.append(
+    make('feTurbulence', { type: 'fractalNoise', baseFrequency: '1.1 0.8', numOctaves: '4', seed: '11', result: 'grain' }),
+    lighting,
+    make('feComposite', { in: 'SourceGraphic', in2: 'lit', operator: 'arithmetic', k1: '1.2', k2: '0', k3: '0', k4: '0', result: 'skin' }),
+    make('feComposite', { in: 'skin', in2: 'SourceAlpha', operator: 'in' }),
+  );
+  // Almond eye openings, outer corner raised.
+  const almond = (slant) => {
+    if (slant === 0) return 'M-6 0 Q0 -4.6 6 0 Q0 4.6 -6 0 Z';
+    const out = -slant * 6.2;
+    const inn = slant * 5.2;
+    return 'M' + out + ' -1.8 Q' + (slant * -0.4) + ' -4.4 ' + inn + ' 1.6 Q' + (slant * -0.4) + ' 4.2 ' + out + ' -1.8 Z';
+  };
+  const clips = {};
+  for (const slant of [-1, 0, 1]) {
+    const clip = make('clipPath', { id: id + '-eye' + slant });
+    clip.append(make('path', { d: almond(slant) }));
+    clips[slant] = clip;
+    defs.append(clip);
+  }
+  defs.append(bodyGradient, shadeGradient, rimGradient, irisGradient, haloGradient, socketGradient, mouthGradient, mouthGlowGradient, toothGradient, hollowGradient, chinShadow, texture);
+
+  const turn = make('g', { transform: 'rotate(' + (CREATURE_ROTATION[side] || 0) + ' 50 50)' });
+  const shape = make('g', { 'data-creature-shape': '' });
+  shape.style.pointerEvents = 'none';
+
+  const chestPath = 'M8 100 Q10 72 34 64 L66 64 Q90 72 92 100 Z';
+  const hornPath = 'M31 24 C21 20 14 12 14 1 C20 8 28 11 40 14 Z M69 24 C79 20 86 12 86 1 C80 8 72 11 60 14 Z';
+  const headPath = 'M50 8 C64 8 74 17 75 31 C76 41 72 49 66 56 L61 65 C57 69 43 69 39 65 L34 56 C28 49 24 41 25 31 C26 17 36 8 50 8 Z';
+  const body = make('g', { fill: ref('body'), filter: ref('skin') });
+  body.append(
+    make('path', { d: chestPath }),
+    make('path', { d: NECK_PATH }),
+    make('path', { d: hornPath }),
+    make('path', { d: headPath }),
+  );
+  const shading = make('g', {});
+  shading.append(
+    make('path', { d: chestPath, fill: ref('shade') }),
+    make('path', { d: hornPath, fill: ref('shade') }),
+    make('path', { d: headPath, fill: ref('shade') }),
+    make('path', { d: headPath, fill: ref('rim') }),
+    make('ellipse', { cx: '50', cy: '63', rx: '15', ry: '9', fill: ref('chin') }),
+    // Hollow cheeks and temples.
+    make('ellipse', { cx: '32', cy: '50', rx: '6', ry: '8', fill: ref('hollow') }),
+    make('ellipse', { cx: '68', cy: '50', rx: '6', ry: '8', fill: ref('hollow') }),
+  );
+  // Heavy brow ridges, cracks, nostrils and horn ridges: thin dark lines that break up the skin.
+  const lines = make('g', { fill: 'none', stroke: '#000', 'stroke-opacity': '0.5', 'stroke-width': '0.4', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+  lines.append(
+    make('path', { d: 'M27 33 Q36 29 47 37 M73 33 Q64 29 53 37 M43 24 Q50 19 57 24' , 'stroke-width': '1.3', 'stroke-opacity': '0.6' }),
+    make('path', { d: 'M52 9 L50 15 L53 20 L51 23 M30 40 L34 44 L32 49 L35 53 M70 38 L66 43 L68 48 M45 62 L47 65 M56 61 L54 65' }),
+    make('path', { d: 'M24 8 C22 6 20 4 19 2 M76 8 C78 6 80 4 81 2 M30 17 L25 12 M70 17 L75 12 M38 18 L33 14 M62 18 L67 14' }),
+    make('path', { d: 'M48.6 44 Q49 47 50 47.4 M51.4 44 Q51 47 50 47.4 M50 34 L50 44', 'stroke-opacity': '0.4' }),
+    make('path', { d: 'M40 30 Q50 28 60 30 M34 45 Q38 47 41 46 M66 45 Q62 47 59 46', 'stroke-opacity': '0.25' }),
+  );
+
+  // Mouth: dark interior with an ember glow, needle teeth above and below, a lip line.
+  const mouth = make('g', {});
+  const mouthInterior = make('path', { fill: ref('mouth') });
+  const mouthGlow = make('ellipse', { cx: '50', cy: '57', rx: '18', ry: '5', fill: ref('mouthglow') });
+  const upperTeeth = make('path', { d: creatureTeethPath(CREATURE_UPPER_TEETH, 31, 69, (x, bow) => 51.5 - 1.8 * bow + 0.4, 1), fill: ref('tooth'), stroke: '#0a0606', 'stroke-width': '0.2' });
+  const lowerTeeth = make('path', { fill: ref('tooth'), stroke: '#0a0606', 'stroke-width': '0.2' });
+  const lip = make('path', { d: 'M28 51.5 Q50 47.5 72 51.5', fill: 'none', stroke: '#050303', 'stroke-width': '0.9', 'stroke-linecap': 'round' });
+  mouth.append(mouthInterior, mouthGlow, lowerTeeth, upperTeeth, lip);
+  shape.append(defs, body, shading, lines, mouth);
+
+  const eyes = [];
+  for (const spec of CREATURE_EYES) {
+    const group = make('g', {});
+    const socket = make('ellipse', { cx: '0', cy: '0', rx: '9', ry: '6.5', fill: ref('socket') });
+    const bloom = make('circle', { cx: '0', cy: '0', r: '17', fill: ref('halo') });
+    const halo = make('circle', { cx: '0', cy: '0', r: '9', fill: ref('halo') });
+    const open = make('g', { 'clip-path': ref('eye' + spec.slant) });
+    const iris = make('circle', { cx: '0', cy: '0', r: '5.2', fill: ref('iris') });
+    const pupil = make('ellipse', { cx: '0', cy: '0', rx: '0.9', ry: '3.4', fill: '#000' });
+    open.append(iris, pupil);
+    const lid = make('path', { d: almond(spec.slant), fill: 'none', stroke: '#000', 'stroke-opacity': '0.7', 'stroke-width': '0.5' });
+    group.append(socket, bloom, halo, open, lid);
+    shape.append(group);
+    eyes.push({ ...spec, group, halo, bloom, pupil });
   }
   turn.append(shape);
   svg.append(turn);
-  const parts = { shape, body, halos, irises, pupils, bodyStops, irisStops, haloStops };
+  const parts = { shape, body, eyes, mouthInterior, mouthGlow, lowerTeeth, bodyStops, irisStops, haloStops };
   creaturePartsBySvg.set(svg, parts);
-  paintCreature(parts, ignoreProgress, 0);
+  paintCreature(parts, ignoreProgress);
+  updateCreatureGazeCentred(parts);
   return svg;
 }
+
+// Pupils at rest in the middle of each eye (before a cursor is known, and under reduced motion).
+function updateCreatureGazeCentred(parts) {
+  for (const entry of parts.eyes) entry.pupil.setAttribute('transform', 'translate(0 0)');
+}
+
 
 function creatureStageCount(stage) {
   if (stage.children && typeof stage.children.length === 'number') return stage.children.length;
@@ -315,7 +474,8 @@ function createEncounter(options) {
     ignoreStart: 0,
     lastPaint: 0,
     lastLevel: -1,
-    phase: 0,
+    pointer: null, // last cursor position { x, y } in viewport pixels
+    gazeFrame: null,
     vignette: null, // the creeping edge dark while a Creature is shown
     darkness: null, // { root, fill, cover } while the Darkness exists
     darkReduced: false, // motion mode captured when the Darkness starts
@@ -350,6 +510,8 @@ function createEncounter(options) {
     core.gapTimer = null;
     core.visualTimer = null;
     cancelFrame();
+    if (core.gazeFrame !== null) cancelRaf(core.gazeFrame);
+    core.gazeFrame = null;
   }
 
   function cancelTimer(handle) {
@@ -410,7 +572,6 @@ function createEncounter(options) {
     core.parts = creaturePartsBySvg.get(svg);
     core.side = side;
     core.lastLevel = -1;
-    core.phase = 0;
     core.state = 'entering';
     const vignette = doc.createElement('div');
     vignette.setAttribute('aria-hidden', 'true');
@@ -431,6 +592,7 @@ function createEncounter(options) {
     core.parts.shape.addEventListener('pointerdown', onCreatureTap, { signal });
     core.parts.shape.addEventListener('pointerup', claimFollowUp, { signal });
     core.parts.shape.addEventListener('click', claimFollowUp, { signal });
+    updateGaze();
 
     core.frame = raf(() => {
       core.frame = null;
@@ -667,16 +829,38 @@ function createEncounter(options) {
     schedule('clearing', ENTRY_TRANSITION_MS, endAppearance);
   }
 
+  // The pupils follow the cursor. Before any cursor is seen they look at the middle of the
+  // viewport. Under reduced motion they stay centred, since gaze movement is eye movement.
+  function updateGaze() {
+    if (!core.parts || !core.element || core.reducedMotion) return;
+    let target = core.pointer;
+    if (!target) {
+      const root = (stage.ownerDocument || document).documentElement;
+      if (!root) return;
+      target = { x: (root.clientWidth || 0) / 2, y: (root.clientHeight || 0) / 2 };
+    }
+    updateCreatureGaze(core.parts, core.element, core.side, target.x, target.y);
+  }
+
+  function onPointerMove(event) {
+    if (!event || !Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) return;
+    core.pointer = { x: event.clientX, y: event.clientY };
+    if (!core.element || core.gazeFrame !== null || core.reducedMotion) return;
+    core.gazeFrame = raf(() => {
+      core.gazeFrame = null;
+      if (alive()) updateGaze();
+    });
+  }
+
   function paint(progress, time) {
     const level = core.reducedMotion
       ? (progress >= 1 ? 1 : Math.floor(progress * CREATURE_MIN_STEPS) / CREATURE_MIN_STEPS)
       : progress;
     if (core.reducedMotion && level === core.lastLevel) return;
-    const elapsed = Math.max(0, time - core.lastPaint);
     core.lastPaint = time;
     core.lastLevel = level;
-    if (!core.reducedMotion) core.phase += (elapsed / 1000) * creatureEyeRate(escalation(level).eyeIntensity) * 2 * Math.PI;
-    paintCreature(core.parts, level, core.phase);
+    paintCreature(core.parts, level);
+    updateGaze();
     if (core.vignette) {
       if (core.reducedMotion) core.vignette.style.opacity = String(level);
       else core.vignette.style.background = creepBackground(level);
@@ -759,6 +943,7 @@ function createEncounter(options) {
   }
 
   if (eventTarget) eventTarget.addEventListener('keydown', onKeydown, { signal });
+  if (eventTarget) eventTarget.addEventListener('pointermove', onPointerMove, { signal, passive: true });
   if (visibilityDoc) visibilityDoc.addEventListener('visibilitychange', onVisibility, { signal });
   if (matchMediaFn) {
     try {
