@@ -13,6 +13,7 @@ const files = new Map([
   ['/core/resolve.js', ['../dist/chrome/core/resolve.js', 'text/javascript; charset=utf-8']],
   ['/popup/', ['../dist/chrome/popup/index.html', 'text/html; charset=utf-8']],
   ['/popup/popup.css', ['../dist/chrome/popup/popup.css', 'text/css; charset=utf-8']],
+  ['/popup/stone.png', ['../dist/chrome/popup/stone.png', 'image/png']],
   ['/popup/popup.js', ['../dist/chrome/popup/popup.js', 'text/javascript; charset=utf-8']],
   ['/platform/extension.js', ['../dist/chrome/platform/extension.js', 'text/javascript; charset=utf-8']],
 ]);

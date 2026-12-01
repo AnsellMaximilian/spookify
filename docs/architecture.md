@@ -42,7 +42,7 @@ Only declared `.css` and `.js` files, `site.json`, `NOTES.md` and `fixtures/` ar
 
 A site package needs at least one style or script.
 ### Persistence
-A toolbar click themes one page, and a full page load drops the injected theme. A package with `persist: true` is also registered as content scripts for its own `matches` (`scripting.registerContentScripts`): its CSS at `document_start`, and `spookify.js` plus a generated `boot/<id>.js` at `document_idle`. The popup asks for the site's optional host permission in the same click that applies the theme. If the user refuses, the page is themed once and the popup says so. Applying another package, or Clear page, unregisters it. Registered CSS cannot be removed with `removeCSS`, so Clear page reloads a page that came back this way. Only one persistent package is registered at a time.
+A toolbar click themes one page, and a full page load drops the injected theme. A package with `persist: true` is also registered as content scripts for its own `matches` (`scripting.registerContentScripts`): its CSS at `document_start`, and `spookify.js` plus a generated `boot/<id>.js` at `document_idle`. The popup asks for the site's optional host permission in the same click that applies the theme. If the user refuses, the page is themed once and the popup says so. Applying another package, or Banish, unregisters it. Registered CSS cannot be removed with `removeCSS`, so Banish reloads a page that came back this way. Only one persistent package is registered at a time.
 
 ### Anchors
 
@@ -78,7 +78,7 @@ popup click
     inject spookify.js (engine bundle, isolated world)
     scripting.insertCSS(package styles, origin)
     engine.start(id)           runs startSite(context) when the package has scripts
-popup "Clear page"
+popup "Banish" (the same button once the page is themed; the popup opens in that state via platform.active())
   platform.clear()             engine.state(), engine.stop(), scripting.removeCSS with the same files and origin
 ```
 
@@ -113,7 +113,7 @@ Ornaments are `aria-hidden`, never focusable, never over interactive controls, c
 
 **Darkness**. If the Creature is ignored for the full 8 seconds, a near-black full-viewport overlay spreads from its side. The overlay takes presses, so the page beneath receives none. Twelve presses, each within 600 ms of the last, clear it: a hole grows from the viewport centre with each press. A longer gap before 12 presses lets the dark relapse to full cover and the count restarts, with no limit on relapses. After 12 presses the Darkness fades, the Creature retreats, and a new wait begins. If nobody clears it, it dismisses itself after 60 seconds. Visual changes are spaced to at most three a second.
 
-**Ways out**. The Escape key (not suppressed, so the page still sees it) ends any Creature or Darkness at once and starts a new wait. "Clear page" in the popup aborts the package, which removes the whole stage. Hiding the tab pauses every timer. Returning to the tab ends the current Creature or Darkness and starts a new wait. Print hides the stage and blocks a new Darkness.
+**Ways out**. The Escape key (not suppressed, so the page still sees it) ends any Creature or Darkness at once and starts a new wait. "Banish" in the popup aborts the package, which removes the whole stage. Hiding the tab pauses every timer. Returning to the tab ends the current Creature or Darkness and starts a new wait. Print hides the stage and blocks a new Darkness.
 
 **Reduced motion**. Cobwebs do not sway. The Creature and Darkness change by opacity only, over at least 600 ms, with no sliding. Escalation moves in discrete steps. The tap gap for clearing rises to 1500 ms. A change of the OS setting applies from the next Creature or Darkness, not to one in progress.
 

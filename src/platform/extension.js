@@ -91,5 +91,11 @@
     await unregisterAuto();
     if (auto) await extension.tabs.reload(tabId);
   }
-  globalThis.SpookifyPlatform = { target, apply, clear };
+  // Whether the invoked tab currently carries a Spookify theme (the popup opens in the right state).
+  async function active() {
+    const { tabId } = await target();
+    const [result] = await extension.scripting.executeScript({ target: { tabId }, func: () => Boolean(globalThis.__spookify?.state()) });
+    return Boolean(result?.result);
+  }
+  globalThis.SpookifyPlatform = { target, apply, clear, active };
 })();

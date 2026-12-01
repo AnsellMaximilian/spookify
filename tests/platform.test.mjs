@@ -137,3 +137,14 @@ test('clearing a page themed from the popup removes its CSS, unregisters, and do
   assert.equal(calls.unregistered.length, 2);
   assert.equal(calls.reloaded.length, 0);
 });
+test('active() runs the page-side check and reports its answer', async () => {
+  for (const answer of [true, false]) {
+    const requests = [];
+    const context = { chrome: { tabs: { query: async () => [{ id: 7, url: 'https://example.com/' }] }, scripting: { executeScript: async (request) => { requests.push(request); return [{ result: answer }]; } } } };
+    new Script(source).runInNewContext(context);
+    assert.equal(await context.SpookifyPlatform.active(), answer);
+    assert.equal(requests[0].target.tabId, 7);
+    assert.equal(typeof requests[0].func, 'function');
+  }
+  await assert.rejects(adapter('chrome', { url: 'about:blank' }).platform.active(), /regular website/);
+});

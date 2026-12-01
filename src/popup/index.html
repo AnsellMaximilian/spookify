@@ -11,20 +11,28 @@
 </head>
 <body>
   <main>
-    <header>
-      <p class="eyebrow">Halloween for any website</p>
-      <h1>Spookify<span aria-hidden="true">✦</span></h1>
-    </header>
-    <section id="target" aria-live="polite">
-      <p class="eyebrow" id="kind"></p>
-      <p id="name"></p>
-      <p id="description"></p>
-    </section>
-    <button id="apply" type="button" disabled>Spookify this page</button>
-    <footer>
-      <span>One theme per page.</span>
-      <button id="clear" type="button">Clear page</button>
-    </footer>
+    <!-- The Hollow Crown: an eye inside a downward triangle, ringed by crescents, a broken ring and a ruled spine. -->
+    <svg id="sigil" viewBox="-10 -10 220 220" aria-hidden="true" focusable="false">
+      <defs>
+        <g id="glyph" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="100" cy="100" r="88"/>
+          <path d="M100 -4V4M100 196V204M-4 100H4M196 100H204M31 31l5 5M169 31l-5 5M31 169l5-5M169 169l-5-5" stroke-width="2.5"/>
+          <circle cx="100" cy="100" r="62" stroke-width="5" pathLength="100" stroke-dasharray="44 6" transform="rotate(-70 100 100)"/>
+          <path d="M34 82A20 20 0 1 0 34 118A15 15 0 1 1 34 82Z" fill="currentColor" stroke-width="1.5"/>
+          <path d="M166 82A20 20 0 1 1 166 118A15 15 0 1 0 166 82Z" fill="currentColor" stroke-width="1.5"/>
+          <path d="M56 66H144L100 146Z" fill="currentColor" fill-opacity=".3" stroke-width="4"/>
+          <path d="M76 90Q100 68 124 90Q100 112 76 90Z" stroke-width="3"/>
+          <circle cx="100" cy="90" r="6" fill="currentColor" stroke="none"/>
+          <path d="M100 16V56M88 152H112M93 159H107M97 166H103M100 146V170" stroke-width="3"/>
+          <circle cx="100" cy="14" r="4.5" fill="currentColor" stroke="none"/>
+          <circle cx="100" cy="177" r="3.5" fill="currentColor" stroke="none"/>
+        </g>
+        <clipPath id="rise"><rect id="rise-rect" x="-20" y="230" width="260" height="260"/></clipPath>
+      </defs>
+      <use href="#glyph" class="dim"/>
+      <use href="#glyph" class="lit" clip-path="url(#rise)"/>
+    </svg>
+    <button id="toggle" type="button" disabled>Spookify</button>
     <p id="status" role="status"></p>
   </main>
 </body>
