@@ -214,7 +214,7 @@ export async function buildOutputs(root = projectRoot) {
   for (const { metadata } of themes) {
     if (metadata.persist) shared.set(bootPath(metadata.id), 'globalThis.__spookify?.start(' + JSON.stringify(metadata.id) + ');\nglobalThis.__spookifyAuto = true;\n');
   }
-  for (const directory of ['popup', 'platform']) {
+  for (const directory of ['popup', 'platform', 'icons']) {
     for (const path of await filesUnder(root, 'src/' + directory)) {
       const contents = await readFile(join(root, path));
       if (path.endsWith('.js')) new Script(contents.toString('utf8'), { filename: path });

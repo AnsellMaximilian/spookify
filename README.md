@@ -2,7 +2,7 @@
 
 A browser extension that makes websites Halloween-themed. It has a generic theme for any site and hand-tuned themes for specific, well-known sites such as GitHub.
 
-**Status: base state.** The structure, build, checks and Kiro tooling are in place. The generic theme is an empty placeholder and there are no site themes yet.
+**Status: 0.1.0, ready for store submission.** A generic theme for any site and hand-tuned themes for Devpost and dev.to. See `docs/store-submission.md` for publishing.
 
 ## How it is meant to grow
 

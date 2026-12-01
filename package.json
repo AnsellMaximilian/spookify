@@ -22,7 +22,9 @@
     "test:browsers": "node scripts/build.mjs && node scripts/browsers.mjs test",
     "demo": "node scripts/demo.mjs",
     "test:extension": "node scripts/build.mjs && node scripts/extension-check.mjs",
-    "test:extension:firefox": "node scripts/build.mjs && node scripts/extension-check-firefox.mjs"
+    "test:extension:firefox": "node scripts/build.mjs && node scripts/extension-check-firefox.mjs",
+    "generate:icons": "node scripts/generate-icons.mjs",
+    "package": "node scripts/build.mjs && node scripts/package.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",
